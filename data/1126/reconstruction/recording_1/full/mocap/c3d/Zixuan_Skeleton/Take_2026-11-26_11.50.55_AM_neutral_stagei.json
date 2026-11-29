@@ -1,0 +1,36 @@
+{
+  "markersets": [
+    {
+      "distance_from_skin": 0.0,
+      "indices": {
+        "BackLeft": 3521,
+        "BackRight": 6282,
+        "BackTop": 5349,
+        "Chest": 5937,
+        "HeadFront": 3167,
+        "HeadSide": 2607,
+        "HeadTop": 1655,
+        "LElbowOut": 4273,
+        "LHandOut": 5224,
+        "LShoulderBack": 5535,
+        "LShoulderTop": 4439,
+        "LUArmHigh": 3869,
+        "LWristIn": 4683,
+        "LWristOut": 4650,
+        "RElbowOut": 7112,
+        "RHandOut": 7544,
+        "RShoulderBack": 8259,
+        "RShoulderTop": 6176,
+        "RUArmHigh": 6767,
+        "RWristIn": 7421,
+        "RWristOut": 7384,
+        "WaistLBack": 3474,
+        "WaistLFront": 4420,
+        "WaistRBack": 8220,
+        "WaistRFront": 8234
+      },
+      "type": "body"
+    }
+  ],
+  "surface_model_type": "smplx"
+}
