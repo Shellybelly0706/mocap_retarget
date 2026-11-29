@@ -130,6 +130,8 @@ class RecordingScene:
                 emphasized=fitted_result_path is not None,
             )
         self.marker_geoms = []
+        self.marker_legend = None
+        self.pose_correctives = None
         for index, name in enumerate(session.marker_names):
             track = session.markers[:, index]
             body = self._body(world, f"marker_{index}", np.nan_to_num(track))
@@ -178,6 +180,26 @@ class RecordingScene:
                 positions = fitted.positions
                 rotations = fitted.rotations
                 quats = fitted.quaternions
+                self.pose_correctives = (
+                    avatar.vertices,
+                    fitted.pose_directions,
+                    fitted.pose_features,
+                )
+                if fitted.fitted_marker_names is not None:
+                    fitted_names = set(fitted.fitted_marker_names)
+                    used = 0
+                    for index, name in enumerate(session.marker_names):
+                        included = name.rsplit(":", 1)[-1] in fitted_names
+                        used += int(included)
+                        if not included:
+                            self.xml.find(
+                                f".//geom[@name='marker_geom_{index}']"
+                            ).set("rgba", "0.6 0.6 0.6 1")
+                    self.marker_legend = (
+                        f"Raw markers: orange = used in fit ({used}); "
+                        f"gray = excluded ({len(session.marker_names)-used}). "
+                        "Skeleton joints are inside the body."
+                    )
                 scale = 1.0
             else:
                 avatar = load_neutral_model(model_path)
@@ -417,6 +439,13 @@ class RecordingScene:
 
     def set_frame(self, frame: int):
         self.frame = frame
+        if self.pose_correctives is not None:
+            vertices, directions, features = self.pose_correctives
+            skin = self.model.skin("smplx_neutral")
+            start, count = int(skin.vertadr[0]), int(skin.vertnum[0])
+            self.model.skin_vert[start : start + count] = vertices + np.einsum(
+                "vcp,p->vc", directions, features[frame], optimize=True
+            )
         for mocap_id, positions, quaternions in self.track_ids:
             self.data.mocap_pos[mocap_id] = positions[frame]
             self.data.mocap_quat[mocap_id] = quaternions[frame]
@@ -486,6 +515,12 @@ class RecordingScene:
         Path(path).write_text(json.dumps(report, indent=2) + "\n")
 
     def save_xml(self, path: Path):
+        if self.pose_correctives is not None:
+            skin = self.model.skin("smplx_neutral")
+            start, count = int(skin.vertadr[0]), int(skin.vertnum[0])
+            self.xml.find("./asset/skin[@name='smplx_neutral']").set(
+                "vertex", values(self.model.skin_vert[start : start + count])
+            )
         for name, positions, quaternions in self.tracks:
             body = self.xml.find(f"./worldbody/body[@name='{name}']")
             body.set("pos", values(positions[self.frame]))

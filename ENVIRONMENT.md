@@ -1,4 +1,4 @@
-# Unified `mocap_data` environment
+# `mocap_data` and the `moshpp` fitting tool environment
 
 Run commands from the repository root. Create and verify the environment with:
 
@@ -9,9 +9,10 @@ python tests/setup_environment.py
 python -c "import olefile, numpy, pandas, scipy, h5py, matplotlib, mujoco, cv2, PIL, pupil_labs.realtime_api; print('environment OK')"
 ```
 
-Use this one environment for the whole project. Root `environment.yml` is the
-single dependency definition for collection, processing, viewing, CAD conversion
-and legacy MoSh++ fitting. It pins Python 3.10, NumPy 1.23.5 and SciPy 1.10.1
+Use `mocap_data` for collection, alignment, video processing, viewing and CAD.
+**Run legacy MoSh++ fitting in the separate `moshpp` tool environment with
+Python 3.7**, as described below. Root `environment.yml` defines `mocap_data`.
+It pins Python 3.10, NumPy 1.23.5 and SciPy 1.10.1
 for Chumpy compatibility, with matching versions of pandas, OpenCV, PyAV and
 Matplotlib. MuJoCo and the Neon API share this stack.
 
@@ -55,8 +56,9 @@ python tests/visualize_recording.py data/1126/aligned/recording_1
 
 See the root README for preprocessing, shared playback controls, optional local
 `SMPLX_NEUTRAL.npz` loading, and the provisional glasses mount. The default view
-uses the solved skeleton unless the imported SMPL-X model is selected with
-`--smplx-model assets/avatar/smplx/SMPLX_NEUTRAL.npz`.
+loads `assets/avatar/smplx/SMPLX_NEUTRAL.npz` automatically and retains the
+Motive solved skeleton for comparison. `--smplx-model` can override the model
+path; without a fitted result, the avatar is a visual retargeting preview.
 
 Validate the Neon model and run the helper checks:
 
@@ -66,7 +68,8 @@ python -m unittest discover -s tests/unit -v
 ```
 
 Headless rendering requires an available OpenGL backend, for example
-`MUJOCO_GL=osmesa`. Fitting, CAD conversion and viewing all use `mocap_data`.
+`MUJOCO_GL=osmesa`. CAD conversion and viewing use `mocap_data`; native legacy
+fitting uses `moshpp` and produces files that the viewer can load.
 
 ## View the 1105 CSV takes in MuJoCo
 
@@ -86,20 +89,49 @@ categories, and the left/right arrow keys step one frame while paused.
 
 ## Legacy MoSh++ reconstruction
 
-The unified environment contains Chumpy, CPU PyTorch, Human Body Prior,
-body_visualizer and the tools needed by the existing MoSh++ Stage I/II solver.
-The legacy layouts have been imported and validated. The
-`smpl-fast-derivatives` / `psbody.smpl` component remains pending a later upload;
-optimization has not started.
+**MoSh++ needs its own Conda tool environment, named `moshpp`, with Python 3.7.**
+The user-supplied `smpl-fast-derivatives` archive contains CPython 3.7 native
+binaries. They do not run in the Python 3.10 `mocap_data` environment.
+The original package comes from the [SOMA download portal](https://soma.is.tue.mpg.de/).
 
-The compiled `psbody.smpl` component must be installed alongside `psbody.mesh`
-and verified against this Python/Linux environment. It is supplied separately
-through the [SOMA download portal](https://soma.is.tue.mpg.de/).
+Create the fitting environment; these commands do not downgrade `mocap_data`:
+
+```bash
+conda create -y -n moshpp --override-channels -c conda-forge \
+  python=3.7 numpy=1.21.6 scipy=1.7.3 'pip<24.1' 'setuptools<68' 'wheel<0.42' \
+  'matplotlib-base<3.6' 'scikit-learn<1.1' loguru 'omegaconf<2.4' \
+  'pandas<1.4' 'h5py<3.9' 'pillow<10' pyyaml six ezc3d 'opencv<4.9' 'trimesh<4'
+conda env config vars set -n moshpp \
+  PYTHONNOUSERSITE=1 PYTHONPATH= OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+conda activate moshpp
+python -m pip install --no-build-isolation \
+  Cython==0.29.36 chumpy==0.70 colour==0.1.5 pyzmq==24.0.1 \
+  pyglet==1.5.27 PyOpenGL==3.1.6 torch==1.13.1+cpu \
+  --extra-index-url https://download.pytorch.org/whl/cpu
+python -m pip install --no-deps --no-build-isolation \
+  'human_body_prior @ git+https://github.com/nghorbani/human_body_prior.git@f9afbbd4dac4d58270bf156b56b6f37831e9febd' \
+  'body_visualizer @ git+https://github.com/nghorbani/body_visualizer.git@5d0ac4615f32563f5dbd2f09c24aee75e3ae62ff'
+python tests/setup_environment.py --legacy-fitting \
+  --smpl-archive ~/Downloads/smpl-fast-derivatives.tar.bz2
+python -c "import psbody.smpl.fast_derivatives.smplcpp_chumpy; print('native fitting dependency OK')"
+```
+
+The setup entry point builds `psbody.mesh` and scan-to-mesh for Python 3.7,
+links the bundled MoSh++ code, and installs the original licensed archive.
+The installer checks the native ABI, verifies imports, preserves existing
+packages and records archive/file hashes in `psbody/smpl/installation_manifest.json`.
+It does not rename incompatible binaries or replace model derivatives.
+Native `.so` files for Python 3.7 and 3.10 can coexist in the source tree.
+Licensed archives and generated results remain local and ignored by Git.
+Import success verifies runtime compatibility. The native shape-Jacobian
+consistency check under root rotation remains an open accuracy investigation
+in `TODO.md`; it must not be confused with a missing dependency or a completed
+validation of the fitted participant.
 
 Check the first 1126 take without fitting:
 
 ```bash
-conda activate mocap_data
+conda activate moshpp
 python tests/fit_smplx.py --check-only
 ```
 
@@ -115,14 +147,17 @@ Preflight exits with status 2 while required
 inputs are missing and saves `preflight_report.json` under
 `data/1126/reconstruction/recording_1/smoke/`.
 
-Once the solver component is ready, run
+Once preflight passes, run
 `python tests/fit_smplx.py --mode smoke` for the first 120 source
 frames at a sampling step of 4 (30 output frames). Use `--stagei-only` to inspect
 shape/marker calibration first, then run without it to resume Stage II. Use
 `--mode full` for the full take. The AMASS-style NPZ retains explicit source
 sample rows, C3D frame numbers and relative times. Global Neon alignment is
 left unchanged; the fitted sequence must subsequently be joined to its frame
-mapping. The user-supplied layout is preserved; stage I uses a working copy.
+mapping. For paired playback, fit with `--mode full --sample-step 1` so every
+required source frame is available. Switch to `mocap_data` and pass the saved
+Stage-II NPZ to `tests/visualize_recording.py --smplx-result PATH`.
+The user-supplied layout is preserved; stage I uses a working copy.
 Override `--layout PATH` to select another completed layout.
 
 ## TAK to CSV limitation

@@ -57,9 +57,10 @@ workflow that is still being developed.
   `assets/background/christmas/`. Add future backgrounds as sibling themes
   and use `BACKGROUND_ASSETS_DIR` from `utils.paths` for their shared root.
 - `tests/visualize_recording.py` shares one transport between its MuJoCo left
-  panel and recorded Neon video right panel. Its default is a labeled skeleton;
-  use `--smplx-model assets/avatar/smplx/SMPLX_NEUTRAL.npz` for the imported,
-  validated neutral model. Do not call the skeleton or another avatar SMPL-X.
+  panel and recorded Neon video right panel. It loads the imported, validated
+  `assets/avatar/smplx/SMPLX_NEUTRAL.npz` by default, with the Motive skeleton
+  available for comparison. `--smplx-model` overrides the model path. Do not
+  call the Motive skeleton or another avatar SMPL-X.
 - The optional neutral SMPL-X skin path is visual retargeting, not MoSh++
   fitting. The real-model skin has been rendered; nose fit remains provisional. The
   default SMPL-X glasses anchor uses eye height and the nasal surface, with a CAD
@@ -76,14 +77,18 @@ workflow that is still being developed.
   marker-based body-shape/pose fitting.
 - The user selected the legacy MoSh++ workflow first. `tests/fit_smplx.py`
   restores that workflow using reusable fitting/pipeline helpers. Use the
-  shared `mocap_data` environment. The layouts arrived in main commit `77c22c3` and
+  `moshpp` Python 3.7 tool environment for native fitting, as explicitly
+  authorized by the user. Use `mocap_data` for alignment and visualization.
+  The layouts arrived in main commit `77c22c3` and
   live under `assets/avatar/smplx/marker_layout/`. Their model checksum and
   neutral topology have been verified. The first 1126 pass uses the complete
   legacy 25-marker body layout; its 14 CustomMarker tracks are explicitly
   excluded. Treat this as transferred initialization, with fresh Stage I
   calibration still required. The 39-marker draft remains unset for future
-  custom-marker mapping. Only `smpl-fast-derivatives` / `psbody.smpl` is still
-  pending a later upload; do not claim the fit ran or repeatedly request it.
+  custom-marker mapping. The user supplied `smpl-fast-derivatives` in Downloads;
+  it contains original CPython 3.7 binaries. Install it in `moshpp` with
+  `tests/setup_environment.py --legacy-fitting --smpl-archive PATH`.
+  Do not claim a fitting run completed based only on dependency installation.
 - Neon's IMU is inside the module's top bar, with local X right, Y forward,
   Z up. Use `assets/neon/imu_reference.json` and `utils.neon.imu` for the nominal
   camera-to-IMU transform; do not co-locate the two frame origins. The IMU's
@@ -105,13 +110,15 @@ workflow that is still being developed.
   adaptations. `src/neon/` and `src/utils/` contain project-specific code.
 
 See `src/utils/README.md` for helper APIs and `ENVIRONMENT.md` for data tooling.
-Use one project environment, `mocap_data`, defined only by root
-`environment.yml`: Python 3.10 / NumPy 1.23.5 with compatible viewer, video,
-Neon, CAD and fitting dependencies. `tests/setup_environment.py` builds the
-bundled native components in that environment. Do not reintroduce a separate
-MoSh++ environment YAML or requirements file. The external `psbody.smpl`
-component is still pending; do not claim environment consolidation completed
-the fit.
+Root `environment.yml` defines `mocap_data`: Python 3.10 / NumPy 1.23.5 for
+viewer, video, Neon, CAD and data processing. The user explicitly authorized a
+separate Conda tool environment named `moshpp`: Python 3.7 / NumPy 1.21.6 for
+the original native MoSh++ fitting dependency. Setup commands are documented in
+`ENVIRONMENT.md`; do not add a second environment YAML or requirements file.
+`tests/setup_environment.py` builds components for the active environment;
+use `--legacy-fitting --smpl-archive PATH` in `moshpp`. Fit there with
+`tests/fit_smplx.py`, then load the saved NPZ with `--smplx-result` in the
+`mocap_data` viewer. Do not claim dependency installation completed the fit.
 
 ## Verification
 

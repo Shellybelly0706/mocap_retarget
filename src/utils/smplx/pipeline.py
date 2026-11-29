@@ -1,7 +1,8 @@
 """Run the legacy MoSh++ Stage I/II workflow without mixing it into the viewer.
 
-Preflight is data-only and works in mocap_data. Actual optimization requires
-the shared mocap_data environment and a complete marker-to-surface layout.
+Preflight is data-only. Actual native optimization uses the moshpp Python 3.7
+tool environment and a complete marker-to-surface layout. Saved parameters
+can be reconstructed and visualized in the mocap_data Python 3.10 environment.
 """
 
 from __future__ import annotations
@@ -149,13 +150,19 @@ def preflight(
     runtime = runtime_status()
     if not runtime["compatible_python_numpy"]:
         blockers.append(
-            "Legacy fitting needs Python <=3.10 and NumPy <1.24; update mocap_data from environment.yml"
+            "Legacy fitting needs Python 3.7-3.10 and NumPy <1.24; "
+            "use the moshpp Python 3.7 tool environment for the supplied native package"
         )
     missing_runtime = [
         name for name, available in runtime["modules"].items() if not available
     ]
     if missing_runtime:
         blockers.append("Missing legacy runtime modules: " + ", ".join(missing_runtime))
+    if "psbody.smpl.fast_derivatives.smplcpp_chumpy" in missing_runtime:
+        blockers.append(
+            "For the supplied native package: conda activate moshpp (Python 3.7); "
+            "install its archive with tests/setup_environment.py --legacy-fitting --smpl-archive PATH"
+        )
     end = min(len(motion.positions), 120) if mode == "smoke" else len(motion.positions)
     rows = np.arange(0, end, sample_step, dtype=int)
     return {

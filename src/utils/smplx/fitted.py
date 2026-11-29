@@ -9,7 +9,9 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from utils.smplx.kinematics import (
+    full_pose,
     matrices_to_quaternions,
+    pose_blend_features,
     prepare_motion,
     require_keys,
     shaped_template_and_joints,
@@ -39,6 +41,9 @@ class FittedMotion:
     world_translation: np.ndarray
     registration_median_error_m: float
     registration_p95_error_m: float
+    pose_directions: np.ndarray
+    pose_features: np.ndarray
+    fitted_marker_names: tuple[str, ...] | None
 
 
 def match_source_frames(
@@ -166,6 +171,21 @@ def load_fitted_motion(
                 "SMPL-X source-frame mapping and fitted motion lengths differ"
             )
         indices = match_source_frames(fitted_frames, requested_frame_numbers)
+        require_keys(model, ("posedirs",), "Fitted SMPL-X model")
+        pose_features = pose_blend_features(full_pose(result)[indices])
+        pose_directions = np.asarray(model["posedirs"], dtype=np.float64)
+        if pose_directions.shape != (*vertices.shape, pose_features.shape[1]):
+            raise ValueError("SMPL-X pose directions and fitted poses differ")
+        # Correctives live in bind coordinates; global registration is applied
+        # by the joint transforms, just as for the shaped template.
+        pose_directions = np.einsum(
+            "ab,vbp->vap", SMPLX_TO_MUJOCO, pose_directions
+        )
+        fitted_marker_names = (
+            tuple(str(label).rsplit(":", 1)[-1] for label in result["latent_labels"])
+            if "latent_labels" in result.files
+            else None
+        )
         if "markers" not in result.files or "labels" not in result.files:
             raise KeyError(
                 "SMPL-X result is missing markers/labels required to register "
@@ -208,4 +228,7 @@ def load_fitted_motion(
         world_translation=world_translation,
         registration_median_error_m=median_error,
         registration_p95_error_m=p95_error,
+        pose_directions=pose_directions,
+        pose_features=pose_features,
+        fitted_marker_names=fitted_marker_names,
     )

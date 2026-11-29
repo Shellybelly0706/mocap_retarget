@@ -52,6 +52,14 @@ def matrices_to_quaternions(matrices: np.ndarray) -> np.ndarray:
     return quaternions
 
 
+def pose_blend_features(poses: np.ndarray) -> np.ndarray:
+    """SMPL pose-corrective features: local (R-I), excluding root rotation."""
+    rotations = axis_angle_to_matrix(poses)
+    return (rotations[..., 1:, :, :] - np.eye(3)).reshape(
+        *rotations.shape[:-3], -1
+    )
+
+
 def quaternion_to_matrix(quaternion: np.ndarray) -> np.ndarray:
     import mujoco
 

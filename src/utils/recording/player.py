@@ -120,6 +120,8 @@ class RecordingPlayer:
         ).pack(side="left", padx=5)
         self.status = ttk.Label(self.root)
         self.status.pack(anchor="w", padx=15, pady=3)
+        if scene.marker_legend:
+            ttk.Label(self.root, text=scene.marker_legend).pack(anchor="w", padx=15)
         ttk.Label(
             self.root,
             text="Clock agreement unverified. Nose position is geometric; IMU heading is registered to OptiTrack. IMU origin is a nominal camera-relative reference.",

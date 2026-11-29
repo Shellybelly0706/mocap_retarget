@@ -9,7 +9,8 @@ variables:
   PYTHONPATH: ""
 
 dependencies:
-  # Shared viewer/processing/fitting stack: Chumpy requires NumPy <1.24.
+  # Data/viewer stack. Native legacy fitting uses the separate moshpp tool env.
+  # Chumpy helpers require NumPy <1.24.
   - python=3.10
   - numpy=1.23.5
   - scipy=1.10.1

@@ -9,9 +9,35 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from utils.smplx.fitted import match_source_frames, register_fitted_world
+from utils.smplx.kinematics import pose_blend_features, skinned_vertices_at_frame
 
 
 class FittedSmplxTests(unittest.TestCase):
+    def test_pose_correctives_exclude_root_and_use_local_rotation_order(self):
+        poses = np.zeros((2, 3, 3))
+        poses[1, 0] = [0.4, -0.2, 0.1]
+        poses[:, 1, 2] = np.pi / 2
+        expected = np.array([[-1, -1, 0], [1, -1, 0], [0, 0, 0]])
+        features = pose_blend_features(poses)
+        np.testing.assert_allclose(features[:, :9], np.tile(expected.ravel(), (2, 1)), atol=1e-12)
+        np.testing.assert_array_equal(features[:, 9:], 0)
+
+    def test_pose_corrective_is_applied_before_joint_skinning(self):
+        poses = np.array([[[0, 0, 0], [0, 0, np.pi / 2]]])
+        directions = np.zeros((1, 3, 9))
+        directions[0, 0, 0] = -0.1
+        vertices = np.array([[1.0, 0, 0]])
+        corrected = vertices + np.einsum("vcp,p->vc", directions, pose_blend_features(poses)[0])
+        output = skinned_vertices_at_frame(
+            corrected,
+            np.zeros((2, 3)),
+            np.array([[0.0, 1.0]]),
+            np.array([[[0, 0, 0], [2, 0, 0]]]),
+            np.array([[[1, 0, 0, 0], [np.sqrt(0.5), 0, 0, np.sqrt(0.5)]]]),
+            0,
+        )
+        np.testing.assert_allclose(output, [[2, 1.1, 0]], atol=1e-12)
+
     def test_exact_source_frames_preserve_requested_order_and_repeats(self):
         indices = match_source_frames(
             np.array([1, 5, 9, 13]), np.array([1, 9, 9, 13])

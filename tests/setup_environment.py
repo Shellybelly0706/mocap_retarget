@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build bundled native packages after creating the unified environment.yml."""
 
+import argparse
 import importlib
 import subprocess
 import sys
@@ -8,11 +9,20 @@ from pathlib import Path
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--legacy-fitting", action="store_true",
+        help="build fitting components in the optional Python 3.7 moshpp environment",
+    )
+    parser.add_argument("--smpl-archive", type=Path, help="install the user's ABI-matched psbody.smpl archive")
+    args = parser.parse_args()
     import numpy as np
 
-    if sys.version_info[:2] != (3, 10) or np.__version__ != "1.23.5":
+    expected_python, expected_numpy = ((3, 7), "1.21.6") if args.legacy_fitting else ((3, 10), "1.23.5")
+    if sys.version_info[:2] != expected_python or np.__version__ != expected_numpy:
         raise SystemExit(
-            "Activate mocap_data created from environment.yml (Python 3.10 / NumPy 1.23.5)."
+            f"Use Python {'.'.join(map(str, expected_python))} / NumPy {expected_numpy} "
+            f"in {'moshpp' if args.legacy_fitting else 'mocap_data'}."
         )
     root = Path(__file__).resolve().parents[1]
     python = sys.executable
@@ -49,6 +59,12 @@ def main() -> None:
         check=True,
     )
     print("Bundled packages built in", sys.prefix)
+    if args.smpl_archive:
+        sys.path.insert(0, str(root / "src"))
+        from utils.smplx.legacy_runtime import install_psbody_smpl
+
+        report = install_psbody_smpl(args.smpl_archive)
+        print("Installed original psbody.smpl:", report["installed_path"])
     try:
         importlib.import_module("psbody.smpl.fast_derivatives.smplcpp_chumpy")
         print("The external psbody.smpl component imports successfully.")

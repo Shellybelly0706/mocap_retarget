@@ -82,12 +82,19 @@ and are not committed to Git.
 └── moshpp_outputs/               # generated fitting results (ignored)
 ```
 
-## Environment
+## Environments: `mocap_data` for viewing, `moshpp` for fitting
 
-Use **one environment, `mocap_data`**, for collection, processing, visualization,
-CAD conversion and legacy MoSh++ reconstruction. `environment.yml` is the
-single dependency definition. Python 3.10 and NumPy 1.23.5 support Chumpy while
-the viewer/video dependencies are pinned to compatible versions.
+**MoSh++ fitting requires a separate Conda tool environment named `moshpp`,
+with Python 3.7.** The supplied `psbody.smpl` native extension was compiled
+for Python 3.7 and cannot be imported by the Python 3.10 viewer environment.
+
+| Conda environment | Python | Run these tasks here |
+| --- | --- | --- |
+| `mocap_data` | 3.10 | Collection tools, alignment, video processing, CAD and MuJoCo visualization |
+| `moshpp` | 3.7 | MoSh++ Stage I calibration, Stage II motion fitting and fitted-parameter export |
+
+Root `environment.yml` defines `mocap_data`, including NumPy 1.23.5 and the
+compatible viewer/video stack. Create and activate it with:
 
 ```bash
 conda env create -f environment.yml
@@ -107,9 +114,20 @@ For an existing checkout, update with
 `conda env update -n mocap_data -f environment.yml --prune`, activate
 `mocap_data`, and rerun `python tests/setup_environment.py`.
 
-MoSh++ uses this same environment. Its separately supplied `psbody.smpl`
-component remains an external prerequisite; consolidating dependencies does
-not supply that missing solver binary.
+Create the **`moshpp` tool environment** using the commands in
+[`ENVIRONMENT.md`](ENVIRONMENT.md#legacy-mosh-reconstruction). It uses
+Python 3.7 / NumPy 1.21.6 and the original licensed `smpl-fast-derivatives`
+archive. Build and install its native components while that environment is active:
+
+```bash
+conda activate moshpp
+python tests/setup_environment.py --legacy-fitting \
+  --smpl-archive ~/Downloads/smpl-fast-derivatives.tar.bz2
+python -c "import psbody.smpl.fast_derivatives.smplcpp_chumpy; print('fitting dependency OK')"
+```
+
+Fitting writes results under `data/`; switch back to `mocap_data` to load and
+visualize those files. Reinstalling MoSh++ alone does not supply `psbody.smpl`.
 
 ## Required local assets
 
@@ -168,8 +186,9 @@ human-body motion and quality inspection:
 - `scene`, `mujoco_model`, and `playback` construct and display a MuJoCo scene.
 - `rendering` draws mesh/marker previews, and `head_markers` provides diagnostics.
 
-Fitting and reconstruction require the local licensed model assets and the
-shared `mocap_data` environment described above. Import these helpers directly when
+Fitting requires the local licensed model assets and the **`moshpp` Python 3.7
+tool environment** described above. Reconstruction and playback of saved
+parameters use `mocap_data`. Import these helpers directly when
 building a workflow; the former fitting, rendering, and viewer CLI wrappers
 have been removed.
 
@@ -177,7 +196,7 @@ The legacy MoSh++ fitting workflow is now available through
 `tests/fit_smplx.py`, with reusable orchestration in `utils.smplx.pipeline`:
 
 ```bash
-conda activate mocap_data
+conda activate moshpp
 python tests/fit_smplx.py --check-only
 ```
 
@@ -188,36 +207,43 @@ Their model checksum and neutral topology have been validated. The default
 1126 job reuses the complete 25-marker body layout; all 25 labels are present,
 and 1,370 frames meet the 95% availability threshold. The 14 custom markers
 are excluded from this first pass. Reusing the legacy layout is an
-initialization; new-subject Stage I calibration is still needed. Optimization
-is pending only `smpl-fast-derivatives` / `psbody.smpl`. Preflight reports that
-blocker and does not produce fitted parameters. Once ready, use `--mode smoke` or
+initialization; new-subject Stage I calibration is still needed. Install the
+supplied `psbody.smpl` archive in `moshpp`; preflight reports missing runtime
+components and does not produce fitted parameters. Once ready, use `--mode smoke` or
 `--mode full`; outputs include body shape, per-frame pose/translation, source
 sample rows and C3D-relative times. See
 [`ENVIRONMENT.md`](ENVIRONMENT.md#legacy-mosh-reconstruction)
 for setup, layout reuse and the Stage I/II workflow.
 
-Once the pending `psbody.smpl` component is available, the paired viewer can
-run the full 1126 Stage I/II job and immediately inspect its fitted avatar:
+Run the full 1126 Stage I/II job in **`moshpp`**, then load the saved result in
+the **`mocap_data`** viewer. These are separate commands in separate environments:
 
 ```bash
+conda activate moshpp
+python tests/fit_smplx.py \
+  --c3d "data/1126/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d" \
+  --mode full --sample-step 1 \
+  --output data/1126/reconstruction/recording_1/full
+
+conda activate mocap_data
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --fit-smplx \
-  --fit-c3d "data/1126/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d" \
-  --fit-output data/1126/reconstruction/recording_1/full
+  --smplx-result data/1126/reconstruction/recording_1/full/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz
 ```
 
 The output directory contains the Stage I and Stage II solver results, an
 AMASS-style SMPL-X parameter NPZ, the optimized working layout, and provenance
-reports. This integrated job fits every native 120 Hz C3D frame because the
+reports. `--sample-step 1` fits every native 120 Hz C3D frame because the
 authoritative Neon mapping is not a perfectly regular every-fourth-frame
 sequence. The viewer then selects the exact 450 Motive source frame IDs; it
 does not interpolate missing fitted frames or modify the global-timestamp
 alignment. It also estimates and validates one rigid world transform from
 same-frame marker observations because this capture's C3D and Motive CSV
 exports use different X/Y axis directions; that transform changes coordinates
-for display only, not fitted parameters or source data. `--fit-smplx
---check-only` writes preflight diagnostics without
-starting optimization. This legacy job fits the validated neutral model; its
+for display only, not fitted parameters or source data. In `moshpp`, add
+`--check-only` to the fitting command to write preflight diagnostics without
+starting optimization. The viewer's `--fit-smplx` runs fitting in its own Python
+process; use the separate commands above for the supplied Python 3.7 binary.
+This legacy job fits the validated neutral model; its
 shape parameters must not be applied to the female or male template.
 
 Fitted playback normally retains the exported Motive skeleton for comparison.
@@ -225,6 +251,7 @@ Use `--skeleton-source smplx` to replace it with the fitted avatar's own
 55-joint SMPL-X hierarchy:
 
 ```bash
+conda activate mocap_data
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
   --smplx-result data/1126/reconstruction/recording_1/full/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
   --skeleton-source smplx
@@ -233,6 +260,14 @@ python tests/visualize_recording.py data/1126/aligned/recording_1 \
 Because those joints correctly lie inside the body, this mode composites an
 x-ray skeleton pass over the opaque skin without changing any 3-D joint or
 mesh coordinates. The player exposes separate skeleton and avatar-skin toggles.
+
+Fitted playback applies the model's pose-dependent surface corrections before
+skinning. Raw markers lie on the skin or equipment; skeleton joints lie inside
+the body, so their positions should not coincide. When the result includes its
+fitting labels, orange raw markers were used by the solver and gray markers
+were excluded. The supplied 1126 result uses 25 body markers and excludes all
+14 custom markers; finger articulation was not optimized. Its hand pose is
+therefore an initialization, not a reconstruction of the finger markers.
 
 ## Align and inspect the first 1126 recording
 
@@ -248,9 +283,9 @@ python tests/align_recording.py \
 python tests/visualize_recording.py data/1126/aligned/recording_1
 ```
 
-The first export is already available locally: **450 paired frames over
-14.971 seconds**. Skip the alignment command when that output directory exists;
-choose a new directory to make another export.
+The first recording's verified overlap is **450 paired frames over
+14.971 seconds**. Run alignment when the output is absent; reuse a complete
+existing aligned directory or choose a new directory to make another export.
 
 Preprocessing interprets Motive's capture start in `Europe/Berlin` and adds
 each CSV row's recorded `Time (Seconds)`. It intersects this timeline with the
@@ -283,16 +318,17 @@ step, and Home restarts. Debug controls show the selected Motive/SMPL-X
 skeleton, avatar skin, raw markers, and camera optical axes: **X right/red, Y
 down/green, Z forward/blue**.
 
-The player defaults to the solved skeleton with a translucent head reference.
-This is **not a SMPL-X avatar**. The imported neutral model has been validated
-and rendered with Neon CAD and IMU axes. Select it explicitly:
+The player loads the imported neutral SMPL-X avatar by default, with the Motive
+solved skeleton available for comparison. The model has been validated and
+rendered with Neon CAD and IMU axes; no model option is required:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-model assets/avatar/smplx/SMPLX_NEUTRAL.npz
+python tests/visualize_recording.py data/1126/aligned/recording_1
 ```
 
-This path uses the neutral template, zero shape coefficients and linear blend
+The default model is `assets/avatar/smplx/SMPLX_NEUTRAL.npz`; `--smplx-model`
+can override its path. Without a fitted result, this view uses the neutral
+template, zero shape coefficients and linear blend
 skinning with solved OptiTrack upper-body/finger motion. It is not a MoSh++ fit;
 legs and facial joints are untracked and retain neutral pose relative to their
 parents. A pose reference 0.5 seconds into the retained recording sets the

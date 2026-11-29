@@ -1,51 +1,75 @@
-# TODO
+# TODO: skin and finger fitting
 
-## Calibrate Neon camera and IMU pose in OptiTrack world coordinates
+Updated: 2026-11-29. Status: open.
 
-Recorded: 2026-11-26. Status: open.
+## Objective and current limitation
 
-- [ ] Establish and validate the rigid transform between a tracked glasses
-  marker body and the Neon scene camera / IMU.
-- [ ] Investigate the initial 1126 head/IMU orientation disagreement. Aligned
-  frame 0 has about 27 degrees residual, despite the later low fitting residual.
-  The visual bridge/temple correction does not resolve this discrepancy; retain
-  every frame and inspect the existing residuals before attributing it to pose,
-  mounting, timing or magnetic effects.
+Fit participant-specific SMPL-X skin and articulated fingers while preserving
+the intricate finger motion visible in the raw capture. Save fitted parameters
+for playback alongside the original markers and paired Neon video.
 
-The current viewer does **not** provide a calibrated IMU XYZ position in the
-OptiTrack world. Both orientation modes derive position from the tracked head
-and an approximate nose/glasses offset. IMU mode uses recorded orientation
-after estimating the heading relationship between the magnetic/gravity world
-and OptiTrack; this orientation fit does not calibrate translation. The IMU's
-CAD location uses a manufacturer nominal camera-to-IMU transform and an
-approximate CAD camera origin.
+The current imported 1126 result loses detailed finger motion: it uses only
+the legacy 25-marker body layout, excludes all 14 custom markers, and disables
+finger optimization. The displayed fingers therefore follow the hand-pose
+initialization rather than a fit to those custom markers. Do not attribute this
+loss to temporal filtering without measuring it. The viewer now applies
+SMPL-X pose-dependent skin corrections; that display fix does not recover
+unfitted motion.
 
-Required relationship, where `T_A_B` maps coordinates from B into A:
+## 1. Establish the body and finger marker layout
 
-```text
-T_world_imu = T_world_glasses_body @ T_glasses_body_imu
-```
+- [ ] Identify each custom marker's hand, finger, anatomical location and
+  attachment surface from the capture/export metadata and visual inspection.
+  Do not infer identities from marker numbering alone.
+- [ ] Complete and validate the expanded layout, including finger/body marker
+  categories and SMPL-X surface attachments. Include every usable track;
+  document any exclusion, missing observations or ambiguous identity.
+- [ ] Check marker availability and identity swaps during fine finger motion.
+  Keep missing-marker information; do not silently fill gaps.
 
-Next steps:
+## 2. Fit the participant's skin and marker attachments
 
-1. Define a stable OptiTrack rigid body using markers attached to the glasses,
-   and document its axes, origin and relationship to the tracked head.
-2. Record a calibration target of known dimensions visible to the Neon scene
-   camera and localized in OptiTrack space. An AprilTag board with tracked
-   corners is a suitable approach; tags with unknown world pose alone do not
-   establish the camera's OptiTrack world position.
-3. Estimate the camera-to-glasses-body transform, then compose it with the
-   documented nominal camera-to-IMU transform. Retain the uncertainty of that
-   nominal internal transform. Respect this capture's Z-up convention.
-4. Save transform directions, units, marker geometry, calibration recordings,
-   timing assumptions and validation results. Check held-out target poses and
-   report position, orientation and reprojection errors before labeling the
-   resulting world poses calibrated. Check or repeat calibration if the
-   marker configuration or glasses-to-head fit changes.
+- [ ] Run fresh Stage I calibration for this participant using varied poses,
+  including informative hand poses. Treat the transferred body layout as
+  initialization rather than a completed subject calibration.
+- [ ] Inspect body shape, wrist/hand proportions and marker attachment offsets.
+  Evaluate observed-versus-simulated surface-marker errors, not distances from
+  raw surface markers to internal skeleton joints.
+- [ ] Resolve or characterize the native shape-Jacobian discrepancy under root
+  rotation before relying on optimized body shape. Existing diagnostics:
+  `data/dependencies/native_derivative_validation.json`.
 
-Spatial calibration is separate from clock synchronization. Keep the existing
-global-timestamp alignment unchanged unless a timing correction is separately
-measured and documented. Until this task is complete, keep the viewer's nose
-placement and IMU world position labeled approximate.
+## 3. Choose optimization settings that retain finger detail
 
-Reference: [Pupil Labs motion-capture integration workflow](https://docs.pupil-labs.com/alpha-lab/mocap/).
+- [ ] Enable finger fitting with `--optimize-fingers` after validating the
+  expanded layout. Fit every native C3D frame with `--sample-step 1`.
+- [ ] Compare the current 24 hand PCA components per hand with a higher-rank
+  representation, up to all 45 components if supported. Check whether the
+  extra freedom improves independently supported finger motion or fits noise.
+- [ ] Compare staged body-then-hand refinement with joint body/hand refinement;
+  check wrist continuity and whether body motion compensates for finger error.
+- [ ] Compare marker weights, hand-pose prior strength and any temporal
+  regularization. Establish an unsmoothed fitted baseline; measure motion
+  attenuation and lag before choosing smoothing or stronger priors.
+- [ ] Expose the chosen controls through reusable fitting helpers and the
+  existing fitting entry point. Save all settings with each result. Higher PCA
+  rank and additional refinement modes remain work to implement and validate.
+
+## 4. Compare results and select a default
+
+- [ ] Preserve the imported fit as a baseline and write each experiment to a
+  separate derived output directory.
+- [ ] Compare identical fine-motion intervals using raw markers, simulated
+  markers, fitted skin/finger joints and paired Neon video.
+- [ ] Report per-finger/per-marker median, p95 and maximum residuals, coverage,
+  convergence and runtime. Check held-out Stage I poses where possible.
+- [ ] Measure motion amplitude, timing/lag and rapid direction changes on
+  observed finger tracks. Check jitter, implausible bending and penetration;
+  distinguish unsupported motion from motion suppressed by optimization.
+- [ ] Select and document settings based on finger-detail preservation and
+  reconstruction quality, with speed as an explicit tradeoff. Sparse markers
+  may leave some finger degrees of freedom unobservable.
+
+Run fitting in `moshpp` and playback in `mocap_data`. Preserve original captures,
+native timestamps/frame IDs, units, missing data and the authoritative paired
+frame mapping. Optimization must not shift the motion/video alignment.

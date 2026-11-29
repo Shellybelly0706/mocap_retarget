@@ -29,6 +29,7 @@ def main() -> int:
     sys.path.insert(0, str(root / "src/moshpp/src"))
     from utils.paths import DATA_DIR, SMPLX_ASSETS_DIR
 
+    default_model = SMPLX_ASSETS_DIR / "SMPLX_NEUTRAL.npz"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "session", type=Path, help="derived session from tests/align_recording.py"
@@ -36,7 +37,8 @@ def main() -> int:
     parser.add_argument(
         "--smplx-model",
         type=Path,
-        help="local licensed SMPLX_NEUTRAL.npz; otherwise show solved skeleton",
+        default=default_model,
+        help="local licensed SMPL-X model (default: assets/avatar/smplx/SMPLX_NEUTRAL.npz)",
     )
     parser.add_argument(
         "--skeleton-source",
@@ -112,18 +114,13 @@ def main() -> int:
     finally:
         capture.release()
 
-    default_fitted_model = SMPLX_ASSETS_DIR / "SMPLX_NEUTRAL.npz"
     fitted_result = args.smplx_result
     if args.fit_smplx:
-        if (
-            args.smplx_model
-            and args.smplx_model.resolve() != default_fitted_model.resolve()
-        ):
+        if args.smplx_model.resolve() != default_model.resolve():
             parser.error(
                 "--fit-smplx currently uses the neutral MoSh++ model; do not apply "
                 "its fitted betas to a female or male template"
             )
-        args.smplx_model = default_fitted_model
         c3d = args.fit_c3d or infer_c3d(session)
         from utils.smplx.pipeline import preflight, run_legacy_fit
 
@@ -166,8 +163,6 @@ def main() -> int:
         print("MoSh++ Stage I:", report["stagei_result"])
         print("MoSh++ Stage II:", report["stageii_result"])
         print("SMPL-X parameters:", fitted_result)
-    elif fitted_result and not args.smplx_model:
-        args.smplx_model = default_fitted_model
 
     if (
         args.fit_c3d
@@ -175,8 +170,6 @@ def main() -> int:
         != DATA_DIR / "1126/reconstruction/recording_1/full"
     ) and not args.fit_smplx:
         parser.error("--fit-c3d and --fit-output require --fit-smplx")
-    if args.skeleton_source == "smplx" and not args.smplx_model:
-        parser.error("--skeleton-source smplx requires an SMPL-X model or result")
     scene = RecordingScene(
         session,
         args.smplx_model,
@@ -224,6 +217,8 @@ def main() -> int:
         f"{len(session.times)} paired frames, {session.times[-1]:.3f}s | {scene.label}"
     )
     print(f"Skeleton: {scene.skeleton_label}")
+    if scene.marker_legend:
+        print(scene.marker_legend)
     if fitted_result:
         registration = scene.fitted_registration
         print(

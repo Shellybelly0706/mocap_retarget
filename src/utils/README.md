@@ -21,8 +21,9 @@ from the repository root). Modules are grouped by responsibility:
 
 Loading, analysis, kinematics, scene construction and playback live in separate
 files. Data-processing helpers can be imported without loading GUI or fitting
-dependencies. Rendering and fitting use the shared `mocap_data` environment
-and the appropriate local model assets.
+dependencies. Rendering uses `mocap_data`; native legacy MoSh++ fitting uses
+the `moshpp` Python 3.7 tool environment. Both use the local licensed model
+assets. See root `ENVIRONMENT.md` for setup and environment switching.
 
 ## OptiTrack capture loading and visualization
 
@@ -73,6 +74,9 @@ separate modules: `layout_io`, `layout`, `layout_editor` and `layout_reporting`.
   fitted_result_path=None, skeleton_source="motive")`
   constructs a labeled skeleton or optional local neutral SMPL-X skin together
   with head-mounted Neon CAD, real camera intrinsics and optical debug axes.
+  The `tests/visualize_recording.py` entry point passes the imported neutral
+  SMPL-X model by default; callers of the helper can still omit `model_path`
+  for a skeleton-only scene.
   A fitted result is matched to the paired timeline by its preserved Motive
   source frame IDs; missing fitted frames are reported rather than interpolated.
   Same-frame marker observations register the MoSh++ C3D world to the paired
@@ -101,10 +105,13 @@ separate modules: `layout_io`, `layout`, `layout_editor` and `layout_reporting`.
   coverage and the legacy runtime without starting optimization.
 - `smplx.pipeline.run_legacy_fit(...)` runs the existing MoSh++ Stage I/II
   solver and saves AMASS-style parameters with explicit source-frame metadata.
-  It uses the same `mocap_data` environment as the viewers, plus completed
+  It uses the `moshpp` Python 3.7 fitting tool environment, plus completed
   surface assignments; the imported 25-marker legacy body layout is validated for
-  initialization on 1126. Only the separate `psbody.smpl` component remains
-  pending before fitting can start.
+  initialization on 1126. Install the supplied native `psbody.smpl` archive in
+  that environment. Load saved fitted results in the `mocap_data` viewer.
+- `smplx.legacy_runtime.install_psbody_smpl(archive)` installs the user's
+  original licensed archive after checking its native ABI and package imports.
+  It preserves existing installations and records source/file checksums.
 - `smplx.fitted.load_fitted_motion(...)` reconstructs Stage-II parameters on
   the exact aligned recording frames and registers C3D/CSV export coordinates
   from shared marker evidence for the paired player.
