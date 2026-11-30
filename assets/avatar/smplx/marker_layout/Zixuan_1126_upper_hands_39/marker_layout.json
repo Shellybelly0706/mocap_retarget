@@ -1,0 +1,174 @@
+{
+  "surface_model_type": "smplx",
+  "markersets": [
+    {
+      "type": "body",
+      "distance_from_skin": 0.0,
+      "indices": {
+        "WaistLBack": 5490,
+        "BackLeft": 3892,
+        "LShoulderBack": 5606,
+        "LShoulderTop": 5627,
+        "BackTop": 4280,
+        "RShoulderBack": 8315,
+        "RShoulderTop": 7218,
+        "HeadSide": 1654,
+        "Chest": 5935,
+        "WaistRBack": 6278,
+        "RWristIn": 7584,
+        "WaistRFront": 7157,
+        "HeadFront": 3028,
+        "BackRight": 7188,
+        "RElbowOut": 7017,
+        "RWristOut": 7409,
+        "RHandOut": 7978,
+        "WaistLFront": 4420,
+        "HeadTop": 583,
+        "LUArmHigh": 4024,
+        "LWristOut": 4810,
+        "LElbowOut": 4294,
+        "RUArmHigh": 7258,
+        "LHandOut": 4807,
+        "LWristIn": 4799
+      }
+    },
+    {
+      "type": "finger_right",
+      "distance_from_skin": 0.0002,
+      "indices": {
+        "CustomMarker1": 7500,
+        "CustomMarker7": 7436,
+        "CustomMarker10": 8101,
+        "CustomMarker11": 7665,
+        "CustomMarker12": 7777,
+        "CustomMarker13": 7887,
+        "CustomMarker14": 8002
+      }
+    },
+    {
+      "type": "finger_left",
+      "distance_from_skin": 0.0002,
+      "indices": {
+        "CustomMarker3": 4764,
+        "CustomMarker6": 4700,
+        "CustomMarker4": 5367,
+        "CustomMarker5": 4929,
+        "CustomMarker8": 5041,
+        "CustomMarker2": 5151,
+        "CustomMarker9": 5266
+      }
+    }
+  ],
+  "marker_sources": {
+    "CustomMarker1": {
+      "semantic_label": "RHandIn",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RHandIn",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker7": {
+      "semantic_label": "RThumbRoot",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RThumbRoot",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker10": {
+      "semantic_label": "RThumb",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RThumb",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker11": {
+      "semantic_label": "RIndex",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RIndex",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker12": {
+      "semantic_label": "RMiddle",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RMiddle",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker13": {
+      "semantic_label": "RRing",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RRing",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker14": {
+      "semantic_label": "RPinky",
+      "method": "trajectory_topology_and_motive_bone_correspondence",
+      "reference_label": "RPinky",
+      "reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json"
+    },
+    "CustomMarker3": {
+      "semantic_label": "LHandIn",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RHandIn"
+    },
+    "CustomMarker6": {
+      "semantic_label": "LThumbRoot",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RThumbRoot"
+    },
+    "CustomMarker4": {
+      "semantic_label": "LThumb",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RThumb"
+    },
+    "CustomMarker5": {
+      "semantic_label": "LIndex",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RIndex"
+    },
+    "CustomMarker8": {
+      "semantic_label": "LMiddle",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RMiddle"
+    },
+    "CustomMarker2": {
+      "semantic_label": "LRing",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RRing"
+    },
+    "CustomMarker9": {
+      "semantic_label": "LPinky",
+      "method": "trajectory_topology_motive_bone_and_smplx_mirror_correspondence",
+      "mirrored_from": "RPinky"
+    }
+  },
+  "layout_metadata": {
+    "capture": "data/1126 recording_1, Take 2026-11-26 11.50.55 AM",
+    "body_reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_25/marker_layout.json",
+    "right_hand_reference_layout": "assets/avatar/smplx/marker_layout/Zekun_upper_righthand_32/marker_layout.json",
+    "semantic_label_map": {
+      "CustomMarker1": "RHandIn",
+      "CustomMarker7": "RThumbRoot",
+      "CustomMarker10": "RThumb",
+      "CustomMarker11": "RIndex",
+      "CustomMarker12": "RMiddle",
+      "CustomMarker13": "RRing",
+      "CustomMarker14": "RPinky",
+      "CustomMarker3": "LHandIn",
+      "CustomMarker6": "LThumbRoot",
+      "CustomMarker4": "LThumb",
+      "CustomMarker5": "LIndex",
+      "CustomMarker8": "LMiddle",
+      "CustomMarker2": "LRing",
+      "CustomMarker9": "LPinky"
+    },
+    "smplx_mirror_vertex_pairs": {
+      "RHandIn/LHandIn": [7500, 4764],
+      "RThumbRoot/LThumbRoot": [7436, 4700],
+      "RThumb/LThumb": [8101, 5367],
+      "RIndex/LIndex": [7665, 4929],
+      "RMiddle/LMiddle": [7777, 5041],
+      "RRing/LRing": [7887, 5151],
+      "RPinky/LPinky": [8002, 5266]
+    },
+    "verification": "Sides were separated by whole-sequence proximity to the Motive hand skeleton. Finger order was checked from Motive finger-bone proximity and the median pairwise marker-distance topology of both hands. Left SMPL-X vertices are exact topology mirrors of the established right-hand vertices.",
+    "status": "trajectory-inferred; inspect a fresh Stage-I calibration before accepting a full Stage-II fit",
+    "policy": "Original C3D labels remain unchanged. Semantic hand names are provenance metadata; MoSh++ consumes the exact CustomMarker labels grouped as finger_left and finger_right."
+  }
+}
