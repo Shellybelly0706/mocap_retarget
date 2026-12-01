@@ -45,7 +45,7 @@ import scipy.sparse as sp
 from chumpy.ch import MatVecMult
 from loguru import logger
 from psbody.mesh import Mesh
-from psbody.smpl.fast_derivatives.smplcpp_chumpy import lbs_derivatives_wrt_pose, lbs_derivatives_wrt_shape
+from psbody.smpl.fast_derivatives.smplcpp_chumpy import lbs_derivatives_wrt_pose
 from psbody.smpl.verts import verts_decorated
 
 
@@ -266,7 +266,10 @@ class SmplModelLBS(ch.Ch):
                 return lbs_derivatives_wrt_pose(self._inner_model)
 
         if wrt is self.betas:
-            return lbs_derivatives_wrt_shape(self._inner_model)
+            # The supplied native shape Jacobian disagrees with this SMPL-X
+            # forward model under articulation/root rotation. Differentiate
+            # the same Chumpy graph, including shape-dependent joint centres.
+            return self._inner_model.dr_wrt(wrt)
 
         return self._inner_model.dr_wrt(wrt)
 

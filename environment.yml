@@ -19,6 +19,12 @@ dependencies:
   - pip<25
   - setuptools<70
   - wheel
+  # Toolchain and headers for bundled mesh/scan-to-mesh extensions.
+  - cxx-compiler=1.7
+  - boost-cpp=1.78
+  - eigen=3.4
+  - make
+  - git-lfs
   - chumpy=0.70
   - h5py=3.11
   - pyyaml>=6.0

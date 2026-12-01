@@ -18,7 +18,8 @@ Matplotlib. MuJoCo and the Neon API share this stack.
 
 `tests/setup_environment.py` builds the bundled `psbody.mesh` and scan-to-mesh
 extensions and links the MoSh++ source in the active environment. The external
-`psbody.smpl` solver component must still be supplied separately.
+`psbody.smpl` solver component is installed from the bundled archive in the
+separate Python 3.7 `moshpp` environment using the command below.
 
 Update an existing installation with:
 
@@ -103,7 +104,8 @@ Create the fitting environment; these commands do not downgrade `mocap_data`:
 conda create -y -n moshpp --override-channels -c conda-forge \
   python=3.7 numpy=1.21.6 scipy=1.7.3 'pip<24.1' 'setuptools<68' 'wheel<0.42' \
   'matplotlib-base<3.6' 'scikit-learn<1.1' loguru 'omegaconf<2.4' \
-  'pandas<1.4' 'h5py<3.9' 'pillow<10' pyyaml six ezc3d 'opencv<4.9' 'trimesh<4'
+  'pandas<1.4' 'h5py<3.9' 'pillow<10' pyyaml six ezc3d 'opencv<4.9' 'trimesh<4' \
+  'cxx-compiler=1.7' 'boost-cpp=1.78' 'eigen=3.4' libxcrypt make git-lfs
 conda env config vars set -n moshpp \
   PYTHONNOUSERSITE=1 PYTHONPATH= OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 conda activate moshpp
@@ -125,11 +127,17 @@ The installer checks the native ABI, verifies imports, preserves existing
 packages and records archive/file hashes in `psbody/smpl/installation_manifest.json`.
 It does not rename incompatible binaries or replace model derivatives.
 Native `.so` files for Python 3.7 and 3.10 can coexist in the source tree.
-Licensed archives and generated results remain local and ignored by Git.
-Import success verifies runtime compatibility. The native shape-Jacobian
-consistency check under root rotation remains an open accuracy investigation
-in `TODO.md`; it must not be confused with a missing dependency or a completed
-validation of the fitted participant.
+The user-supplied solver archive is versioned under `assets/dependencies/`;
+generated results and additional private dependencies remain ignored under `data/`.
+Import success verifies runtime compatibility. The fitting wrapper uses the
+Chumpy forward graph for body-shape derivatives: the supplied native shape
+Jacobian disagrees with that graph under articulation/root rotation. Native
+pose derivatives are retained. Stage I retains only the configured body-shape
+coefficients when facial expressions are disabled; the omitted coefficients
+are fixed at zero, preserving the forward geometry. Run the finite-difference
+and full-versus-reduced geometry regression checks in
+`moshpp` with `python -m unittest discover -s tests/unit -p test_smplx_derivatives.py -v`.
+Gradient agreement does not by itself validate a fitted participant.
 
 Check the first 1126 take without fitting:
 

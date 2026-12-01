@@ -35,9 +35,12 @@ unfitted motion.
 - [ ] Inspect body shape, wrist/hand proportions and marker attachment offsets.
   Evaluate observed-versus-simulated surface-marker errors, not distances from
   raw surface markers to internal skeleton joints.
-- [ ] Resolve or characterize the native shape-Jacobian discrepancy under root
-  rotation before relying on optimized body shape. Existing diagnostics:
-  `data/dependencies/native_derivative_validation.json`.
+- [x] Characterize the native shape-Jacobian discrepancy under articulation/root
+  rotation. The wrapper now differentiates its Chumpy forward graph for shape,
+  retaining native pose gradients. Real-model finite-difference checks cover
+  all 16 fitted shape coefficients and root/body/hand pose parameters in
+  `tests/unit/test_smplx_derivatives.py` (run in `moshpp`). Participant fit
+  quality still requires separate residual and visual inspection.
 
 ## 3. Choose optimization settings that retain finger detail
 

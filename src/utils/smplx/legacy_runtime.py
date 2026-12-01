@@ -68,8 +68,14 @@ def install_psbody_smpl(archive: Path, site_packages: Path | None = None) -> dic
         }
         manifest = destination / "installation_manifest.json"
         if destination.exists():
-            if not manifest.is_file() or json.loads(manifest.read_text()) != report:
+            existing = json.loads(manifest.read_text()) if manifest.is_file() else {}
+            # Moving the unchanged archive (e.g. Downloads -> repository) does
+            # not replace the installed package. Keep its original provenance.
+            identity = {key: value for key, value in report.items() if key != "source_archive"}
+            installed_identity = {key: value for key, value in existing.items() if key != "source_archive"}
+            if installed_identity != identity:
                 raise FileExistsError(f"An existing package would be replaced: {destination}")
+            report = existing
             for name, checksum in report["files_sha256"].items():
                 if not (destination / name).is_file() or sha256_file(destination / name) != checksum:
                     raise ValueError(f"Installed package file differs: {destination / name}")

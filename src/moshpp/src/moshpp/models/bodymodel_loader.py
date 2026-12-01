@@ -86,7 +86,8 @@ def load_moshpp_models(surface_model_fname,
                        use_hands_mean=False,
                        dof_per_hand=12,
                        v_template_fname=None,
-                       num_beta_shared_models=12):
+                       num_beta_shared_models=12,
+                       num_betas=None):
     """
     load model
     """
@@ -109,7 +110,14 @@ def load_moshpp_models(surface_model_fname,
                                      #this is to address the models that have the same number of jonts i.e. dog, rat
                                      )
 
-        betas = ch.array(np.zeros(len(sm_temp.betas)))
+        # Unused shape/expression coefficients are fixed at zero. Avoid
+        # differentiating all 400 SMPL-X coefficients for a 16-beta body fit.
+        beta_count = len(sm_temp.betas)
+        if num_betas is not None and not optimize_face:
+            if not 0 < num_betas <= beta_count:
+                raise ValueError("num_betas exceeds the available shape basis")
+            beta_count = num_betas
+        betas = ch.array(np.zeros(beta_count))
 
         can_model = SmplModelLBS(trans=ch.array(np.zeros(sm_temp.trans.size)),
                                  pose=ch.array(np.zeros(sm_temp.pose.size)),
