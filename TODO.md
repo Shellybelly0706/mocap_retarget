@@ -16,6 +16,19 @@ loss to temporal filtering without measuring it. The viewer now applies
 SMPL-X pose-dependent skin corrections; that display fix does not recover
 unfitted motion.
 
+## Validated body baseline (2026-12-01)
+
+The first 1126 take has a fresh body-only Stage I/II fit under
+`data/1126/reconstruction/recording_1/shape_gradient_corrected/`, with all
+1,801 native frames at 120 Hz. Shape gradients are finite-difference checked;
+Stage I uses the equivalent 16-coefficient basis. On the same observations as
+the historical fit, full-take surface-marker median/p95 residuals changed from
+4.73/13.89 mm to 3.35/10.89 mm. The maximum remains 58.84 mm, and wrist/hand
+p95 errors reach approximately 26 mm. These residuals do not validate subject
+anthropometry or reconstruct fingers. All 14 custom markers remain excluded.
+The 450-frame paired viewer has been rendered and checked. Local calibration,
+motion, solver-provenance, gradient and viewer reports accompany the result.
+
 ## 1. Establish the body and finger marker layout
 
 - [ ] Identify each custom marker's hand, finger, anatomical location and

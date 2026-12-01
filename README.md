@@ -246,6 +246,15 @@ process; use the separate commands above for the supplied Python 3.7 binary.
 This legacy job fits the validated neutral model; its
 shape parameters must not be applied to the female or male template.
 
+The validated local body-only run for the first 1126 take is under
+`data/1126/reconstruction/recording_1/shape_gradient_corrected/`. It contains
+1,801 frames at 120 Hz and the source frame mapping. Its full-take marker
+median/p95 residuals are 3.35/10.89 mm (historical fit: 4.73/13.89 mm on the
+same observations). The 14 custom markers remain excluded and fingers remain
+unfitted. See `TODO.md` for the remaining wrist/hand errors and local reports.
+Use its `mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz`
+with `--smplx-result` to inspect this run.
+
 Fitted playback normally retains the exported Motive skeleton for comparison.
 Use `--skeleton-source smplx` to replace it with the fitted avatar's own
 55-joint SMPL-X hierarchy:
