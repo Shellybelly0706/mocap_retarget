@@ -1,4 +1,4 @@
-name: mocap_data
+name: mocap_torch
 
 channels:
   - conda-forge
@@ -9,7 +9,8 @@ variables:
   PYTHONPATH: ""
 
 dependencies:
-  # Data/viewer stack. Native legacy fitting uses the separate moshpp tool env.
+  # Test branch: CUDA marker fitting plus the shared data/viewer stack.
+  # Native legacy fitting remains in the separate moshpp tool environment.
   # Chumpy helpers require NumPy <1.24.
   - python=3.10
   - numpy=1.23.5
@@ -40,8 +41,9 @@ dependencies:
   - pyglet<2
   - pyzmq
   - pip:
-      - --extra-index-url https://download.pytorch.org/whl/cpu
-      - torch==2.5.1+cpu
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.7.1+cu128
+      - smplx==0.1.28
       - mujoco==3.17.0
       - olefile>=0.46,<1
       - opencv-python==4.8.1.78

@@ -137,7 +137,7 @@ def register_fitted_world(
     p95 = float(np.percentile(residual, 95))
     if median > 0.005 or p95 > 0.02:
         raise ValueError(
-            "MoSh++/paired-session world registration is inconsistent: "
+            "Fitted/paired-session world registration is inconsistent: "
             f"median={median*1000:.2f} mm, p95={p95*1000:.2f} mm"
         )
     return rotation, translation, median, p95

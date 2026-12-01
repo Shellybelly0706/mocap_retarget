@@ -1,0 +1,223 @@
+{
+  "surface_model_type": "smplx",
+  "markersets": [
+    {
+      "type": "body",
+      "distance_from_skin": 0.0,
+      "indices": {
+        "WaistLBack": 5490,
+        "BackLeft": 3892,
+        "LShoulderBack": 5606,
+        "LShoulderTop": 5627,
+        "BackTop": 4280,
+        "RShoulderBack": 8315,
+        "RShoulderTop": 7218,
+        "HeadSide": 2262,
+        "Chest": 5935,
+        "WaistRBack": 6278,
+        "RWristIn": 7584,
+        "WaistRFront": 7157,
+        "HeadFront": 8994,
+        "BackRight": 7188,
+        "RElbowOut": 7017,
+        "RWristOut": 7409,
+        "RHandOut": 7978,
+        "WaistLFront": 4420,
+        "HeadTop": 583,
+        "LUArmHigh": 4024,
+        "LWristOut": 4810,
+        "LElbowOut": 4294,
+        "RUArmHigh": 7258,
+        "LHandOut": 4807,
+        "LWristIn": 4799
+      }
+    }
+  ],
+  "marker_sources": {
+    "WaistLBack": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "BackLeft": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LShoulderBack": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LShoulderTop": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "BackTop": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RShoulderBack": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RShoulderTop": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "HeadSide": {
+      "method": "user_anatomical_prior_initialization",
+      "previous_vertex": 1654,
+      "model_path": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "model_sha256": "376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992",
+      "recording": "1126",
+      "source": "User placement description, 2026-12-01",
+      "initialization_note": "Neutral-model surface seed only; hairline height is not independently measured and is calibrated from observed markers."
+    },
+    "Chest": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "WaistRBack": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RWristIn": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "WaistRFront": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "HeadFront": {
+      "method": "user_anatomical_prior_initialization",
+      "previous_vertex": 3028,
+      "model_path": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "model_sha256": "376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992",
+      "recording": "1126",
+      "source": "User placement description, 2026-12-01",
+      "initialization_note": "Neutral-model surface seed only; hairline height is not independently measured and is calibrated from observed markers."
+    },
+    "BackRight": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RElbowOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RWristOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RHandOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "WaistLFront": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "HeadTop": {
+      "method": "user_anatomical_prior_initialization",
+      "previous_vertex": 583,
+      "model_path": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "model_sha256": "376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992",
+      "recording": "1126",
+      "source": "User placement description, 2026-12-01",
+      "initialization_note": "Neutral-model surface seed only; hairline height is not independently measured and is calibrated from observed markers."
+    },
+    "LUArmHigh": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LWristOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LElbowOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "RUArmHigh": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LHandOut": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    },
+    "LWristIn": {
+      "method": "manual_surface_click",
+      "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
+      "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",
+      "duplicate_vertex_confirmed": false
+    }
+  },
+  "layout_metadata": {
+    "source_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/1112/c3d/Zekun_upper_2.c3d",
+    "source_format": "c3d",
+    "official_marker_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/marker_vids.py",
+    "official_alias_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/labels_map.py",
+    "model_path": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+    "model_sha256": "376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992",
+    "topology_vertex_count": 10475,
+    "policy": "Only exact official labels/aliases are auto-filled; all other vertices require manual surface clicks and may remain null.",
+    "derived_from": "assets/avatar/smplx/marker_layout/Zekun_upper_25/marker_layout.json",
+    "body_marker_policy": "Unchanged legacy 25-marker body assignments except three head markers",
+    "head_placement_provenance": "User confirmed crown, anatomical right side, and central forehead at the hairline during recording. Forehead center is on the sagittal plane.",
+    "head_height_policy": "SMPL-X has no hairline landmark; use the upper forehead band and calibrate height from the observed marker triangle."
+  },
+  "anatomical_constraints": {
+    "HeadFront": {
+      "region": "forehead_midline_hairline",
+      "midline_x_m": 0.0
+    },
+    "HeadSide": {
+      "region": "right_scalp"
+    },
+    "HeadTop": {
+      "region": "crown"
+    }
+  }
+}

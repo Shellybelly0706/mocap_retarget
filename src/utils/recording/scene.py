@@ -57,7 +57,7 @@ class RecordingScene:
         )
         self.skeleton_xray = skeleton_source == "smplx"
         self.label = (
-            "MoSh++ fitted SMPL-X (marker-based reconstruction)"
+            "Fitted SMPL-X (marker-based reconstruction)"
             if fitted_result_path
             else (
                 "SMPL-X neutral (visual retargeting)"

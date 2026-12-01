@@ -3,6 +3,7 @@
 
 import argparse
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -15,14 +16,28 @@ def main() -> None:
         help="build fitting components in the optional Python 3.7 moshpp environment",
     )
     parser.add_argument("--smpl-archive", type=Path, help="install the user's ABI-matched psbody.smpl archive")
+    parser.add_argument("--torch-fitting", action="store_true", help="verify the CUDA SMPL-X/VPoser stack; no native MoSh++ build")
+    parser.add_argument("--vposer-dir", type=Path, help="verify extracted pretrained VPoser v2 weights too")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     args = parser.parse_args()
+    if args.torch_fitting:
+        if args.legacy_fitting or args.smpl_archive:
+            parser.error("--torch-fitting cannot be combined with legacy fitting installation")
+        root = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(root / "src"))
+        from utils.smplx.torch_runtime import verify_torch_environment
+        report = verify_torch_environment(root / "assets/avatar/smplx/SMPLX_NEUTRAL.npz", args.vposer_dir, args.device)
+        print(json.dumps(report, indent=2))
+        return
+    if args.vposer_dir:
+        parser.error("--vposer-dir requires --torch-fitting")
     import numpy as np
 
     expected_python, expected_numpy = ((3, 7), "1.21.6") if args.legacy_fitting else ((3, 10), "1.23.5")
     if sys.version_info[:2] != expected_python or np.__version__ != expected_numpy:
         raise SystemExit(
             f"Use Python {'.'.join(map(str, expected_python))} / NumPy {expected_numpy} "
-            f"in {'moshpp' if args.legacy_fitting else 'mocap_data'}."
+            f"in {'moshpp' if args.legacy_fitting else 'mocap_data or mocap_torch'}."
         )
     root = Path(__file__).resolve().parents[1]
     python = sys.executable

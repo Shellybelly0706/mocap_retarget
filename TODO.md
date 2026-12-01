@@ -1,6 +1,6 @@
 # TODO: skin and finger fitting
 
-Updated: 2026-11-29. Status: open.
+Updated: 2026-12-01. Status: open.
 
 ## Objective and current limitation
 
@@ -28,6 +28,62 @@ p95 errors reach approximately 26 mm. These residuals do not validate subject
 anthropometry or reconstruct fingers. All 14 custom markers remain excluded.
 The 450-frame paired viewer has been rendered and checked. Local calibration,
 motion, solver-provenance, gradient and viewer reports accompany the result.
+
+## Experimental PyTorch/VPoser branch (2026-12-01)
+
+- [x] Created and checked out `test/pytorch-smplx-vposer`; rebuilt a separate
+  `mocap_torch` environment with PyTorch 2.7.1 / CUDA 12.8 and official SMPL-X.
+- [x] Downloaded official VPoser v2 weights using the user's logged-in session;
+  kept the extracted archive under ignored `data/priors/vposer/V02_05`.
+- [x] Implemented shared shape, bounded triangle/barycentric marker calibration,
+  and overlapping GPU pose fitting with Adam followed by L-BFGS. Source gaps,
+  IDs and relative times are retained; unobserved leg rotations are fixed.
+- [x] Fitted all 1,801 frames of recording 1 in about 81.4 seconds on the RTX
+  5070 Ti Laptop GPU. Mapped-marker median/p95 residuals are 7.83/21.78 mm,
+  maximum 107.64 mm. These observed-marker residuals are higher than the CPU baseline's
+  3.35/10.89 mm; it is not promoted as a quality-equivalent replacement.
+- [x] Loaded all 450 authoritative paired frames and rendered the fitted result.
+  The existing viewer's skin reconstruction matches the official PyTorch
+  forward model in a real-model regression test.
+- [ ] Investigate wrist/hand outliers, calibration robustness and held-out poses;
+  measure temporal seams, jitter and lag before selecting the GPU backend.
+- [ ] Complete the 14 custom hand-marker correspondences. The current real-data
+  test still fits only the 25 mapped body markers. The optional finger fitting
+  implementation has a mean-pose penalty; additional anatomy/contact constraints
+  and real finger-motion validation remain work.
+
+The new command is `python tests/fit_smplx.py --backend torch --device cuda` in
+`mocap_torch`. Use `--backend moshpp` in `moshpp` for the CPU baseline. The
+full test output is `data/1126/reconstruction/recording_1/torch_full/smplx_fit.npz`.
+
+## Verified head placement and final GPU test
+
+The user confirmed HeadTop on the crown, HeadSide on the anatomical right scalp,
+and HeadFront at the center hairline on the sagittal plane. The inherited head
+seeds were inconsistent: HeadFront was approximately 73 mm off the center plane
+on the side/back, and HeadSide near the back. The derived `Zixuan_upper_25` layout
+corrects those seeds without modifying the legacy layout.
+
+The GPU fitter restricts crown/right attachments to their scalp regions, fits
+forehead barycentric coordinates on the exact X=0 surface intersection, and
+allows regularized neck/head refinement around VPoser. SMPL-X has no measured
+hairline height; the upper forehead band is a search region, not ground truth.
+
+The final full-take test is
+`data/1126/reconstruction/recording_1/torch_head_refined_full/smplx_fit.npz`:
+1,801 frames, 82.8 seconds on the laptop GPU, mapped-marker median/p95
+7.07/21.95 mm and maximum 125.93 mm. HeadTop/HeadSide/HeadFront median errors are
+3.44/3.73/16.02 mm. The forehead canonical lateral displacement is numerically
+zero and the right marker is on negative X. This improves the constrained
+forehead fit versus the 26.7 mm result without neck/head refinement, but
+remaining head-triangle and wrist errors require investigation. Do not rank
+physical head-pose accuracy using marker residuals alone: a misplaced virtual
+marker can give low residuals with a biased head orientation.
+
+The regression suite passes 60 tests (4 skipped for optional native/rendering
+backends). Unobserved leg rotations remain exactly zero, and the 14 custom hand
+markers remain excluded with fixed finger initialization. GPU environment checks
+include trained VPoser and SMPL-X gradients, not only import/device enumeration.
 
 ## 1. Establish the body and finger marker layout
 
@@ -86,6 +142,6 @@ motion, solver-provenance, gradient and viewer reports accompany the result.
   reconstruction quality, with speed as an explicit tradeoff. Sparse markers
   may leave some finger degrees of freedom unobservable.
 
-Run fitting in `moshpp` and playback in `mocap_data`. Preserve original captures,
+Run legacy fitting in `moshpp`, or GPU fitting and playback in `mocap_torch`. Preserve original captures,
 native timestamps/frame IDs, units, missing data and the authoritative paired
 frame mapping. Optimization must not shift the motion/video alignment.

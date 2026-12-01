@@ -224,7 +224,7 @@ def main() -> int:
     if fitted_result:
         registration = scene.fitted_registration
         print(
-            "MoSh++ C3D -> paired Motive CSV registration: "
+            "Fitted C3D -> paired Motive CSV registration: "
             f"median {registration['median_error_m']*1000:.3f} mm, "
             f"p95 {registration['p95_error_m']*1000:.3f} mm"
         )
@@ -246,7 +246,7 @@ def main() -> int:
         player = RecordingPlayer(scene)
         player.seek(args.frame)
         player.run()
-    if scene.temple_fit:
+    if scene.temple_fit and not args.check_only:
         scene.save_visual_fit(session.directory / "neon_visual_fit.json")
     return 0
 

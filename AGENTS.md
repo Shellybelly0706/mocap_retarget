@@ -17,6 +17,48 @@ Read `TODO.md` for open calibration work and unresolved accuracy limitations.
 Distinguish implemented tools from the unified collection/session-export
 workflow that is still being developed.
 
+## PyTorch/VPoser test branch
+
+The user explicitly requested a test branch and a rebuilt GPU fitting environment.
+On `test/pytorch-smplx-vposer`, root `environment.yml` defines `mocap_torch`
+(Python 3.10 / NumPy 1.23.5 / PyTorch 2.7.1+cu128 / SMPL-X). Use it for the
+new fitter and viewer; keep existing `mocap_data` and `moshpp` installations intact.
+This branch-specific workflow supersedes the older default-environment references
+below. Do not add a second environment YAML or requirements file.
+
+`tests/fit_smplx.py` defaults to `--backend torch` here. Original MoSh++ is
+explicit `--backend moshpp` in its Python 3.7 environment. The reusable CUDA
+backend lives in `utils.smplx.torch_*` and `utils.smplx.vposer`. It uses the official
+PyTorch SMPL-X layer and trained VPoser v2 decoder, Adam then L-BFGS, shared shape
+and bounded surface-attachment calibration, plus overlapping temporal pose windows.
+Keep lower-body rotations fixed by default for this upper-body capture.
+VPoser is a body prior; do not describe it as a finger prior or optimizer.
+
+The user authorized downloading VPoser in their logged-in official SMPL-X session.
+Its archive is in Downloads and extracted under ignored `data/priors/vposer/V02_05`.
+Do not commit these additional licensed weights. Loading is strict, records hashes,
+and never silently substitutes random weights. `tests/setup_environment.py
+--torch-fitting --device cuda --vposer-dir data/priors/vposer/V02_05` verifies real
+GPU derivatives and viewer imports without compiling the native MoSh++ stack.
+
+The user confirmed the three 1126 head markers: crown, anatomical right scalp,
+and central forehead at the hairline on the sagittal midline. The torch default
+is the derived `Zixuan_upper_25` layout; legacy `Zekun_upper_25` stays unchanged.
+Its old HeadFront seed was on the side/back and HeadSide near the back. Keep
+forehead barycentric attachment calibration on the exact canonical X=0 mesh
+intersection and constrain right/crown markers to their annotated regions.
+Neck/head may refine around VPoser with a pose penalty. SMPL-X has no measured
+hairline height: the upper forehead band is a search region, not a measured
+subject landmark. Report remaining head residuals instead of sliding attachments
+off their verified anatomical regions to reduce error.
+
+The 14 custom hand markers are still unmapped; do not invent correspondences.
+The optional torch finger optimizer requires explicit finger layout groups and
+currently has only a mean-pose penalty, not validated anatomical/contact constraints.
+Keep this fitter experimental until accuracy, shape and temporal behavior are
+compared against the CPU baseline. Save source IDs, gaps and timing unchanged in
+viewer-compatible NPZ files. A smoke run or dependency install is not a full-take fit.
+
 ## Data and synchronization
 
 - Treat motion and scene-camera video as the two core streams. Gaze and IMU
@@ -123,12 +165,12 @@ the original native MoSh++ fitting dependency. Setup commands are documented in
 `ENVIRONMENT.md`; do not add a second environment YAML or requirements file.
 `tests/setup_environment.py` builds components for the active environment;
 use `--legacy-fitting --smpl-archive PATH` in `moshpp`. Fit there with
-`tests/fit_smplx.py`, then load the saved NPZ with `--smplx-result` in the
+`tests/fit_smplx.py --backend moshpp`, then load the saved NPZ with `--smplx-result` in the
 `mocap_data` viewer. Do not claim dependency installation completed the fit.
 
 ## Verification
 
-For helper changes, run the relevant checks in the shared `mocap_data` environment:
+For helper changes on this branch, run the relevant checks in `mocap_torch`:
 
 ```bash
 python -m unittest discover -s tests/unit -v

@@ -38,7 +38,7 @@ this larger collection pipeline.
 The repository provides reusable capture loaders, an OptiTrack visualization
 entry point, a Neon clock-offset monitor, offline synchronization and paired
 video-preview utilities, a shared-transport MuJoCo/video player, and optional
-MoSh++/SMPL-X fitting tools. These are
+MoSh++ and experimental PyTorch/VPoser SMPL-X fitting tools. These are
 building blocks for the collection pipeline; a unified collection and session
 export workflow is still being developed.
 
@@ -64,7 +64,7 @@ and are not committed to Git.
 │   └── neon/                     # Neon CAD, STL meshes, and calibrated camera
 ├── data/                         # imported sessions and model assets (ignored)
 ├── AGENTS.md                     # project purpose and agent working guidance
-├── environment.yml               # unified Python 3.10 project environment
+├── environment.yml               # CUDA fitting/data/viewer environment
 ├── ENVIRONMENT.md                # data tooling notes
 ├── src/
 │   ├── utils/                    # reusable pipeline helpers
@@ -82,52 +82,103 @@ and are not committed to Git.
 └── moshpp_outputs/               # generated fitting results (ignored)
 ```
 
-## Environments: `mocap_data` for viewing, `moshpp` for fitting
+## Environments on the PyTorch/VPoser test branch
 
-**MoSh++ fitting requires a separate Conda tool environment named `moshpp`,
-with Python 3.7.** The supplied `psbody.smpl` native extension was compiled
-for Python 3.7 and cannot be imported by the Python 3.10 viewer environment.
+This branch uses **`mocap_torch`** for CUDA marker fitting and the existing
+collection, alignment and three-window viewer. It was created separately;
+existing `mocap_data` and `moshpp` installations remain usable.
 
-| Conda environment | Python | Run these tasks here |
+| Conda environment | Python | Purpose |
 | --- | --- | --- |
-| `mocap_data` | 3.10 | Collection tools, alignment, video processing, CAD and MuJoCo visualization |
-| `moshpp` | 3.7 | MoSh++ Stage I calibration, Stage II motion fitting and fitted-parameter export |
+| `mocap_torch` | 3.10 | PyTorch 2.7.1 / CUDA 12.8, SMPL-X, VPoser, data tools and viewer |
+| `mocap_data` | 3.10 | Existing CPU data/viewer baseline from `chi` |
+| `moshpp` | 3.7 | Original native MoSh++ fitting baseline |
 
-Root `environment.yml` defines `mocap_data`, including NumPy 1.23.5 and the
-compatible viewer/video stack. Create and activate it with:
+Root `environment.yml` defines `mocap_torch`. CUDA 12.8 supports the laptop's
+RTX 50-series GPU; the wheel supplies its CUDA runtime, but needs a compatible
+NVIDIA driver. Create and verify it with:
 
 ```bash
 conda env create -f environment.yml
-conda activate mocap_data
-python tests/setup_environment.py
-python -c "import numpy, pandas, scipy, h5py, matplotlib, mujoco, cv2, PIL, pupil_labs.realtime_api; print('environment OK')"
+conda activate mocap_torch
+python tests/setup_environment.py --torch-fitting --device cuda \
+  --vposer-dir data/priors/vposer/V02_05
 ```
 
-The environment file includes the Neon API, OpenCV, PyAV, MuJoCo, CPU PyTorch,
-Chumpy, Human Body Prior and CAD libraries. The setup command builds the
-bundled mesh and scan-to-mesh extensions and links the bundled MoSh++ source.
+This runs real SMPL-X and pretrained VPoser derivatives on the requested device
+and checks the viewer imports. It does not build the old CPU solver. If the
+VPoser weights have not been downloaded yet, omit `--vposer-dir` for an explicitly
+reported architecture-only check. Actual fitting always requires trained weights.
+For updates, use `conda env update -n mocap_torch -f environment.yml --prune`.
+The original native setup remains `python tests/setup_environment.py
+--legacy-fitting --smpl-archive assets/dependencies/smpl-fast-derivatives.tar.bz2`
+in `moshpp`; see `ENVIRONMENT.md`.
 
-See [`ENVIRONMENT.md`](ENVIRONMENT.md) for Motive CSV and
-TAK notes.
+## GPU marker-to-SMPL-X fitting
 
-For an existing checkout, update with
-`conda env update -n mocap_data -f environment.yml --prune`, activate
-`mocap_data`, and rerun `python tests/setup_environment.py`.
+`tests/fit_smplx.py` defaults to **`--backend torch` on this branch**. It uses
+PyTorch SMPL-X, the official pretrained VPoser v2 decoder, Adam followed by
+L-BFGS, shared shape calibration, bounded marker surface calibration, and
+batched pose fitting with overlapping windows. VPoser constrains body pose;
+it is not a hand prior or a complete fitting algorithm.
 
-Create the **`moshpp` tool environment** using the commands in
-[`ENVIRONMENT.md`](ENVIRONMENT.md#legacy-mosh-reconstruction). It uses
-Python 3.7 / NumPy 1.21.6 and the original licensed `smpl-fast-derivatives`
-archive, bundled under `assets/dependencies/`. Build and install its native components while that environment is active:
+Download **VPoser v2.0** after login at the
+[official SMPL-X downloads page](https://smpl-x.is.tue.mpg.de/download.php).
+Extract `V02_05.zip` under ignored `data/priors/vposer/`. The experiment directory
+must contain its YAML and `snapshots/*.ckpt`; when the official archive contains
+multiple epochs, the loader selects the highest numbered epoch and records its
+checksum. No model Python code from the archive is executed, and missing or
+incomplete weights never fall back to random initialization.
 
 ```bash
-conda activate moshpp
-python tests/setup_environment.py --legacy-fitting \
-  --smpl-archive assets/dependencies/smpl-fast-derivatives.tar.bz2
-python -c "import psbody.smpl.fast_derivatives.smplcpp_chumpy; print('fitting dependency OK')"
+conda activate mocap_torch
+python tests/fit_smplx.py --backend torch --device cuda --check-only
+python tests/fit_smplx.py --backend torch --device cuda --mode smoke
+python tests/fit_smplx.py --backend torch --device cuda --mode full \
+  --output data/1126/reconstruction/recording_1/torch_head_refined_full
+python tests/visualize_recording.py data/1126/aligned/recording_1 \
+  --smplx-result data/1126/reconstruction/recording_1/torch_head_refined_full/smplx_fit.npz
 ```
 
-Fitting writes results under `data/`; switch back to `mocap_data` to load and
-visualize those files. Reinstalling MoSh++ alone does not supply `psbody.smpl`.
+The default capture is the first 1126 take and the torch layout is
+`assets/avatar/smplx/marker_layout/Zixuan_upper_25/marker_layout.json`, with
+**25 body markers**. It inherits the 22 non-head assignments and corrects the
+three head seeds using the user's recorded placement: crown, anatomical right
+scalp, and central forehead at the hairline. Forehead calibration is constrained
+to the canonical sagittal plane, crown/right markers stay in their scalp regions,
+and neck/head rotations can refine around VPoser with a pose penalty. SMPL-X
+contains no measured hairline: its height is calibrated within an upper forehead
+band, so anatomical and residual inspection remain necessary. The older layout
+is unchanged and remains the MoSh++ default. Its **14 custom markers remain excluded** until anatomically verified
+surface assignments exist. `--optimize-fingers` requires explicit `finger_left`
+or `finger_right` layout groups; it never guesses identities from numbering.
+Finger articulation otherwise remains at the model hand mean. Hand fitting uses
+full axis-angle parameters and a basic mean-pose penalty; advanced anatomy,
+contact/collision constraints and finger accuracy validation remain open work.
+
+Unobserved leg rotations are fixed to identity by default, and the viewer hides
+lower-body skin. `--full-body-fitting` allows VPoser leg rotations; that does not
+make unobserved lower-body motion measured. `--full-body` on the viewer only
+changes visibility. Faces remain untracked and fixed.
+
+Torch smoke fits the first **120 source rows at native rate**; full fits all rows.
+`--start-frame`, `--frame-count` and `--sample-step` select source rows explicitly.
+`--temporal-weight 0` disables velocity smoothing; marker calibration rounds and
+search radius are exposed with `--marker-calibration-rounds` and `--marker-radius`.
+Original frame IDs, C3D-relative times, raw marker gaps, units, exclusions, model
+and checkpoint hashes are saved. No motion/video clock alignment is changed.
+A complete paired preview needs `--mode full --sample-step 1`.
+
+Each output directory receives `preflight_report.json`, `fitting_report.json`,
+and viewer-compatible `smplx_fit.npz` with the skeleton/skin parameters, shared
+triangle/barycentric marker attachments and predicted markers. Existing fitting
+runs are not overwritten. Use a fresh `--output` for each experiment.
+
+This is an experimental replacement for the **fitting step**, not an equivalent
+MoSh++ port. It lacks MoSh++ soft-tissue modeling, and low training-marker residuals
+alone do not establish shape or motion accuracy. Keep the CPU fit as the baseline;
+compare per-marker residuals, held-out poses and temporal behavior before selecting
+a default. `TODO.md` records validation and remaining finger work.
 
 ## Required local assets
 
@@ -186,9 +237,10 @@ human-body motion and quality inspection:
 - `scene`, `mujoco_model`, and `playback` construct and display a MuJoCo scene.
 - `rendering` draws mesh/marker previews, and `head_markers` provides diagnostics.
 
-Fitting requires the local licensed model assets and the **`moshpp` Python 3.7
-tool environment** described above. Reconstruction and playback of saved
-parameters use `mocap_data`. Import these helpers directly when
+Legacy MoSh++ fitting requires the local licensed model assets and the
+**`moshpp` Python 3.7 tool environment** described above. The default PyTorch
+backend uses `mocap_torch`. Reconstruction and playback of saved
+parameters use `mocap_torch`. Import these helpers directly when
 building a workflow; the former fitting, rendering, and viewer CLI wrappers
 have been removed.
 
@@ -197,7 +249,7 @@ The legacy MoSh++ fitting workflow is now available through
 
 ```bash
 conda activate moshpp
-python tests/fit_smplx.py --check-only
+python tests/fit_smplx.py --backend moshpp --check-only
 ```
 
 The user selected this marker-based reconstruction workflow for 1126 first.
@@ -216,16 +268,16 @@ sample rows and C3D-relative times. See
 for setup, layout reuse and the Stage I/II workflow.
 
 Run the full 1126 Stage I/II job in **`moshpp`**, then load the saved result in
-the **`mocap_data`** viewer. These are separate commands in separate environments:
+the **`mocap_torch`** viewer. These are separate commands in separate environments:
 
 ```bash
 conda activate moshpp
-python tests/fit_smplx.py \
+python tests/fit_smplx.py --backend moshpp \
   --c3d "data/1126/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d" \
   --mode full --sample-step 1 \
   --output data/1126/reconstruction/recording_1/full
 
-conda activate mocap_data
+conda activate mocap_torch
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
   --smplx-result data/1126/reconstruction/recording_1/full/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz
 ```
@@ -263,7 +315,7 @@ Use `--skeleton-source motive` for the exported Motive skeleton, or `--full-body
 to show the complete saved avatar. For the validated first take:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
   --smplx-result data/1126/reconstruction/recording_1/shape_gradient_corrected/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz
 ```
@@ -283,11 +335,11 @@ therefore an initialization, not a reconstruction of the finger markers.
 
 ## Align and inspect the first 1126 recording
 
-Use the existing `mocap_data` environment. Preprocessing writes a new derived
+Use the `mocap_torch` environment on this branch. Preprocessing writes a new derived
 directory and preserves the original recordings:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 python tests/align_recording.py \
   --motive "data/1126/mocap/csv/Take 2026-11-26 11.50.55 AM.csv" \
   --neon data/1126/neon/1 \
@@ -426,7 +478,7 @@ Visualize an OptiTrack C3D or Motive CSV capture with the entry point in
 `tests/`:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 python tests/visualize_optitrack.py data/1112/c3d/Zekun_upper_1.c3d
 python tests/visualize_optitrack.py data/1105/csv/take.csv --check-only
 ```
@@ -446,7 +498,7 @@ Other processing is available through reusable helper packages:
 See [`src/utils/README.md`](src/utils/README.md) for the module map and Python
 examples. Runnable workflow entry points belong in `tests/`; the current
 OptiTrack entry point imports the helper API directly. Run regression checks
-with `python -m unittest discover -s tests/unit -v` in `mocap_data`.
+with `python -m unittest discover -s tests/unit -v` in `mocap_torch`.
 
 ## Monitor Pupil Labs Neon clock offsets
 
@@ -456,7 +508,7 @@ See [`src/neon/README.md`](src/neon/README.md) for setup and output details.
 Run it from the repository root:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 PYTHONPATH=src python -m neon
 ```
 

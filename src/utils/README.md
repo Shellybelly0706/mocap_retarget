@@ -12,7 +12,7 @@ from the repository root). Modules are grouped by responsibility:
 | --- | --- |
 | `optitrack` | C3D/CSV loading, skeleton reconstruction, MuJoCo scenes and playback |
 | `markers` | CSV conversion, NPZ validation, quality analysis, frame selection, marker layouts and preview export |
-| `smplx` | MoSh++ configuration, body reconstruction, kinematics, scene building and rendering |
+| `smplx` | PyTorch/VPoser marker fitting, MoSh++ baseline, reconstruction, kinematics and rendering |
 | `synchronization` | Motive/Neon inputs, clock interpolation, signal alignment, projection and video rendering |
 | `avatars` | glTF/VRM decoding, avatar conversion, pose retargeting, obstacles and scenes |
 | `neon` | Reference CAD conversion, factory scene-camera calibration, MJCF generation and viewing |
@@ -21,7 +21,7 @@ from the repository root). Modules are grouped by responsibility:
 
 Loading, analysis, kinematics, scene construction and playback live in separate
 files. Data-processing helpers can be imported without loading GUI or fitting
-dependencies. Rendering uses `mocap_data`; native legacy MoSh++ fitting uses
+dependencies. On the test branch, CUDA fitting and rendering use `mocap_torch`; native legacy MoSh++ fitting uses
 the `moshpp` Python 3.7 tool environment. Both use the local licensed model
 assets. See root `ENVIRONMENT.md` for setup and environment switching.
 
@@ -136,3 +136,31 @@ Run helper regression checks in the data/viewer environment:
 ```bash
 python -m unittest discover -s tests/unit -v
 ```
+
+## Experimental CUDA marker fitting
+
+- `smplx.torch_data.prepare_observations(...)` preserves C3D source rows, IDs,
+  metric units and missing observations; uses explicit marker surface mappings.
+- `smplx.vposer.VPoserPrior` strictly loads the upstream v2 architecture/weights
+  and provides a differentiable, frozen body-pose decoder.
+- `smplx.torch_fitting.SurfaceMarkerModel` combines the official SMPL-X layer
+  with calibrated triangle/barycentric marker attachments and skin offsets.
+- `smplx.torch_fitting.fit_marker_sequence(...)` calibrates shared shape/markers,
+  then fits overlapping frame batches using Adam and L-BFGS. `FitSettings`
+  controls priors, loss scales, smoothing and iterations; all are saved.
+- `smplx.torch_pipeline.preflight/run_torch_fit` implement provenance and NPZ
+  export for `tests/fit_smplx.py --backend torch`. No native MoSh++ is imported.
+- `smplx.torch_runtime.verify_torch_environment(...)` verifies actual GPU model
+  derivatives and the shared viewer imports.
+
+The viewer accepts either backend's saved result with `--smplx-result`. The torch
+fitter fixes unobserved leg rotations and leaves fingers at the model hand mean
+unless explicitly mapped finger groups and `--optimize-fingers` are supplied.
+VPoser only constrains body pose. Additional hand anatomy/contact constraints,
+held-out motion accuracy and calibration robustness remain open validation work.
+
+`smplx.head_constraints` supplies the user's verified scalp regions and exact
+triangle/sagittal-plane intersection fitting. The 1126-derived layout initializes
+the three head points anatomically; head/neck rotations may refine around the
+VPoser decoder while the forehead surface attachment stays on the midline.
+Hairline height is estimated within an upper-forehead band, not measured by SMPL-X.
