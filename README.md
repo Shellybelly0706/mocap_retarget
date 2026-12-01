@@ -62,7 +62,7 @@ and mean fingers. See the [roadmap and limitations](docs/roadmap.md).
 
 The [documentation index](docs/README.md) contains environment, alignment,
 fitting, playback, architecture and roadmap guides. [Research papers](docs/papers/README.md)
-includes the ARCTIC CVPR 2023 paper and its citation.
+includes ARCTIC and OCDM papers with their sources and citations.
 
 | Location | Purpose |
 | --- | --- |

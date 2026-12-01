@@ -15,7 +15,7 @@ command. Run all guide commands from the repository root unless stated otherwise
 | [Playback](playback.md) | Native MuJoCo/video windows, Player settings, saved results and previews |
 | [Architecture and APIs](architecture.md) | Reusable modules, responsibilities and programmatic entry points |
 | [Roadmap and limitations](roadmap.md) | Unmapped hands, calibration, temporal accuracy and collection work |
-| [Research papers](papers/README.md) | ARCTIC PDF, source and citation |
+| [Research papers](papers/README.md) | ARCTIC and OCDM PDFs, sources and citations |
 
 ## Reference assets and tools
 

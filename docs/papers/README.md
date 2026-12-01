@@ -22,5 +22,28 @@ Downloaded from the official proceedings on 2026-12-01; the PDF is unchanged.
 SHA-256: `af497e371c6f5e0323f649da4f2e69978ea939dc38f328f666e8239fed0bdbb9`.
 The paper retains its original copyright and publication terms.
 
+## OCDM (CoRL 2024; PMLR 2025)
+
+**Object-Centric Dexterous Manipulation from Human Motion Data**
+
+Yuanpei Chen, Chen Wang, Yaodong Yang and C. Karen Liu.
+8th Conference on Robot Learning; PMLR 270:3828–3846, 2025.
+The conference was CoRL 2024; the filename and BibTeX use the publisher's
+2025 proceedings year.
+
+- [Local paper PDF](Chen_2025_OCDM_Object_Centric_Dexterous_Manipulation_from_Human_Motion_Data.pdf) — the 19-page official proceedings version.
+- [Official PMLR publication and citation](https://proceedings.mlr.press/v270/chen25f.html).
+- [Publisher PDF source](https://raw.githubusercontent.com/mlresearch/v270/main/assets/chen25f/chen25f.pdf).
+- [Authors' project page](https://cypypccpy.github.io/obj-dex.github.io/).
+- [BibTeX citation](references.bib) — `pmlr-v270-chen25f`.
+
+OCDM learns object-conditioned wrist trajectories from human motion and trains
+a robot finger controller with reinforcement learning. It is a reference for
+human-to-robot manipulation, separate from this project's marker-to-SMPL-X fitter.
+
+Downloaded from the publisher's PDF source on 2026-12-01; the PDF is unchanged.
+SHA-256: `979781ebcf34104e9e328883b8666bd4fee057174fbc064a8682fe97c3401071`.
+The paper retains its original copyright and publication terms.
+
 Name future PDFs as `FirstAuthor_Year_ShortTitle.pdf` and record their title,
 authors, venue, official source and citation here.
