@@ -18,6 +18,7 @@ from utils.neon.mount import CAD_BRIDGE_M, attach_neon, load_mount, mount_transf
 from utils.optitrack.skeleton import SKELETON_PARENTS
 from utils.paths import ASSETS_DIR
 from utils.recording.session import AlignedSession
+from utils.smplx.anatomy import LOWER_BODY_JOINTS, upper_body_faces
 from utils.smplx.fitted import load_fitted_motion
 from utils.smplx.neutral import load_neutral_model, retarget_neutral
 
@@ -30,8 +31,12 @@ class RecordingScene:
         mount_path: Path | None = None,
         use_imu: bool = False,
         fitted_result_path: Path | None = None,
-        skeleton_source: str = "motive",
+        skeleton_source: str | None = None,
+        upper_body_only: bool = True,
     ):
+        if skeleton_source is None:
+            skeleton_source = "smplx" if model_path else "motive"
+        self.upper_body_only = upper_body_only
         if fitted_result_path and not model_path:
             raise ValueError("A fitted SMPL-X result requires its matching NPZ model")
         if skeleton_source not in {"motive", "smplx"}:
@@ -234,7 +239,10 @@ class RecordingScene:
                 "skin",
                 name="smplx_neutral",
                 vertex=values(avatar.vertices * scale),
-                face=" ".join(map(str, avatar.faces.reshape(-1))),
+                face=" ".join(map(str, (
+                    upper_body_faces(avatar.vertices, avatar.faces, avatar.joints)
+                    if upper_body_only else avatar.faces
+                ).reshape(-1))),
                 rgba="0.72 0.63 0.56 1",
                 group="4",
             )
@@ -338,7 +346,7 @@ class RecordingScene:
         self.camera = mujoco.MjvCamera()
         mujoco.mjv_defaultCamera(self.camera)
         self.camera.lookat[:] = np.median(self.head_positions, axis=0) + [0, 0, -0.25]
-        self.camera.distance = 2.2
+        self.camera.distance = 1.45 if upper_body_only else 2.2
         self.camera.azimuth = 150
         self.camera.elevation = -15
         self.options = mujoco.MjvOption()
@@ -373,8 +381,15 @@ class RecordingScene:
         if parents.shape != (len(names),):
             raise ValueError("Skeleton parents and names differ")
         self.skeleton_names = list(names)
+        self.skeleton_positions = positions
+        self.skeleton_parents = parents
+        self.skeleton_visible_joints = np.ones(len(names), dtype=bool)
+        if prefix == "smplx" and self.upper_body_only:
+            self.skeleton_visible_joints[list(LOWER_BODY_JOINTS)] = False
         color = "0.02 0.15 1 1" if emphasized else "0.15 0.8 0.95 1"
         for index, name in enumerate(names):
+            if not self.skeleton_visible_joints[index]:
+                continue
             finger = prefix == "smplx" and index >= 25
             joint_radius = 0.0045 if finger else (0.010 if emphasized else 0.009)
             body = self._body(

@@ -255,20 +255,23 @@ unfitted. See `TODO.md` for the remaining wrist/hand errors and local reports.
 Use its `mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz`
 with `--smplx-result` to inspect this run.
 
-Fitted playback normally retains the exported Motive skeleton for comparison.
-Use `--skeleton-source smplx` to replace it with the fitted avatar's own
-55-joint SMPL-X hierarchy:
+Fitted playback defaults to the avatar's own SMPL-X skeleton, visible through
+its skin. The lower-body mesh and leg skeleton are hidden by default because
+the current capture covers the upper body. This is a display-only cut using
+the existing fit; it does not rerun fitting or rewrite saved parameters.
+Use `--skeleton-source motive` for the exported Motive skeleton, or `--full-body`
+to show the complete saved avatar. For the validated first take:
 
 ```bash
 conda activate mocap_data
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/full/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
-  --skeleton-source smplx
+  --smplx-result data/1126/reconstruction/recording_1/shape_gradient_corrected/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz
 ```
 
-Because those joints correctly lie inside the body, this mode composites an
-x-ray skeleton pass over the opaque skin without changing any 3-D joint or
-mesh coordinates. The player exposes separate skeleton and avatar-skin toggles.
+Those joints lie inside the body, so the native window draws their exact
+world-space hierarchy as an x-ray overlay. Player settings has separate
+skeleton and avatar-skin toggles. Saved preview images use the equivalent
+x-ray composite.
 
 Fitted playback applies the model's pose-dependent surface corrections before
 skinning. Raw markers lie on the skin or equipment; skeleton joints lie inside
@@ -319,13 +322,20 @@ The derived directory contains:
 - `alignment.json`: sources and checksums, crop bounds, method, clock assumption,
   counts, units, original metadata, and sample timing statistics.
 
-The player has a MuJoCo viewport on the left and the recorded front video on
-the right. One frame index drives both. Play/pause, previous/next, restart,
-speed, looping and the timeline control both panels. Drag the left view to
-orbit, Shift-drag to pan, and scroll to zoom. Space toggles playback, arrows
-step, and Home restarts. Debug controls show the selected Motive/SMPL-X
-skeleton, avatar skin, raw markers, and camera optical axes: **X right/red, Y
-down/green, Z forward/blue**.
+Playback opens three separate windows:
+
+- **MuJoCo**: a native OpenGL 3-D view. Left-drag orbits, right-drag pans,
+  middle-drag or the wheel zooms; Shift chooses the horizontal motion axis.
+- **Neon**: the recorded front-camera video in a separate resizable window.
+- **Player settings**: play/pause, timeline, previous/next, restart, speed,
+  loop, camera reset/focus, glasses placement, and display toggles.
+
+One clock and aligned frame index drive both views. Camera movement does not
+seek or advance the video. Space toggles playback, Left/Right step, and Home
+restarts from either view or Player settings. Closing any window closes the
+whole player. Display options include the fitted SMPL-X skeleton, avatar skin,
+raw markers, and camera optical axes: **X right/red, Y down/green, Z forward/blue**.
+The current upper-body view hides the legs without refitting.
 
 The player loads the imported neutral SMPL-X avatar by default, with the Motive
 solved skeleton available for comparison. The model has been validated and

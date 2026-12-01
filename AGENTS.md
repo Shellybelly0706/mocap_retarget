@@ -56,11 +56,17 @@ workflow that is still being developed.
 - Group scene backgrounds under `assets/background/<theme>/`, such as
   `assets/background/christmas/`. Add future backgrounds as sibling themes
   and use `BACKGROUND_ASSETS_DIR` from `utils.paths` for their shared root.
-- `tests/visualize_recording.py` shares one transport between its MuJoCo left
-  panel and recorded Neon video right panel. It loads the imported, validated
-  `assets/avatar/smplx/SMPLX_NEUTRAL.npz` by default, with the Motive skeleton
-  available for comparison. `--smplx-model` overrides the model path. Do not
-  call the Motive skeleton or another avatar SMPL-X.
+- `tests/visualize_recording.py` opens separate native MuJoCo and Neon video
+  windows, controlled by a third **Player settings** window. All three share
+  one clock and aligned frame index. MuJoCo mouse controls must work while
+  paused and playing without advancing the video. It loads the validated
+  `assets/avatar/smplx/SMPLX_NEUTRAL.npz` by default, with the avatar's SMPL-X
+  skeleton selected. The Motive skeleton is an explicit comparison option.
+  Upper-body playback hides lower-body skin and leg skeleton branches by
+  default; this is a display-only cut using the existing fitted parameters,
+  not a reason to refit. `--full-body` restores the complete saved avatar.
+  `--smplx-model` overrides the model path. Do not call the Motive skeleton or
+  another avatar SMPL-X.
 - The optional neutral SMPL-X skin path is visual retargeting, not MoSh++
   fitting. The real-model skin has been rendered; nose fit remains provisional. The
   default SMPL-X glasses anchor uses eye height and the nasal surface, with a CAD

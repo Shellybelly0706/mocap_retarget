@@ -43,8 +43,9 @@ The environment supports:
 - Neon clock-offset monitoring and offline video synchronization;
 - rendering model previews and exporting PNG files;
 - interactive SMPL-X marker-layout editing with Matplotlib's Tk backend;
-- paired MuJoCo/Neon desktop playback with Tk, and exact timestamp-based video
-  cropping/reencoding with PyAV;
+- separate native MuJoCo and Neon windows, a Tk Player settings window with
+  shared playback controls, and exact timestamp-based video cropping/reencoding
+  with PyAV;
 - legacy MoSh++ model/prior utilities and native geometry components;
 - Neon STEP-to-STL regeneration using the included CAD libraries.
 

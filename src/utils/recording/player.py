@@ -1,4 +1,4 @@
-"""One transport and frame index for an embedded MuJoCo viewport and Neon video."""
+"""Player settings coordinating separate native MuJoCo and Neon windows."""
 
 from __future__ import annotations
 
@@ -8,11 +8,10 @@ import tkinter as tk
 from tkinter import ttk
 
 import cv2
-import mujoco
+import glfw
 import numpy as np
-from PIL import Image, ImageOps, ImageTk
 
-from utils.recording.rendering import render_mujoco
+from utils.recording.viewport import MujocoWindow, VideoWindow
 from utils.synchronization.neon_video import read_video_frame
 
 
@@ -33,10 +32,22 @@ class RecordingPlayer:
         if not self.capture.isOpened():
             raise ValueError("Cannot open aligned front-camera video")
         self.root = tk.Tk()
-        self.root.title("Egocentric recording | OptiTrack + Neon")
-        self.root.geometry("1320x780")
-        self.root.minsize(960, 640)
-        self.renderer = mujoco.Renderer(scene.model, width=640, height=480)
+        self.root.title("Player settings | OptiTrack + Neon")
+        screen_width, screen_height = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        view_width = min(800, max(400, (screen_width - 60) // 2))
+        view_height = min(680, max(320, screen_height - 350))
+        self.root.geometry(f"{min(1320, screen_width-40)}x280+20+{view_height+70}")
+        self.root.minsize(940, 260)
+        self.mujoco_window = MujocoWindow(scene, self._key, view_width, view_height)
+        try:
+            self.video_window = VideoWindow(self._key, self.mujoco_window.window, view_width, view_height)
+        except Exception:
+            self.mujoco_window.close()
+            self.capture.release()
+            self.root.destroy()
+            raise
+        glfw.set_window_pos(self.mujoco_window.window, 20, 35)
+        glfw.set_window_pos(self.video_window.window, view_width + 40, 35)
         self.speed = tk.StringVar(value="1.0")
         self.loop = tk.BooleanVar(value=True)
         self.axis_visible = tk.BooleanVar(value=True)
@@ -45,25 +56,7 @@ class RecordingPlayer:
         self.skeleton_visible = tk.BooleanVar(value=bool(scene.options.geomgroup[2]))
         self.skin_visible = tk.BooleanVar(value=bool(scene.options.skingroup[4]))
         self.markers_visible = tk.BooleanVar(value=False)
-        headers = ttk.Frame(self.root)
-        headers.pack(fill="x", padx=10, pady=5)
-        headers.columnconfigure(0, weight=1)
-        headers.columnconfigure(1, weight=1)
-        ttk.Label(headers, text=scene.label).grid(row=0, column=0, sticky="w")
-        ttk.Label(headers, text="Neon front camera").grid(row=0, column=1, sticky="w")
-        panels = ttk.Frame(self.root)
-        panels.pack(fill="both", expand=True, padx=10)
-        panels.rowconfigure(0, weight=1)
-        self.panels = []
-        for column in range(2):
-            panels.columnconfigure(column, weight=1, uniform="views")
-            panel = tk.Canvas(panels, background="#111820", highlightthickness=0)
-            panel.grid(row=0, column=column, sticky="nsew", padx=2)
-            self.panels.append(panel)
-        self.images = [None, None]
-        self.items = [
-            panel.create_image(0, 0, anchor="center") for panel in self.panels
-        ]
+        ttk.Label(self.root, text=scene.label + (" | Upper body" if scene.upper_body_only else " | Full body")).pack(anchor="w", padx=15, pady=(8, 2))
         self.slider = ttk.Scale(
             self.root,
             from_=0,
@@ -71,7 +64,7 @@ class RecordingPlayer:
             command=self._slider_seek,
         )
         self.slider.pack(fill="x", padx=15, pady=6)
-        controls = ttk.Frame(self.root)
+        controls = ttk.LabelFrame(self.root, text="Playback")
         controls.pack(fill="x", padx=10)
         for label, callback in (
             ("Restart", lambda: self.seek(0)),
@@ -96,10 +89,11 @@ class RecordingPlayer:
         ttk.Button(controls, text="Focus head", command=self.focus_head).pack(
             side="left", padx=3
         )
-        ttk.Button(controls, text="Glasses fit…", command=self.mount_editor).pack(
+        ttk.Button(controls, text="Reset view", command=self.mujoco_window.reset_camera).pack(side="left", padx=3)
+        ttk.Button(controls, text="Glasses fit", command=self.mount_editor).pack(
             side="left", padx=3
         )
-        debug = ttk.Frame(self.root)
+        debug = ttk.LabelFrame(self.root, text="Display")
         debug.pack(fill="x", padx=12, pady=5)
         for label, variable in (
             ("Camera axes (RGB = X/Y/Z)", self.axis_visible),
@@ -128,13 +122,8 @@ class RecordingPlayer:
         ).pack(anchor="w", padx=15)
         ttk.Label(
             self.root,
-            text="Left view: drag to orbit, Shift-drag to pan, scroll to zoom. Space: play/pause. ←/→: step. Home: restart.",
+            text="MuJoCo: left-drag orbit, right-drag pan, middle-drag/wheel zoom. Shift: horizontal axis. Space: play/pause. Left/Right: step. Home: restart.",
         ).pack(anchor="w", padx=15, pady=(2, 8))
-        self.panels[0].bind("<ButtonPress-1>", self._mouse_down)
-        self.panels[0].bind("<B1-Motion>", self._mouse_move)
-        self.panels[0].bind("<MouseWheel>", lambda e: self._zoom(-e.delta / 120 * 0.08))
-        self.panels[0].bind("<Button-4>", lambda _: self._zoom(-0.08))
-        self.panels[0].bind("<Button-5>", lambda _: self._zoom(0.08))
         self.root.bind("<space>", lambda _: self.toggle())
         self.root.bind("<Left>", lambda _: self.seek(self.index - 1))
         self.root.bind("<Right>", lambda _: self.seek(self.index + 1))
@@ -165,13 +154,26 @@ class RecordingPlayer:
         if not self.seeking:
             self.seek(round(float(value)))
 
+    def _key(self, key):
+        if key == "space":
+            self.toggle()
+        elif key == "left":
+            self.seek(self.index - 1)
+        elif key == "right":
+            self.seek(self.index + 1)
+        elif key == "home":
+            self.seek(0)
+
     def _tick(self):
         if self.closed:
             return
+        glfw.poll_events()
+        if self.mujoco_window.should_close or self.video_window.should_close:
+            self.close()
+            return
+        previous = self.index
         if self.playing:
-            target = self.anchor_time + (time.monotonic() - self.anchor_wall) * float(
-                self.speed.get()
-            )
+            target = self.anchor_time + (time.monotonic() - self.anchor_wall) * float(self.speed.get())
             if target > self.session.times[-1]:
                 if self.loop.get():
                     self.index = 0
@@ -180,12 +182,12 @@ class RecordingPlayer:
                     self.index = len(self.session.times) - 1
                     self.playing = False
             else:
-                self.index = max(
-                    0,
-                    int(np.searchsorted(self.session.times, target, side="right") - 1),
-                )
-            self.refresh()
-        self.root.after(16, self._tick)
+                self.index = max(0, int(np.searchsorted(self.session.times, target, side="right") - 1))
+            if self.index != previous or not self.playing:
+                self.refresh()
+        self.mujoco_window.draw()
+        self.video_window.draw()
+        self.root.after(8, self._tick)
 
     def refresh(self):
         self.scene.options.sitegroup[5] = int(self.axis_visible.get())
@@ -195,17 +197,8 @@ class RecordingPlayer:
         self.scene.options.geomgroup[3] = int(self.markers_visible.get())
         self.scene.options.skingroup[4] = int(self.skin_visible.get())
         self.scene.set_frame(self.index)
-        left = Image.fromarray(render_mujoco(self.scene, self.renderer))
         video = read_video_frame(self.capture, self.index, self.video_state)
-        right = Image.fromarray(cv2.cvtColor(video, cv2.COLOR_BGR2RGB))
-        for i, source in enumerate((left, right)):
-            panel = self.panels[i]
-            width, height = max(1, panel.winfo_width()), max(1, panel.winfo_height())
-            self.images[i] = ImageTk.PhotoImage(
-                ImageOps.contain(source, (width, height))
-            )
-            panel.itemconfigure(self.items[i], image=self.images[i])
-            panel.coords(self.items[i], width / 2, height / 2)
+        self.video_window.set_frame(video)
         self.seeking = True
         self.slider.set(self.index)
         self.seeking = False
@@ -216,47 +209,12 @@ class RecordingPlayer:
         if self.scene.use_imu:
             imu_status += f"; head/IMU residual {self.scene.imu_registration['per_frame_residual_degrees'][self.index]:.2f}°"
         self.status.configure(
-            text=f"{'Playing' if self.playing else 'Paused'} | {self.index+1}/{len(self.session.times)} | {self.session.times[self.index]:.3f}s | source Neon {row['neon_source_frame']}, Motive {row['mocap_source_frame']} | Motive − Neon {float(row['mocap_delta_ms']):+.3f}ms"
+            text=f"{'Playing' if self.playing else 'Paused'} | {self.index+1}/{len(self.session.times)} | {self.session.times[self.index]:.3f}s | source Neon {row['neon_source_frame']}, Motive {row['mocap_source_frame']} | Motive - Neon {float(row['mocap_delta_ms']):+.3f}ms"
             + imu_status
         )
 
     def focus_head(self):
         self.scene.focus_head()
-        self.refresh()
-
-    def _mouse_down(self, event):
-        self.mouse = (event.x, event.y)
-
-    def _mouse_move(self, event):
-        previous = getattr(self, "mouse", (event.x, event.y))
-        width = max(1, self.panels[0].winfo_width())
-        height = max(1, self.panels[0].winfo_height())
-        action = (
-            mujoco.mjtMouse.mjMOUSE_MOVE_V
-            if event.state & 1
-            else mujoco.mjtMouse.mjMOUSE_ROTATE_V
-        )
-        mujoco.mjv_moveCamera(
-            self.scene.model,
-            action,
-            (event.x - previous[0]) / width,
-            (event.y - previous[1]) / height,
-            self.renderer.scene,
-            self.scene.camera,
-        )
-        self.mouse = (event.x, event.y)
-        self.refresh()
-
-    def _zoom(self, amount):
-        mujoco.mjv_moveCamera(
-            self.scene.model,
-            mujoco.mjtMouse.mjMOUSE_ZOOM,
-            0,
-            amount,
-            self.renderer.scene,
-            self.scene.camera,
-        )
-        self.refresh()
 
     def mount_editor(self):
         self.playing = False
@@ -312,7 +270,8 @@ class RecordingPlayer:
         if not self.closed:
             self.closed = True
             self.capture.release()
-            self.renderer.close()
+            self.video_window.close()
+            self.mujoco_window.close()
             self.root.destroy()
 
     def run(self):

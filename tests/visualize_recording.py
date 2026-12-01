@@ -43,7 +43,7 @@ def main() -> int:
     parser.add_argument(
         "--skeleton-source",
         choices=("motive", "smplx"),
-        default="motive",
+        default="smplx",
         help="show the exported Motive skeleton or the avatar's SMPL-X hierarchy",
     )
     result_group = parser.add_mutually_exclusive_group()
@@ -93,6 +93,7 @@ def main() -> int:
     )
     parser.add_argument("--frame", type=int, default=0)
     parser.add_argument("--focus-head", action="store_true")
+    parser.add_argument("--full-body", action="store_true", help="show the lower-body mesh and leg skeleton")
     parser.add_argument(
         "--export-scene",
         type=Path,
@@ -177,6 +178,7 @@ def main() -> int:
         use_imu=args.imu_orientation,
         fitted_result_path=fitted_result,
         skeleton_source=args.skeleton_source,
+        upper_body_only=not args.full_body,
     )
     if args.imu_orientation:
         import numpy as np

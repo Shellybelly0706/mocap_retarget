@@ -71,7 +71,7 @@ separate modules: `layout_io`, `layout`, `layout_editor` and `layout_reporting`.
   is applied. See the root README for the clock assumption and output formats.
 - `recording.session.load_session(directory)` reads that derived mapping/CSV.
 - `recording.scene.RecordingScene(session, model_path=None, mount_path=None,
-  fitted_result_path=None, skeleton_source="motive")`
+  fitted_result_path=None, skeleton_source=None, upper_body_only=True)`
   constructs a labeled skeleton or optional local neutral SMPL-X skin together
   with head-mounted Neon CAD, real camera intrinsics and optical debug axes.
   The `tests/visualize_recording.py` entry point passes the imported neutral
@@ -81,11 +81,15 @@ separate modules: `layout_io`, `layout`, `layout_editor` and `layout_reporting`.
   source frame IDs; missing fitted frames are reported rather than interpolated.
   Same-frame marker observations register the MoSh++ C3D world to the paired
   Motive CSV world, and the registration residual is validated and reported.
-  `skeleton_source="smplx"` replaces the Motive hierarchy with the avatar's
-  own 55 joints; playback uses an x-ray composite so internal joints remain
-  visible through the unchanged opaque skin.
-- `recording.player.RecordingPlayer(scene).run()` opens the paired desktop
-  player. `recording.rendering.render_preview(scene, path, frame)` exports a PNG.
+  The skeleton defaults to SMPL-X when an avatar is supplied, otherwise Motive.
+  The upper-body display removes skin faces below the shaped pelvis and omits
+  leg skeleton branches while retaining all saved parameters. Set
+  `upper_body_only=False` for the full saved avatar. Internal joints remain
+  visible with a world-space x-ray overlay.
+- `recording.player.RecordingPlayer(scene).run()` opens separate native MuJoCo
+  and Neon video windows plus Player settings, sharing a clock and frame index.
+  `recording.viewport` handles native OpenGL windows and mouse camera input.
+  `recording.rendering.render_preview(scene, path, frame)` exports a paired PNG.
 - `smplx.neutral` handles the optional licensed neutral NPZ and direct visual
   retargeting. It does not estimate shape or fill untracked limb motion.
 - `neon.mount` merges CAD/camera assets under a tracked head and computes an
