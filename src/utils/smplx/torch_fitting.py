@@ -22,6 +22,9 @@ from utils.smplx.torch_data import error_statistics, rigid_initialization
 @dataclass(frozen=True)
 class FitSettings:
     num_betas: int = 16
+    fit_shape: bool = False
+    imu_tilt_weight: float = 1.0
+    imu_tilt_sigma_deg: float = 5.0
     calibration_frames: int = 12
     calibration_iterations: int = 250
     pose_iterations: int = 200
@@ -51,7 +54,9 @@ class FitSettings:
         if self.polish_iterations < 0 or not 0 <= self.overlap < self.batch_size:
             raise ValueError("Invalid LBFGS iteration count or window overlap")
         values = (self.learning_rate, self.marker_scale_m, self.latent_weight,
-                  self.shape_weight, self.hand_weight, self.temporal_weight, self.head_weight)
+                  self.shape_weight, self.hand_weight, self.temporal_weight, self.head_weight, self.imu_tilt_weight)
+        if not np.isfinite(self.imu_tilt_sigma_deg) or self.imu_tilt_sigma_deg <= 0:
+            raise ValueError("IMU tilt scale must be finite and positive")
         if not all(np.isfinite(v) and v >= 0 for v in values) or min(values[:2]) <= 0:
             raise ValueError("Loss weights must be finite and nonnegative; learning rate and marker scale positive")
 
@@ -102,6 +107,13 @@ class SurfaceMarkerModel(nn.Module):
             use_pca=False, flat_hand_mean=False, use_face_contour=False,
         ).to(device).eval().requires_grad_(False)
         self.prior = prior
+        self.head_imu = getattr(observations, "head_imu", None)
+        chain, joint = [], 15
+        parents = self.body.parents.cpu().numpy()
+        while joint > 0:
+            chain.append(joint)
+            joint = int(parents[joint])
+        self.head_chain = tuple(reversed(chain))
         self.register_buffer("vertex_ids", torch.as_tensor(observations.vertex_ids, device=device))
         self.register_buffer("skin_offsets", torch.as_tensor(observations.skin_offsets, device=device, dtype=torch.float32))
         free = torch.ones(21, device=device, dtype=torch.bool)
@@ -126,7 +138,7 @@ class SurfaceMarkerModel(nn.Module):
         self.has_offsets = bool(np.any(observations.skin_offsets))
         self.anatomical_constraints = getattr(observations, "anatomical_constraints", {})
         self.labels = observations.labels if hasattr(observations, "labels") else ()
-        self.head_refinement_active = settings.refine_head and {"HeadTop", "HeadSide", "HeadFront"}.issubset(self.anatomical_constraints)
+        self.head_refinement_active = settings.refine_head and (self.head_imu is not None or {"HeadTop", "HeadSide", "HeadFront"}.issubset(self.anatomical_constraints))
         # Enforce the midline even before the first shape/pose iteration.
         from utils.smplx.head_constraints import fit_midline_attachment
         rest = self.body.v_template.detach().cpu().numpy()
@@ -200,6 +212,13 @@ class SurfaceMarkerModel(nn.Module):
             counts.append(len(candidates))
         return {"radius_m": settings.marker_radius_m, "candidate_face_counts": counts}
 
+    def head_rotation(self, root, body_rotations):
+        from smplx.lbs import batch_rodrigues
+        rotation = batch_rodrigues(root)
+        for joint in self.head_chain:
+            rotation = rotation @ body_rotations[:, joint - 1]
+        return rotation
+
     def forward(self, latent, root, trans, betas, hand_delta, head_delta=None):
         from smplx.lbs import batch_rodrigues
 
@@ -230,8 +249,14 @@ class SurfaceMarkerModel(nn.Module):
         return markers, rotations, hands.reshape(count, 90), output
 
 
-def _optimize(model, values, observed, valid, times, settings, *, fit_shape, iterations, anchor=None):
-    names = ("latent", "root", "trans", "hand", "head") + (("betas",) if fit_shape else ())
+def head_tilt_loss(head_rotation, target_up_in_head, sigma_deg):
+    up = head_rotation.new_tensor([0., 1., 0.])  # SMPL-X world up
+    predicted = head_rotation.transpose(1, 2) @ up
+    return (predicted - target_up_in_head).square().sum(dim=-1).mean() / np.deg2rad(sigma_deg)**2
+
+
+def _optimize(model, values, observed, valid, times, settings, *, fit_shape, iterations, anchor=None, tilt_targets=None):
+    names = ("latent", "root", "trans", "hand", "head") + (("betas",) if fit_shape and settings.fit_shape else ())
     variables = [values[k] for k in names if (k != "hand" or model.hand_free.any())
                  and (k != "head" or model.head_refinement_active)]
     optimizer = torch.optim.Adam(variables, lr=settings.learning_rate)
@@ -241,6 +266,9 @@ def _optimize(model, values, observed, valid, times, settings, *, fit_shape, ite
         prediction, rotations, hands, _ = model(values["latent"], values["root"], values["trans"],
                                                 values["betas"], values["hand"], values["head"])
         loss = masked_marker_loss(prediction, observed, valid, settings.marker_scale_m)
+        if tilt_targets is not None:
+            loss = loss + settings.imu_tilt_weight * head_tilt_loss(
+                model.head_rotation(values["root"], rotations), tilt_targets, settings.imu_tilt_sigma_deg)
         loss = loss + settings.latent_weight * values["latent"].square().mean()
         loss = loss + settings.shape_weight * values["betas"].square().mean()
         loss = loss + settings.hand_weight * (values["hand"] * model.hand_free).square().mean()
@@ -273,7 +301,7 @@ def _optimize(model, values, observed, valid, times, settings, *, fit_shape, ite
         optimizer.step()
         if iteration % 50 == 0 or iteration == iterations - 1:
             history.append({"iteration": iteration, "objective": score})
-            print(f"  {'shape' if fit_shape else 'pose'} {iteration + 1}/{iterations}: {score:.6f}", flush=True)
+            print(f"  {'calibration' if fit_shape else 'pose'} {iteration + 1}/{iterations}: {score:.6f}", flush=True)
     with torch.no_grad():
         for key in values:
             values[key].copy_(best_values[key])
@@ -311,6 +339,8 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
     valid = torch.as_tensor(observations.valid, dtype=torch.bool, device=device)
     times = torch.as_tensor(observations.times, dtype=torch.float64, device=device)
     count = len(observed)
+    tilt_targets = None if model.head_imu is None else torch.as_tensor(
+        model.head_imu.up_in_head, dtype=torch.float32, device=device)
 
     def parameter(value):
         return nn.Parameter(torch.as_tensor(value, dtype=torch.float32, device=device))
@@ -328,17 +358,19 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
     eligible = np.flatnonzero(observations.valid.sum(axis=1) >= 3)
     refs = eligible[np.unique(np.linspace(0, len(eligible) - 1, min(settings.calibration_frames, len(eligible))).astype(int))]
     calibration = {key: parameter(value[refs]) for key, value in initial.items()}
-    calibration["betas"] = parameter(betas)
-    print(f"Calibrating shape on {len(refs)} frames ({device})", flush=True)
+    calibration["betas"] = parameter(betas).requires_grad_(settings.fit_shape)
+    print(f"Calibrating {'shape' if settings.fit_shape else 'neutral-mean pose/markers'} on {len(refs)} frames ({device})", flush=True)
     started = time.monotonic()
     shape_report = _optimize(model, calibration, observed[refs], valid[refs], times[refs], settings,
-                              fit_shape=True, iterations=settings.calibration_iterations)
+                              fit_shape=True, iterations=settings.calibration_iterations,
+                              tilt_targets=None if tilt_targets is None else tilt_targets[refs])
     attachment_reports = []
     for round_index in range(settings.marker_calibration_rounds):
         print(f"Calibrating surface attachments {round_index + 1}/{settings.marker_calibration_rounds}", flush=True)
         attachment = model.calibrate_attachments(calibration, observations, refs, settings)
         attachment["refinement"] = _optimize(model, calibration, observed[refs], valid[refs], times[refs], settings,
-                                               fit_shape=True, iterations=settings.calibration_iterations)
+                                               fit_shape=True, iterations=settings.calibration_iterations,
+                              tilt_targets=None if tilt_targets is None else tilt_targets[refs])
         attachment_reports.append(attachment)
     if model.anatomical_constraints:
         attachment_reports.append({"final_anatomical_projection": model.calibrate_attachments(
@@ -361,23 +393,26 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
         anchor = {k: initial[k][start:start + overlap].detach().clone() for k in initial} if overlap else None
         print(f"Fitting source rows {observations.rows[start]}..{observations.rows[end - 1]} ({end-start} frames)", flush=True)
         report = _optimize(model, values, observed[start:end], valid[start:end], times[start:end], settings,
-                           fit_shape=False, iterations=settings.pose_iterations, anchor=anchor)
+                           fit_shape=False, iterations=settings.pose_iterations, anchor=anchor,
+                           tilt_targets=None if tilt_targets is None else tilt_targets[start:end])
         reports.append({"start_index": start, "end_index": end, **report})
         with torch.no_grad():
             for key in initial:
                 initial[key][start:end] = values[key].detach()
         if end == count:
             break
-    predictions, body_poses, hand_poses = [], [], []
+    predictions, body_poses, hand_poses, head_rotations = [], [], [], []
     with torch.no_grad():
         for start in range(0, count, settings.batch_size):
             end = min(start + settings.batch_size, count)
             pred, rotation, hand, _ = model(initial["latent"][start:end], initial["root"][start:end],
                 initial["trans"][start:end], betas, initial["hand"][start:end], initial["head"][start:end])
+            head_rotations.append(model.head_rotation(initial["root"][start:end], rotation).cpu().numpy())
             predictions.append(pred.cpu().numpy())
             body_poses.append(Rotation.from_matrix(rotation.cpu().numpy().reshape(-1, 3, 3)).as_rotvec().reshape(-1, 63))
             hand_poses.append(hand.cpu().numpy())
     predicted = np.concatenate(predictions)
+    head_rotations = np.concatenate(head_rotations)
     pose_body, pose_hand = np.concatenate(body_poses), np.concatenate(hand_poses)
     root = initial["root"].detach().cpu().numpy()
     trans = initial["trans"].detach().cpu().numpy()
@@ -401,6 +436,17 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
     }
     if not all(np.isfinite(result[key]).all() for key in ("trans", "poses", "betas", "predicted_markers")):
         raise RuntimeError("Nonfinite fitted parameters; refusing to save a completed result")
+    imu_report = {"enabled": False}
+    if model.head_imu is not None:
+        predicted_up = head_rotations.transpose(0, 2, 1) @ [0., 1., 0.]
+        errors = np.rad2deg(np.arccos(np.clip(np.sum(predicted_up * model.head_imu.up_in_head, axis=-1), -1, 1)))
+        result.update({"imu_timestamps_ns": model.head_imu.timestamps_ns,
+            "imu_up_in_head": model.head_imu.up_in_head,
+            "imu_source_left": model.head_imu.source_left, "imu_source_right": model.head_imu.source_right})
+        imu_report = {**model.head_imu.report,
+            "tilt_error_median_deg": float(np.median(errors)), "tilt_error_p95_deg": float(np.percentile(errors, 95)),
+            "tilt_error_per_frame_deg": errors.tolist(),
+            "fitted_face_elevation_deg": np.rad2deg(np.arcsin(np.clip(head_rotations[:, 1, 2], -1, 1))).tolist()}
     per_marker = {label: error_statistics(predicted[:, i:i+1], observations.positions[:, i:i+1],
                                          observations.valid[:, i:i+1]) for i, label in enumerate(observations.labels)}
     return result, {
@@ -416,5 +462,7 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
         "attachment_policy": "shared triangle barycentric attachments calibrated near explicit layout vertices; fixed skin offsets",
         "anatomical_constraints": model.anatomical_constraints,
         "head_refinement_active": model.head_refinement_active,
+        "shape_mode": "fitted neutral model" if settings.fit_shape else "fixed neutral mean; all betas zero",
+        "head_imu": imu_report,
         "quality_status": "experimental; inspect held-out markers and temporal behavior before replacing MoSh++",
     }

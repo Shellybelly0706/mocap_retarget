@@ -17,8 +17,11 @@ def head_region_mask(vertices, skin_weights, region):
     eye_height = vertices[[9448, 9929], 1].mean()
     crown_height = vertices[head, 1].max()
     if region == "forehead_midline_hairline":
-        return head & (vertices[:, 1] > eye_height + 0.025) & (
-            vertices[:, 1] < crown_height - 0.02) & (vertices[:, 2] > 0.025)
+        span = crown_height - eye_height
+        # Hairline belongs to the upper forehead, not just above the brows.
+        # Fractions define a generic search band, not a measured hairline.
+        return head & (vertices[:, 1] >= eye_height + 0.50 * span) & (
+            vertices[:, 1] <= eye_height + 0.80 * span) & (vertices[:, 2] > 0.025)
     if region == "right_scalp":
         return head & (vertices[:, 0] < -0.035) & (vertices[:, 1] > eye_height) & (
             vertices[:, 1] < crown_height - 0.02) & (vertices[:, 2] > -0.065) & (vertices[:, 2] < 0.055)

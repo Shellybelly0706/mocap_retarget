@@ -6,7 +6,7 @@ import importlib.util
 import json
 import os
 import sys
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -15,10 +15,18 @@ from utils.markers.layout_io import atomic_json_write, sha256_file
 from utils.smplx.torch_data import prepare_observations
 
 
-def preflight(c3d, layout, *, model_path, vposer_dir, device="auto", optimize_fingers=False, **selection):
+def preflight(c3d, layout, *, model_path, vposer_dir, device="auto", optimize_fingers=False, imu_session=None, **selection):
     observations = prepare_observations(c3d, layout, **selection)
     report = observations.report.copy()
     blockers = []
+    if imu_session is not None:
+        from utils.smplx.imu_fitting import prepare_head_imu
+        try:
+            constraint = prepare_head_imu(observations, imu_session)
+            observations = replace(observations, head_imu=constraint)
+            report["head_imu"] = constraint.report
+        except (ValueError, FileNotFoundError, KeyError) as exc:
+            blockers.append(f"Head IMU baseline unavailable: {exc}")
     report["optimize_fingers"] = optimize_fingers
     if optimize_fingers and not any(kind in observations.marker_types for kind in ("finger_left", "finger_right")):
         blockers.append("Finger fitting requires explicit finger_left/finger_right marker mappings; the selected layout has none")
@@ -60,13 +68,13 @@ def preflight(c3d, layout, *, model_path, vposer_dir, device="auto", optimize_fi
     return observations, report
 
 
-def run_torch_fit(c3d, layout, output, *, model_path, vposer_dir, settings, device="auto", **selection):
+def run_torch_fit(c3d, layout, output, *, model_path, vposer_dir, settings, device="auto", imu_session=None, **selection):
     from utils.smplx.torch_fitting import SurfaceMarkerModel, fit_marker_sequence, select_device
     from utils.smplx.vposer import VPoserPrior
 
     settings.validate()
     observations, report = preflight(c3d, layout, model_path=model_path, vposer_dir=vposer_dir,
-                                     device=device, optimize_fingers=settings.optimize_fingers, **selection)
+                                     device=device, optimize_fingers=settings.optimize_fingers, imu_session=imu_session, **selection)
     output = Path(output)
     report_path, result_path = output / "fitting_report.json", output / "smplx_fit.npz"
     # Refuse before writing even preflight provenance into an earlier run.

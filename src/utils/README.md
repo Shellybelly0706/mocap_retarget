@@ -164,3 +164,9 @@ triangle/sagittal-plane intersection fitting. The 1126-derived layout initialize
 the three head points anatomically; head/neck rotations may refine around the
 VPoser decoder while the forehead surface attachment stays on the midline.
 Hairline height is estimated within an upper-forehead band, not measured by SMPL-X.
+
+`smplx.imu_fitting.prepare_head_imu` validates the matching source CSV and pairing,
+then supplies a gravity/up vector in nominal head axes at every fitted source
+frame. `torch_fitting.head_tilt_loss` constrains pitch/roll independently of
+magnetic-world yaw or fitted head offsets. Neutral mean shape (fixed zero betas)
+is now the default; `--fit-shape` is explicit. No IMU position is integrated.

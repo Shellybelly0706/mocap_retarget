@@ -175,6 +175,11 @@ class RecordingScene:
                     session.markers,
                     session.marker_names,
                 )
+                with np.load(fitted_result_path, allow_pickle=False) as metadata:
+                    fit_settings = json.loads(str(metadata["fitting_settings_json"])) if "fitting_settings_json" in metadata.files else {}
+                    if "imu_up_in_head" in metadata.files and fit_settings.get("imu_tilt_weight", 0) > 0:
+                        shape_label = "neutral mean" if np.all(metadata["betas"] == 0) else "neutral model"
+                        self.label = f"SMPL-X {shape_label} (IMU-constrained fit)"
                 self.fitted_registration = {
                     "rotation": fitted.world_rotation,
                     "translation": fitted.world_translation,

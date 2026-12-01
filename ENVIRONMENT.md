@@ -108,13 +108,16 @@ python tests/setup_environment.py --torch-fitting --device cuda \
   --vposer-dir data/priors/vposer/V02_05
 python tests/fit_smplx.py --backend torch --device cuda --check-only
 python tests/fit_smplx.py --backend torch --device cuda --mode full \
-  --output data/1126/reconstruction/recording_1/torch_head_refined_full
+  --output data/1126/reconstruction/recording_1/torch_neutral_imu_full
 ```
 
 Pretrained weights stay ignored under `data/`; do not commit them. CPU is an
 explicit fallback via `--device cpu`; `--device cuda` fails clearly if GPU
 execution is unavailable. `auto` reports the selected device. The result is
 `smplx_fit.npz`, loaded with the viewer's existing `--smplx-result` option.
+The default fitter uses neutral mean shape and the native IMU gravity baseline
+for head tilt. `--fit-shape` restores shape optimization and `--no-imu` disables
+the tilt constraint. No new environment packages are needed for these options.
 See README for marker calibration, source-row selection and current limitations.
 
 ## Legacy MoSh++ reconstruction

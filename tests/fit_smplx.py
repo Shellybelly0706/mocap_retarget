@@ -20,6 +20,10 @@ def main() -> int:
     parser.add_argument("--calibration-iterations", type=int, default=250)
     parser.add_argument("--pose-iterations", type=int, default=200)
     parser.add_argument("--polish-iterations", type=int, default=30)
+    parser.add_argument("--fit-shape", action="store_true", help="fit subject shape; default keeps neutral mean shape")
+    parser.add_argument("--imu-session", type=Path, help="aligned session identifying the matching native Neon IMU")
+    parser.add_argument("--no-imu", action="store_true", help="disable the head tilt baseline explicitly")
+    parser.add_argument("--imu-tilt-weight", type=float, default=1.0)
     parser.add_argument("--no-head-refinement", action="store_true", help="keep neck/head on the VPoser decoder manifold")
     parser.add_argument("--temporal-weight", type=float, default=0.0001, help="velocity regularization strength; 0 disables smoothing")
     parser.add_argument("--marker-calibration-rounds", type=int, default=2)
@@ -103,7 +107,9 @@ def main() -> int:
                          frame_count=args.frame_count if args.frame_count is not None else
                          120 if args.mode == "smoke" else None)
         inputs = dict(model_path=args.model_dir / "SMPLX_NEUTRAL.npz",
-                      vposer_dir=args.vposer_dir, device=args.device, **selection)
+                      vposer_dir=args.vposer_dir, device=args.device,
+                      imu_session=None if args.no_imu else args.imu_session or root / "data/1126/aligned/recording_1",
+                      **selection)
         if args.check_only:
             _, report = torch_preflight(args.c3d, args.layout, optimize_fingers=args.optimize_fingers, **inputs)
             target = output / ("preflight_check_report.json" if (output / "fitting_report.json").exists()
@@ -111,6 +117,8 @@ def main() -> int:
             atomic_json_write(target, report)
             print(f"PyTorch/VPoser: {report['expected_fitted_frames']} frames; device={report.get('device', 'unavailable')}")
             print(f"Mapped markers: {len(report['assigned_markers'])}; excluded: {len(report['excluded_capture_markers'])}")
+            print("Shape:", "subject fitting enabled" if args.fit_shape else "fixed neutral mean")
+            print("Head tilt:", "Neon IMU gravity baseline" if "head_imu" in report else "marker-only")
             for blocker in report["blockers"]:
                 print("Needs:", blocker)
             print("Saved:", target)
@@ -121,7 +129,8 @@ def main() -> int:
             batch_size=args.batch_size, overlap=args.window_overlap,
             upper_body_only=not args.full_body_fitting, optimize_fingers=args.optimize_fingers,
             temporal_weight=args.temporal_weight, marker_calibration_rounds=args.marker_calibration_rounds,
-            marker_radius_m=args.marker_radius, refine_head=not args.no_head_refinement)
+            marker_radius_m=args.marker_radius, refine_head=not args.no_head_refinement,
+            fit_shape=args.fit_shape, imu_tilt_weight=args.imu_tilt_weight)
         report = run_torch_fit(args.c3d, args.layout, output, settings=settings, **inputs)
         print("Saved:", report["smplx_parameters"])
         print("Marker error (mapped observations only):", report["marker_error"])

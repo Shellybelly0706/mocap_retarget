@@ -30,6 +30,7 @@ class MarkerObservations:
     source_rate: float
     report: dict
     anatomical_constraints: dict
+    head_imu: object | None = None
 
 
 def prepare_observations(

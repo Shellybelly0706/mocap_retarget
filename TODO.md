@@ -85,6 +85,43 @@ backends). Unobserved leg rotations remain exactly zero, and the 14 custom hand
 markers remain excluded with fixed finger initialization. GPU environment checks
 include trained VPoser and SMPL-X gradients, not only import/device enumeration.
 
+## Neutral mean body and independent IMU tilt baseline (2026-12-01)
+
+The user requested a less gendered appearance and selected native Neon IMU data
+as the head-orientation baseline despite the uncalibrated initial position.
+The SMPL-X asset was already neutral; the fitter now fixes all betas to zero
+by default. `--fit-shape` explicitly re-enables participant shape fitting.
+
+The previous head fit pointed upward (median +15.5 degrees) while IMU indicated
+downward tilt (median -11.3 degrees). Forehead calibration had also dropped to
+about 27 mm above the eye line. The hairline region is now the high band at
+50–80% of the eye-to-crown span, with its exact sagittal midline maintained.
+
+`utils.smplx.imu_fitting` validates source CSV hashes, frame IDs, marker-world
+registration and the unchanged paired mapping, then samples native module
+quaternions at original CSV Frame/Time timestamps. A gravity/up-vector loss
+constrains pitch/roll using fixed nominal head/module axes; no tilt offset is
+learned from the biased fitted head, no magnetic yaw is constrained, and no IMU
+position is integrated. Clock agreement and worn mounting remain assumptions.
+
+The current result is
+`data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz`:
+1,801 frames, 84.1 seconds, all shape betas exactly zero. The forehead attachment
+is 59.2 mm above the eye line. Tilt disagreement with the supplied IMU baseline
+is median 0.116 degrees, p95 0.212 degrees; this is agreement with the fitting
+constraint, not independent absolute orientation accuracy. At the inspected
+paired frame 75/source frame 301, fitted head elevation is -20.51 degrees versus
+IMU -20.62 degrees. The camera's additional nominal 12-degree downward optical
+angle is applied once through the documented mounting axes.
+
+Mapped-marker median/p95 residuals are 8.00/29.02 mm, maximum 118.04 mm. Forehead
+median residual remains 29.33 mm with the generic neutral head. Keep this error
+visible instead of moving the attachment down or pitching the head upward to
+compensate. Additional head-shape/mount/marker calibration and wrist outliers
+remain open work. All 450 paired viewer frames load and the inspected preview
+renders with the head looking down. 65 regression checks run with 4 optional
+checks skipped and no failures. The 14 custom hand markers remain excluded.
+
 ## 1. Establish the body and finger marker layout
 
 - [ ] Identify each custom marker's hand, finger, anatomical location and

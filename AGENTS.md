@@ -59,6 +59,28 @@ Keep this fitter experimental until accuracy, shape and temporal behavior are
 compared against the CPU baseline. Save source IDs, gaps and timing unchanged in
 viewer-compatible NPZ files. A smoke run or dependency install is not a full-take fit.
 
+## Neutral mean shape and IMU head baseline
+
+The user requested a less gendered appearance and explicitly selected the Neon
+IMU as a baseline even though its initial position is not calibrated. Keep the
+SMPL-X NEUTRAL asset and default to fixed zero betas (neutral mean); subject shape
+optimization is explicit `--fit-shape`. Do not describe the old fitted coefficients
+as evidence of the participant's gender. Unobserved legs remain fixed/hidden.
+
+Use native IMU gravity tilt to constrain absolute pitch/roll with fixed nominal
+head/module axes. Do not estimate a free tilt offset from the previously biased
+fitted head; do not constrain magnetic yaw or integrate IMU position. The fitting
+helper is `utils.smplx.imu_fitting`. It verifies source CSV hash/frame IDs and the
+unchanged authoritative mapping, then samples IMU on original source timestamps.
+Clock agreement remains assumed. The nominal worn head/module mount is not a
+surveyed extrinsic calibration. `--no-imu` is an explicit comparison option.
+
+Keep the forehead on the midline in a high hairline band (50–80% of the canonical
+eye-to-crown span). The previous point was only about 27 mm above the eye line;
+that low forehead fit and an upward head pitch contradicted the user's placement
+and the IMU. Preserve residual errors visibly rather than moving the point down
+to the brows to compensate for generic head-shape or marker calibration errors.
+
 ## Data and synchronization
 
 - Treat motion and scene-camera video as the two core streams. Gaze and IMU

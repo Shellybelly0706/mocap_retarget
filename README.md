@@ -118,7 +118,7 @@ in `moshpp`; see `ENVIRONMENT.md`.
 
 `tests/fit_smplx.py` defaults to **`--backend torch` on this branch**. It uses
 PyTorch SMPL-X, the official pretrained VPoser v2 decoder, Adam followed by
-L-BFGS, shared shape calibration, bounded marker surface calibration, and
+L-BFGS, optional shared shape calibration, bounded marker surface calibration, and
 batched pose fitting with overlapping windows. VPoser constrains body pose;
 it is not a hand prior or a complete fitting algorithm.
 
@@ -135,10 +135,28 @@ conda activate mocap_torch
 python tests/fit_smplx.py --backend torch --device cuda --check-only
 python tests/fit_smplx.py --backend torch --device cuda --mode smoke
 python tests/fit_smplx.py --backend torch --device cuda --mode full \
-  --output data/1126/reconstruction/recording_1/torch_head_refined_full
+  --output data/1126/reconstruction/recording_1/torch_neutral_imu_full
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/torch_head_refined_full/smplx_fit.npz
+  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
 ```
+
+The default appearance is now the **neutral mean SMPL-X shape**: all betas are
+fixed to zero, as requested. The model was already the neutral-gender asset;
+previously fitted shape coefficients had changed its appearance. `--fit-shape`
+explicitly enables subject-shape fitting again. A generic mean body is not a
+participant-specific anthropometric reconstruction.
+
+The native **Neon IMU gravity reference is the baseline for head pitch/roll**.
+The default `--imu-session` is `data/1126/aligned/recording_1`. The fitter samples
+native module quaternions at original Motive CSV timestamps and verifies those
+against the existing authoritative pairing. It does not change timestamps or
+infer translation from IMU. The fixed nominal head/module axes are used; no
+constant tilt offset is fitted from the potentially biased reconstructed head.
+Magnetic-world yaw is not constrained. The head's position and heading remain
+marker-driven. The worn mounting rotation remains nominal, not surveyed.
+Use `--no-imu` for a marker-only comparison or supply another matching
+`--imu-session`; mismatched takes fail preflight. `--imu-tilt-weight` controls the
+baseline's fitting weight.
 
 The default capture is the first 1126 take and the torch layout is
 `assets/avatar/smplx/marker_layout/Zixuan_upper_25/marker_layout.json`, with
@@ -148,7 +166,8 @@ scalp, and central forehead at the hairline. Forehead calibration is constrained
 to the canonical sagittal plane, crown/right markers stay in their scalp regions,
 and neck/head rotations can refine around VPoser with a pose penalty. SMPL-X
 contains no measured hairline: its height is calibrated within an upper forehead
-band, so anatomical and residual inspection remain necessary. The older layout
+band, now restricted to 50–80% of the eye-to-crown height to keep the attachment
+near the hairline, so anatomical and residual inspection remain necessary. The older layout
 is unchanged and remains the MoSh++ default. Its **14 custom markers remain excluded** until anatomically verified
 surface assignments exist. `--optimize-fingers` requires explicit `finger_left`
 or `finger_right` layout groups; it never guesses identities from numbering.
