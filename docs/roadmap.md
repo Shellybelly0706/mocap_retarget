@@ -1,5 +1,7 @@
 # Open collection, fitting and calibration work
 
+[Documentation index](README.md)
+
 The supported `chi` workflow uses GPU PyTorch SMPL-X with trained VPoser v2,
 Adam/L-BFGS and shared marker attachments. The retired CPU solver is removed.
 Alignment, fitting and native playback share `mocap_torch`.

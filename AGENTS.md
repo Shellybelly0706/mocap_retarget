@@ -4,7 +4,8 @@ Build an egocentric data collection pipeline pairing OptiTrack/Motive upper-body
 motion with Pupil Labs Neon front-camera video. Fitting, visualization and avatar
 retargeting support that objective. The unified collection/session exporter is
 still under development; do not describe the repository as only a body fitter.
-Read `README.md`, `ENVIRONMENT.md` and `TODO.md` for current behavior and limits.
+Read `README.md`, `docs/README.md`, `docs/environment.md` and
+`docs/roadmap.md` for current behavior and limits.
 
 ## GPU fitting on chi
 
@@ -81,7 +82,11 @@ Put reusable helpers under `src/utils/`, grouped into `optitrack`, `markers`,
 for shared locations. Keep data loading, processing, scene construction and
 playback separate; data-only imports must not require fitting/GUI dependencies.
 Runnable workflows belong under `tests/` and regression checks in `tests/unit/`.
-Keep documentation and examples aligned with supported CLI options.
+Keep documentation and examples aligned with supported CLI options. Detailed
+project guides live in `docs/`, with navigation in `docs/README.md`. Keep root
+`README.md` concise; asset-specific provenance stays beside its assets. Research
+PDFs and citations belong in `docs/papers/` with descriptive filenames and official
+source links. Update guide links when moving documentation.
 
 `visualize_recording.py` opens separate native MuJoCo, video and Player settings
 windows sharing one clock/frame index. Mouse camera controls must work while

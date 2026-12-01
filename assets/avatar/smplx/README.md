@@ -9,7 +9,7 @@ NPZ representation and does not unpickle Chumpy models.
 Large model files use Git LFS. Run `git lfs pull` after cloning and obtain the
 appropriate upstream license. Additional VPoser v2 weights belong under ignored
 `data/priors/vposer/V02_05`, not in this asset directory. See the root
-[README](../../../README.md#setup) and [environment guide](../../../ENVIRONMENT.md).
+[README](../../../README.md#setup) and [environment guide](../../../docs/environment.md).
 
 `marker_layout/Zixuan_upper_25/` is the current 1126 upper-body layout. It uses
 the verified crown/right-scalp/central-hairline head placement. Older layouts

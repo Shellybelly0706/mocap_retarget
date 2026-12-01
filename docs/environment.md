@@ -1,5 +1,9 @@
 # Shared GPU fitting and playback environment
 
+[Documentation index](README.md)
+
+Run commands from the repository root.
+
 Root `environment.yml` defines the single supported `mocap_torch` environment.
 It contains Python 3.10, NumPy 1.23.5, PyTorch 2.7.1+cu128, official SMPL-X,
 the pinned upstream VPoser architecture, independent ezc3d IO, MuJoCo, video,
@@ -15,11 +19,22 @@ conda env create -f environment.yml
 conda activate mocap_torch
 ```
 
-Obtain the licensed NEUTRAL SMPL-X NPZ and pretrained VPoser v2 assets as
-described in [README.md](README.md#setup). The default VPoser location is
-`data/priors/vposer/V02_05`; its YAML must be alongside `snapshots/*.ckpt`.
-Private weights are ignored by Git. The loader selects the greatest numbered
-epoch in the official archive and records its SHA-256 hash.
+Required local fitting assets:
+
+```text
+assets/avatar/smplx/SMPLX_NEUTRAL.npz
+data/priors/vposer/V02_05/V02_05.yaml
+data/priors/vposer/V02_05/snapshots/*.ckpt
+```
+
+SMPL-X models use Git LFS and require the appropriate upstream license.
+Download pretrained VPoser v2 after login at the
+[official SMPL-X download page](https://smpl-x.is.tue.mpg.de/download.php), then
+extract its experiment directory to the path above or pass `--vposer-dir`.
+Additional licensed weights and recordings stay in ignored `data/`.
+The loader checks the architecture strictly and records model/config/checkpoint
+hashes; missing weights never become a randomly initialized fitting prior.
+The loader selects the greatest numbered checkpoint epoch in the official archive.
 
 ```bash
 python tests/setup_environment.py --device cuda \
