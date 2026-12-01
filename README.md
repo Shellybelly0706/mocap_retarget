@@ -117,12 +117,12 @@ For an existing checkout, update with
 Create the **`moshpp` tool environment** using the commands in
 [`ENVIRONMENT.md`](ENVIRONMENT.md#legacy-mosh-reconstruction). It uses
 Python 3.7 / NumPy 1.21.6 and the original licensed `smpl-fast-derivatives`
-archive. Build and install its native components while that environment is active:
+archive, bundled under `assets/dependencies/`. Build and install its native components while that environment is active:
 
 ```bash
 conda activate moshpp
 python tests/setup_environment.py --legacy-fitting \
-  --smpl-archive ~/Downloads/smpl-fast-derivatives.tar.bz2
+  --smpl-archive assets/dependencies/smpl-fast-derivatives.tar.bz2
 python -c "import psbody.smpl.fast_derivatives.smplcpp_chumpy; print('fitting dependency OK')"
 ```
 

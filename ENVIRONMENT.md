@@ -93,6 +93,9 @@ categories, and the left/right arrow keys step one frame while paused.
 The user-supplied `smpl-fast-derivatives` archive contains CPython 3.7 native
 binaries. They do not run in the Python 3.10 `mocap_data` environment.
 The original package comes from the [SOMA download portal](https://soma.is.tue.mpg.de/).
+The user-supplied archive is bundled unchanged at
+`assets/dependencies/smpl-fast-derivatives.tar.bz2`; its checksum and ABI are
+documented in `assets/dependencies/README.md`.
 
 Create the fitting environment; these commands do not downgrade `mocap_data`:
 
@@ -112,7 +115,7 @@ python -m pip install --no-deps --no-build-isolation \
   'human_body_prior @ git+https://github.com/nghorbani/human_body_prior.git@f9afbbd4dac4d58270bf156b56b6f37831e9febd' \
   'body_visualizer @ git+https://github.com/nghorbani/body_visualizer.git@5d0ac4615f32563f5dbd2f09c24aee75e3ae62ff'
 python tests/setup_environment.py --legacy-fitting \
-  --smpl-archive ~/Downloads/smpl-fast-derivatives.tar.bz2
+  --smpl-archive assets/dependencies/smpl-fast-derivatives.tar.bz2
 python -c "import psbody.smpl.fast_derivatives.smplcpp_chumpy; print('native fitting dependency OK')"
 ```
 
