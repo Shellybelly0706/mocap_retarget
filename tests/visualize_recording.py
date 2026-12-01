@@ -2,7 +2,6 @@
 """Play aligned OptiTrack in MuJoCo beside Neon front video with one transport."""
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -26,7 +25,6 @@ def infer_c3d(session) -> Path:
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / "src"))
-    sys.path.insert(0, str(root / "src/moshpp/src"))
     from utils.paths import DATA_DIR, SMPLX_ASSETS_DIR
 
     default_model = SMPLX_ASSETS_DIR / "SMPLX_NEUTRAL.npz"
@@ -50,12 +48,12 @@ def main() -> int:
     result_group.add_argument(
         "--fit-smplx",
         action="store_true",
-        help="run legacy MoSh++ Stage I/II, then show the fitted avatar",
+        help="run the GPU SMPL-X/VPoser fitter, then show the saved avatar",
     )
     result_group.add_argument(
         "--smplx-result",
         type=Path,
-        help="existing Stage-II AMASS-style NPZ with source_frame_numbers",
+        help="saved SMPL-X NPZ with source_frame_numbers",
     )
     parser.add_argument(
         "--fit-c3d",
@@ -66,15 +64,18 @@ def main() -> int:
         "--fit-layout",
         type=Path,
         default=SMPLX_ASSETS_DIR
-        / "marker_layout/Zekun_upper_25/marker_layout.json",
-        help="complete marker-to-SMPL-X layout used by MoSh++",
+        / "marker_layout/Zixuan_upper_25/marker_layout.json",
+        help="explicit marker-to-SMPL-X surface layout",
     )
     parser.add_argument(
         "--fit-output",
         type=Path,
-        default=DATA_DIR / "1126/reconstruction/recording_1/full",
-        help="directory for Stage I, Stage II, parameters and fit provenance",
+        help="fresh directory for saved parameters and fit provenance",
     )
+    parser.add_argument("--fit-device", choices=("auto", "cuda", "cpu"), default="auto")
+    parser.add_argument("--vposer-dir", type=Path, default=DATA_DIR / "priors/vposer/V02_05")
+    parser.add_argument("--fit-shape", action="store_true", help="fit subject shape instead of fixed neutral mean")
+    parser.add_argument("--no-imu", action="store_true", help="explicit marker-only fitting comparison")
     parser.add_argument("--mount", type=Path, help="saved visual glasses mount JSON")
     parser.add_argument(
         "--imu-orientation",
@@ -116,61 +117,40 @@ def main() -> int:
         capture.release()
 
     fitted_result = args.smplx_result
+    fit_options_used = (args.fit_c3d is not None or args.fit_output is not None or
+                        args.fit_shape or args.no_imu or args.fit_device != "auto" or
+                        args.vposer_dir != DATA_DIR / "priors/vposer/V02_05" or
+                        args.fit_layout != SMPLX_ASSETS_DIR / "marker_layout/Zixuan_upper_25/marker_layout.json")
+    if fit_options_used and not args.fit_smplx:
+        parser.error("Fitting options require --fit-smplx")
     if args.fit_smplx:
         if args.smplx_model.resolve() != default_model.resolve():
-            parser.error(
-                "--fit-smplx currently uses the neutral MoSh++ model; do not apply "
-                "its fitted betas to a female or male template"
-            )
+            parser.error("--fit-smplx uses the neutral SMPL-X NPZ model")
         c3d = args.fit_c3d or infer_c3d(session)
-        from utils.smplx.pipeline import preflight, run_legacy_fit
+        output = args.fit_output or session.directory / "smplx_fit"
+        from utils.markers.layout_io import atomic_json_write
+        from utils.smplx.torch_pipeline import preflight, run_torch_fit
 
+        inputs = dict(model_path=args.smplx_model, vposer_dir=args.vposer_dir,
+                      device=args.fit_device, subject_prefix="Zixuan_Skeleton",
+                      source_up="z", sample_step=1,
+                      imu_session=None if args.no_imu else session.directory)
         if args.check_only:
-            report = preflight(
-                c3d,
-                args.fit_layout,
-                subject_prefix="Zixuan_Skeleton",
-                mode="full",
-                # The authoritative paired mapping selects native Motive rows
-                # that are not a perfectly regular every-fourth sequence.
-                # Fit all C3D frames so playback never invents missing poses.
-                sample_step=1,
-                least_avail_markers=0.95,
-            )
-            report["source_up_axis"] = "z"
-            args.fit_output.mkdir(parents=True, exist_ok=True)
-            target = args.fit_output / "preflight_report.json"
-            target.write_text(json.dumps(report, indent=2) + "\n")
-            print(
-                f"MoSh++ full: {report['expected_fitted_frames']} frames at "
-                f"{report['output_frame_rate']:g} Hz"
-            )
+            _, report = preflight(c3d, args.fit_layout, **inputs)
+            target = output / ("preflight_check_report.json" if
+                               (output / "fitting_report.json").exists() else "preflight_report.json")
+            atomic_json_write(target, report)
+            print(f"PyTorch/VPoser: {report['expected_fitted_frames']} frames")
             for blocker in report["blockers"]:
                 print("Needs:", blocker)
             print("Saved:", target)
             return 0 if report["ready"] else 2
-        report = run_legacy_fit(
-            c3d,
-            args.fit_layout,
-            args.fit_output,
-            subject_prefix="Zixuan_Skeleton",
-            source_up="z",
-            mode="full",
-            sample_step=1,
-            optimize_fingers=False,
-            least_avail_markers=0.95,
-        )
+        from utils.smplx.torch_fitting import FitSettings
+        report = run_torch_fit(c3d, args.fit_layout, output,
+                               settings=FitSettings(fit_shape=args.fit_shape), **inputs)
         fitted_result = Path(report["smplx_parameters"])
-        print("MoSh++ Stage I:", report["stagei_result"])
-        print("MoSh++ Stage II:", report["stageii_result"])
         print("SMPL-X parameters:", fitted_result)
 
-    if (
-        args.fit_c3d
-        or args.fit_output
-        != DATA_DIR / "1126/reconstruction/recording_1/full"
-    ) and not args.fit_smplx:
-        parser.error("--fit-c3d and --fit-output require --fit-smplx")
     scene = RecordingScene(
         session,
         args.smplx_model,

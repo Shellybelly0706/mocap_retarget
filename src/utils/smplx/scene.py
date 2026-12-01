@@ -37,7 +37,7 @@ def hand_marker_vertex_ids(result: np.lib.npyio.NpzFile) -> tuple[int, int, int]
         fallback = FINGER_LABEL_FALLBACKS[target]
         if fallback in marker_vids:
             return int(marker_vids[fallback])
-        raise KeyError(f"Could not resolve {target} in Stage-II marker metadata")
+        raise KeyError(f"Could not resolve {target} in fitted marker metadata")
 
     return resolve("RIndex"), resolve("RMiddle"), resolve("RHandIn")
 

@@ -11,7 +11,6 @@ from typing import Any, Mapping, Sequence
 from utils.markers.layout_io import (
     atomic_json_write,
     backup_once,
-    exact_official_matches,
     read_json,
 )
 from utils.markers.layout_models import (
@@ -24,18 +23,10 @@ from utils.markers.layout_models import (
 def make_initial_layout(
     labels: Sequence[str],
     source_path: Path,
-    moshpp_root: Path,
-    auto_match: bool,
     reference_layout_path: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     matches: dict[str, int] = {}
     sources: dict[str, dict[str, Any]] = {}
-    marker_file = moshpp_root / "src/moshpp/marker_layout/marker_vids.py"
-    alias_file = moshpp_root / "src/moshpp/marker_layout/labels_map.py"
-    if auto_match:
-        matches, sources, marker_file, alias_file = exact_official_matches(
-            labels, moshpp_root
-        )
     reference_metadata: Mapping[str, Any] = {}
     if reference_layout_path is not None:
         reference_layout = read_json(reference_layout_path)
@@ -75,8 +66,6 @@ def make_initial_layout(
         "layout_metadata": {
             "source_path": str(source_path.resolve()),
             "source_format": source_path.suffix.lower().lstrip("."),
-            "official_marker_database": str(marker_file.resolve()),
-            "official_alias_database": str(alias_file.resolve()),
             "reference_layout": (
                 str(reference_layout_path.resolve())
                 if reference_layout_path is not None
@@ -86,7 +75,7 @@ def make_initial_layout(
             "model_sha256": reference_metadata.get("model_sha256"),
             "topology_vertex_count": reference_metadata.get("topology_vertex_count"),
             "policy": (
-                "Only exact official labels/aliases and exact labels from the "
+                "Only exact labels from the "
                 "explicit reference layout are auto-filled; all other vertices "
                 "require manual surface clicks and may remain null."
             ),
@@ -99,8 +88,6 @@ def initialize_layout(
     layout_path: Path,
     labels: Sequence[str],
     source_path: Path,
-    moshpp_root: Path,
-    auto_match: bool = True,
     reference_layout_path: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, int], Path | None]:
     """Initialize only when absent or non-JSON; preserve any valid JSON layout."""
@@ -112,8 +99,6 @@ def initialize_layout(
             layout, matches = make_initial_layout(
                 labels,
                 source_path,
-                moshpp_root,
-                auto_match,
                 reference_layout_path,
             )
             atomic_json_write(layout_path, layout)
@@ -122,8 +107,6 @@ def initialize_layout(
     layout, matches = make_initial_layout(
         labels,
         source_path,
-        moshpp_root,
-        auto_match,
         reference_layout_path,
     )
     atomic_json_write(layout_path, layout)

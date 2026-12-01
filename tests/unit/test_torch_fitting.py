@@ -5,7 +5,6 @@ import json
 import sys
 import tempfile
 import unittest
-import warnings
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,8 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from utils.optitrack.c3d import load_c3d_module
-from utils.paths import MOSHPP_DIR
+from c3d_fixtures import write_capture
 from utils.smplx.torch_data import fit_triangle_attachment, prepare_observations, rigid_initialization
 
 
@@ -76,19 +74,14 @@ class MarkerDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             capture, layout = folder / "capture.c3d", folder / "layout.json"
-            c3d = load_c3d_module(MOSHPP_DIR / "src/moshpp/tools/c3d.py")
             frames = []
             for index in range(10):
                 points = np.array([[100, 200, 1000, 0, 1], [200, 200, 1000, 0, 1],
                                    [100, 300, 1000, 0, 1], [50, 50, 50, 0, 1]], dtype=float)
                 if index == 4:
                     points[:3, 3:] = -1
-                frames.append((points, np.empty((0, 0))))
-            writer = c3d.Writer(point_rate=120, point_units="mm")
-            writer.add_frames(frames)
-            with warnings.catch_warnings(), capture.open("wb") as stream:
-                warnings.simplefilter("ignore")
-                writer.write(stream, ["Body:A", "Body:B", "Body:C", "Body:CustomMarker1"])
+                frames.append(points)
+            write_capture(capture, ["Body:A", "Body:B", "Body:C", "Body:CustomMarker1"], frames)
             layout.write_text(json.dumps({"surface_model_type": "smplx", "markersets": [
                 {"type": "body", "distance_from_skin": 0, "indices": {"A": 0, "B": 1, "C": 2}}]}))
             original = capture.read_bytes(), layout.read_bytes()

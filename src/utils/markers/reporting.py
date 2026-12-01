@@ -201,7 +201,7 @@ def print_report(
                 f"minimum valid={local_min}"
             )
 
-    print(f"\n=== MoSh++ Stage-I candidates ({len(candidates)}) ===")
+    print(f"\n=== Marker calibration candidates ({len(candidates)}) ===")
     for item in candidates:
         missing_text = (
             ", ".join(item.missing_markers) if item.missing_markers else "none"

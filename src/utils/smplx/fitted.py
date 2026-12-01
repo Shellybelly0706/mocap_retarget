@@ -76,7 +76,7 @@ def register_fitted_world(
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     """Register fitted marker coordinates to a paired recording's world frame.
 
-    MoSh++ consumes the C3D coordinates, while the Motive CSV used by the paired
+    The marker fitter consumes the C3D coordinates, while the Motive CSV used by the paired
     session can use a different fixed export convention.  Estimate that one
     rigid transform from same-frame, same-label observations instead of hiding
     a capture-specific axis flip in the viewer.

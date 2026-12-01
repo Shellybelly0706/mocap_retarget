@@ -156,11 +156,11 @@ are removed except degenerate faces.
 
 ## Regenerate the meshes and XML
 
-CAD regeneration uses the shared `mocap_data` environment. The unified
+CAD regeneration uses the shared `mocap_torch` environment. The unified
 `environment.yml` includes `cadquery-ocp==7.8.1.1.post1` and `vtk==9.3.1`:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 PYTHONPATH=src python - <<'PY'
 from pathlib import Path
 from utils.neon.cad import convert_reference_cad

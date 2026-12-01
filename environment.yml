@@ -9,24 +9,15 @@ variables:
   PYTHONPATH: ""
 
 dependencies:
-  # Test branch: CUDA marker fitting plus the shared data/viewer stack.
-  # Native legacy fitting remains in the separate moshpp tool environment.
-  # Chumpy helpers require NumPy <1.24.
+  # Shared CUDA marker fitting, data processing and native viewer stack.
   - python=3.10
   - numpy=1.23.5
   - scipy=1.10.1
   - pandas=2.2.3
-  - cython=0.29.37
   - pip<25
   - setuptools<70
   - wheel
-  # Toolchain and headers for bundled mesh/scan-to-mesh extensions.
-  - cxx-compiler=1.7
-  - boost-cpp=1.78
-  - eigen=3.4
-  - make
   - git-lfs
-  - chumpy=0.70
   - h5py=3.11
   - pyyaml>=6.0
   - matplotlib-base>=3.7,<3.8
@@ -36,7 +27,7 @@ dependencies:
   - loguru
   - omegaconf
   - trimesh
-  - ezc3d
+  - ezc3d=1.7.2
   - pyopengl
   - pyglet<2
   - pyzmq
@@ -51,7 +42,6 @@ dependencies:
       - av==16.0.1
       - colour==0.1.5
       - human_body_prior @ git+https://github.com/nghorbani/human_body_prior.git@f9afbbd4dac4d58270bf156b56b6f37831e9febd
-      - body_visualizer @ git+https://github.com/nghorbani/body_visualizer.git@5d0ac4615f32563f5dbd2f09c24aee75e3ae62ff
       # CAD-to-STL regeneration uses the same environment.
       - cadquery-ocp==7.8.1.1.post1
       - vtk==9.3.1

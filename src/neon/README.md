@@ -24,12 +24,11 @@ Time Echo 的时间戳分辨率是 1 ms。程序通过重复测量、选择低�
 
 ## 安装
 
-整个项目统一使用根目录 `environment.yml` 定义的 `mocap_data` 环境：
+整个项目统一使用根目录 `environment.yml` 定义的 `mocap_torch` 环境：
 
 ```bash
 conda env create -f environment.yml
-conda activate mocap_data
-python tests/setup_environment.py
+conda activate mocap_torch
 ```
 
 手机与 Ubuntu 电脑必须在同一个稳定局域网中，且 Neon Companion App 保持运行。

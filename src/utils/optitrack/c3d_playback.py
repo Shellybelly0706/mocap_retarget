@@ -26,7 +26,7 @@ from utils.optitrack.skeleton import (
 
 
 def visualize(args: argparse.Namespace) -> None:
-    motion = load_c3d(args.c3d.expanduser().resolve(), args.c3d_reader.resolve())
+    motion = load_c3d(args.c3d.expanduser().resolve())
     labels = display_labels(motion.labels, args.short_labels)
     skeleton = None if args.no_skeleton else build_skeleton_motion(motion)
     print_summary(motion)

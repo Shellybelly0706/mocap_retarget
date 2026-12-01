@@ -10,7 +10,7 @@ import numpy as np
 
 from utils.markers.layout_io import sha256_file
 from utils.optitrack.c3d import load_c3d
-from utils.smplx.fitting import load_layout_indices
+from utils.markers.layout_io import load_layout_indices
 from utils.smplx.models import SMPLX_TO_MUJOCO
 
 

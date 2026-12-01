@@ -1,7 +1,7 @@
 """Batched CUDA/CPU marker-to-SMPL-X fitting with a frozen VPoser v2 prior.
 
-This is an experimental PyTorch fitter, not a numerically equivalent MoSh++
-port. Marker attachments are the explicit layout vertices plus skin offsets;
+This experimental PyTorch fitter uses surface marker optimization with a body
+pose prior. Marker attachments are the explicit layout vertices plus skin offsets;
 attachments are calibrated within a bounded neighborhood on the surface.
 This version does not model soft-tissue dynamics.
 """
@@ -464,5 +464,5 @@ def fit_marker_sequence(model, observations, settings: FitSettings) -> tuple[dic
         "head_refinement_active": model.head_refinement_active,
         "shape_mode": "fitted neutral model" if settings.fit_shape else "fixed neutral mean; all betas zero",
         "head_imu": imu_report,
-        "quality_status": "experimental; inspect held-out markers and temporal behavior before replacing MoSh++",
+        "quality_status": "experimental; validate held-out markers, calibration and temporal behavior",
     }

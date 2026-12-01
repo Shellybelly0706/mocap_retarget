@@ -15,7 +15,7 @@ collection. That collection is published under CC0.
 Regenerate the derived files from the project root:
 
 ```bash
-conda activate mocap_data
+conda activate mocap_torch
 PYTHONPATH=src python - <<'PYTHON'
 from pathlib import Path
 from utils.avatars.vrm import convert

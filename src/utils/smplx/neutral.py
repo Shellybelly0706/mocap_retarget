@@ -1,6 +1,6 @@
 """Load a local neutral SMPL-X model and visually retarget solved Motive bones.
 
-This uses neutral shape and linear blend skinning, not MoSh++ shape/pose fitting.
+This uses neutral shape and linear blend skinning, without optimizing marker-based shape/pose.
 Untracked legs and face retain their neutral pose relative to their parent.
 """
 

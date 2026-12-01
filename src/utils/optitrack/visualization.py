@@ -46,13 +46,11 @@ def visualize_capture(
         raise ValueError("playback speed must be greater than zero")
     options = {"speed": speed, "no_loop": no_loop, "check_only": check_only}
     if path.suffix.lower() == ".c3d":
-        from .c3d import DEFAULT_C3D_READER
         from .c3d_playback import visualize
 
         args = SimpleNamespace(
             **options,
             c3d=path,
-            c3d_reader=DEFAULT_C3D_READER,
             marker_size=0.012,
             joint_size=0.016,
             bone_width=0.008,

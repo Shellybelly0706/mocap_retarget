@@ -47,7 +47,7 @@ for _side in ("L", "R"):
 
 # Virtual upper-body joints derived only from the named surface markers in the
 # 25-marker layout. These are for visualization and are not anatomical joint
-# centers or inputs to MoSh++ optimization.
+# centers or inputs to marker fitting.
 SKELETON_NODE_MARKERS = {
     "pelvis": ("WaistLFront", "WaistLBack", "WaistRFront", "WaistRBack"),
     "spine": ("BackLeft", "BackRight", "Chest"),

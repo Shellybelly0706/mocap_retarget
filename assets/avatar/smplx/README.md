@@ -1,34 +1,33 @@
-# SMPL-X model assets
+# SMPL-X model and layout assets
 
-Imported from the user's `main` commit `390216a` using Git LFS. Model version:
-SMPL-X 1.0. This directory groups the model assets with the other avatars.
+`SMPLX_NEUTRAL.npz` is the supported model for GPU fitting and default playback.
+The fitter fixes zero shape coefficients (neutral mean) unless `--fit-shape`
+is supplied. Existing male/female NPZ/PKL exports and original model archives
+are retained as user-provided licensed assets; the pipeline uses the official
+NPZ representation and does not unpickle Chumpy models.
 
-- `SMPLX_NEUTRAL.npz`: the neutral model used by the current NumPy/MuJoCo viewer.
-  Verified topology: 10,475 vertices, 20,908 triangles, 55 joints.
-- `SMPLX_FEMALE.npz`, `SMPLX_MALE.npz`: alternative gender models.
-- Corresponding `.pkl` files and `smplx_npz.zip`: original supplied variants.
-- `SMPLX_NEUTRAL_moshpp.pkl` and `moshpp_support/`: assets for legacy MoSh++
-  fitting in the shared `mocap_data` environment with a marker-to-surface layout.
-- `marker_layout/`: the three original layouts imported from main commit
-  `77c22c3`, with their backup files and provenance unchanged. Their checksum
-  matches `SMPLX_NEUTRAL.pkl`; its mesh matches the converted fitting model
-  and the viewer NPZ. The first 1126 pass uses `Zekun_upper_25` as transferred
-  initialization, leaving custom-marker tracks out until separately mapped.
+Large model files use Git LFS. Run `git lfs pull` after cloning and obtain the
+appropriate upstream license. Additional VPoser v2 weights belong under ignored
+`data/priors/vposer/V02_05`, not in this asset directory. See the root
+[README](../../../README.md#setup) and [environment guide](../../../ENVIRONMENT.md).
 
-Download the LFS objects after cloning:
+`marker_layout/Zixuan_upper_25/` is the current 1126 upper-body layout. It uses
+the verified crown/right-scalp/central-hairline head placement. Older layouts
+and backups remain reference assets; original provenance paths are historical
+metadata and are never imported or required on disk. New layout initialization
+copies exact labels only from an explicitly provided reference layout; unknown
+vertices remain null. Fourteen custom hand tracks are still unmapped.
+
+Solver-specific model conversions, priors and the former native solver archive
+have been removed from the tracked tree. Their local originals are preserved
+under ignored `data/archive/retired_solver_assets/`; they are not dependencies
+of fitting or visualization. Saved parameter results remain usable.
 
 ```bash
-git lfs pull
-```
-
-Display the imported neutral model with the first aligned 1126 recording:
-
-```bash
-conda activate mocap_data
+conda activate mocap_torch
+python tests/fit_smplx.py --device cuda --check-only
 python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-model assets/avatar/smplx/SMPLX_NEUTRAL.npz --imu-orientation
+  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
 ```
 
-The current viewer directly retargets solved Motive bones. It does not yet
-perform marker-based SMPL-X shape/pose fitting. Untracked legs and face retain
-neutral pose, and the glasses-to-nose translation remains a visual estimate.
+SMPL-X and VPoser retain their upstream licensing and citation requirements.

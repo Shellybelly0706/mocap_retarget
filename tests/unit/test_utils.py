@@ -7,7 +7,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -21,10 +20,10 @@ from utils.markers.conversion import convert_csv
 from utils.markers.data import load_and_validate_npz
 from utils.markers.npz import verify_npz, write_npz
 from utils.markers.selection import select_stage1_candidates
-from utils.optitrack.c3d import load_c3d, load_c3d_module
+from utils.optitrack.c3d import load_c3d
 from utils.optitrack.skeleton import SKELETON_NODE_MARKERS, build_skeleton_motion
 from utils.optitrack.visualization import load_capture, visualize_capture
-from utils.paths import MOSHPP_DIR
+from c3d_fixtures import write_capture
 from utils.smplx.kinematics import axis_angle_to_matrix, global_joint_motion
 from utils.synchronization.alignment import fit_affine_map
 from utils.synchronization.clocks import make_clock_converter, parse_timestamp_ns
@@ -69,7 +68,6 @@ class CaptureTests(unittest.TestCase):
 
     def c3d_capture(self):
         path = self.folder / "capture.c3d"
-        c3d = load_c3d_module(MOSHPP_DIR / "src/moshpp/tools/c3d.py")
         labels = sorted(
             {label for labels in SKELETON_NODE_MARKERS.values() for label in labels}
         )
@@ -78,11 +76,7 @@ class CaptureTests(unittest.TestCase):
         points[:, 4] = 1
         missing = points.copy()
         missing[labels.index("HeadTop"), 3:] = -1
-        writer = c3d.Writer(point_rate=120, point_units="mm")
-        writer.add_frames([(points, np.empty((0, 0))), (missing, np.empty((0, 0)))])
-        with warnings.catch_warnings(), path.open("wb") as stream:
-            warnings.simplefilter("ignore")
-            writer.write(stream, labels)
+        write_capture(path, labels, [points, missing])
         return path
 
     def test_csv_conversion_analysis_and_selection_preserve_missing_samples(self):
@@ -209,8 +203,8 @@ import importlib, sys
 for name in ('mujoco', 'cv2', 'torch', 'human_body_prior'):
     sys.modules[name] = None
 for name in ('utils.optitrack.visualization', 'utils.markers.conversion',
-             'utils.markers.analysis', 'utils.smplx.fitting',
-             'utils.smplx.kinematics', 'utils.smplx.head_markers',
+             'utils.markers.analysis', 'utils.smplx.torch_data',
+             'utils.smplx.kinematics', 'utils.smplx.head_constraints',
              'utils.synchronization.alignment', 'utils.avatars.gltf'):
     importlib.import_module(name)
 """

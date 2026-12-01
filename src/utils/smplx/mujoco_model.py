@@ -129,7 +129,7 @@ def make_model(
 
     timestep = 1.0 / fps
     xml = f"""
-    <mujoco model="moshpp_smplx_skin">
+    <mujoco model="fitted_smplx_skin">
       <option timestep="{timestep:.12g}" gravity="0 0 -9.81"/>
       <statistic center="0 0 1" extent="2.1"/>
       <visual>

@@ -121,7 +121,7 @@ def connect_device(ip: str | None, port: int, discovery_timeout: float) -> Any:
     except ImportError as exc:
         raise RuntimeError(
             "缺少 pupil-labs-realtime-api；请使用根目录 environment.yml "
-            "更新并激活 mocap_data 环境。"
+            "更新并激活 mocap_torch 环境。"
         ) from exc
 
     if ip:
