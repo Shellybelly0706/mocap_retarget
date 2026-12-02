@@ -320,8 +320,8 @@
   "layout_metadata": {
     "source_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/1112/c3d/Zekun_upper_righthand_1.c3d",
     "source_format": "c3d",
-    "official_marker_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/marker_vids.py",
-    "official_alias_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/labels_map.py",
+    "official_marker_database": "src/moshpp/src/moshpp/marker_layout/marker_vids.py",
+    "official_alias_database": "src/moshpp/src/moshpp/marker_layout/labels_map.py",
     "reference_layout": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/1112/c3d/marker_layout/Zekun_upper_25/marker_layout.json",
     "model_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/smplx/SMPLX_NEUTRAL.pkl",
     "model_sha256": "381c808965deb4f5e845f8c3eddb0cd69930cc72e5774ce4f34c4ce3cf058361",

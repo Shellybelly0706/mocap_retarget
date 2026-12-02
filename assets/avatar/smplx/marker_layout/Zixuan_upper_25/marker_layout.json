@@ -197,8 +197,8 @@
   "layout_metadata": {
     "source_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/1112/c3d/Zekun_upper_2.c3d",
     "source_format": "c3d",
-    "official_marker_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/marker_vids.py",
-    "official_alias_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/labels_map.py",
+    "official_marker_database": "src/moshpp/src/moshpp/marker_layout/marker_vids.py",
+    "official_alias_database": "src/moshpp/src/moshpp/marker_layout/labels_map.py",
     "model_path": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
     "model_sha256": "376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992",
     "topology_vertex_count": 10475,

@@ -37,8 +37,8 @@
   "layout_metadata": {
     "source_path": "/media/fiona/LinuxData/mocap_retarget/mocap_data/data/1112/c3d/Zekun_upper_2.c3d",
     "source_format": "c3d",
-    "official_marker_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/marker_vids.py",
-    "official_alias_database": "/media/fiona/LinuxData/mocap_retarget/moshpp/src/moshpp/marker_layout/labels_map.py",
+    "official_marker_database": "src/moshpp/src/moshpp/marker_layout/marker_vids.py",
+    "official_alias_database": "src/moshpp/src/moshpp/marker_layout/labels_map.py",
     "model_path": null,
     "model_sha256": null,
     "topology_vertex_count": null,
