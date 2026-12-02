@@ -231,6 +231,7 @@ pupil_labs/
 src/neon/data/
 sync/
 mix_data/
+moshpp_outputs/
 
 # IDE settings
 .vscode/
