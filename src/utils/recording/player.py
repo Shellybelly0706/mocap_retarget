@@ -11,12 +11,17 @@ import cv2
 import glfw
 import numpy as np
 
+from utils.recording.hand_semantics import (
+    HAND_SEMANTICS,
+    HandSemanticStore,
+    default_hand_semantics_path,
+)
 from utils.recording.viewport import MujocoWindow, VideoWindow
 from utils.synchronization.neon_video import read_video_frame
 
 
 class RecordingPlayer:
-    def __init__(self, scene):
+    def __init__(self, scene, hand_annotations_path=None):
         self.scene = scene
         self.session = scene.session
         self.index = 0
@@ -31,13 +36,20 @@ class RecordingPlayer:
         )
         if not self.capture.isOpened():
             raise ValueError("Cannot open aligned front-camera video")
+        annotation_path = hand_annotations_path or default_hand_semantics_path(
+            self.session.directory
+        )
+        self.hand_semantics = HandSemanticStore(annotation_path, self.session)
+        self.selection_start = None
+        self.selection_end = None
+        self.annotation_notice = ""
         self.root = tk.Tk()
         self.root.title("Player settings | OptiTrack + Neon")
         screen_width, screen_height = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         view_width = min(800, max(400, (screen_width - 60) // 2))
         view_height = min(680, max(320, screen_height - 350))
-        self.root.geometry(f"{min(1320, screen_width-40)}x280+20+{view_height+70}")
-        self.root.minsize(940, 260)
+        self.root.geometry(f"{min(1320, screen_width-40)}x330+20+{view_height+70}")
+        self.root.minsize(940, 310)
         self.mujoco_window = MujocoWindow(scene, self._key, view_width, view_height)
         try:
             self.video_window = VideoWindow(self._key, self.mujoco_window.window, view_width, view_height)
@@ -56,6 +68,9 @@ class RecordingPlayer:
         self.skeleton_visible = tk.BooleanVar(value=bool(scene.options.geomgroup[2]))
         self.skin_visible = tk.BooleanVar(value=bool(scene.options.skingroup[4]))
         self.markers_visible = tk.BooleanVar(value=False)
+        self.annotation_hand = tk.StringVar(value="right")
+        self.annotation_confidence = tk.StringVar(value="1.0")
+        self.annotation_status = tk.StringVar()
         ttk.Label(self.root, text=scene.label + (" | Upper body" if scene.upper_body_only else " | Full body")).pack(anchor="w", padx=15, pady=(8, 2))
         self.slider = ttk.Scale(
             self.root,
@@ -90,7 +105,10 @@ class RecordingPlayer:
             side="left", padx=3
         )
         ttk.Button(controls, text="Reset view", command=self.mujoco_window.reset_camera).pack(side="left", padx=3)
-        ttk.Button(controls, text="Glasses fit", command=self.mount_editor).pack(
+        ttk.Button(controls, text="Front view", command=self.front_view).pack(
+            side="left", padx=3
+        )
+        ttk.Button(controls, text="Glasses fit…", command=self.mount_editor).pack(
             side="left", padx=3
         )
         debug = ttk.LabelFrame(self.root, text="Display")
@@ -112,6 +130,51 @@ class RecordingPlayer:
             command=self.refresh,
             state="normal" if scene.imu_sampled is not None else "disabled",
         ).pack(side="left", padx=5)
+        annotations = ttk.Frame(self.root)
+        annotations.pack(fill="x", padx=12, pady=(0, 4))
+        ttk.Label(annotations, text="Video hand semantics:").pack(
+            side="left", padx=(0, 4)
+        )
+        hand = ttk.Combobox(
+            annotations,
+            textvariable=self.annotation_hand,
+            values=("right", "left"),
+            width=6,
+            state="readonly",
+        )
+        hand.pack(side="left", padx=2)
+        hand.bind("<<ComboboxSelected>>", lambda _: self.refresh())
+        ttk.Button(
+            annotations, text="[ Start", command=lambda: self.mark_boundary("start")
+        ).pack(side="left", padx=(8, 2))
+        ttk.Button(
+            annotations, text="] End", command=lambda: self.mark_boundary("end")
+        ).pack(side="left", padx=2)
+        for semantic, shortcut in zip(
+            HAND_SEMANTICS, ("P", "O", "G", "E", "U"), strict=True
+        ):
+            ttk.Button(
+                annotations,
+                text=f"{semantic.title()} ({shortcut})",
+                command=lambda value=semantic: self.annotate_hand(value),
+            ).pack(side="left", padx=2)
+        ttk.Label(annotations, text="Confidence").pack(side="left", padx=(8, 2))
+        ttk.Combobox(
+            annotations,
+            textvariable=self.annotation_confidence,
+            values=("1.0", "0.75", "0.5"),
+            width=5,
+            state="readonly",
+        ).pack(side="left", padx=2)
+        ttk.Button(
+            annotations, text="Clear range", command=self.clear_hand_annotation
+        ).pack(side="left", padx=(8, 2))
+        ttk.Button(
+            annotations, text="Reset selection", command=self.reset_selection
+        ).pack(side="left", padx=2)
+        ttk.Label(self.root, textvariable=self.annotation_status).pack(
+            anchor="w", padx=15, pady=(0, 3)
+        )
         self.status = ttk.Label(self.root)
         self.status.pack(anchor="w", padx=15, pady=3)
         if scene.marker_legend:
@@ -122,12 +185,25 @@ class RecordingPlayer:
         ).pack(anchor="w", padx=15)
         ttk.Label(
             self.root,
-            text="MuJoCo: left-drag orbit, right-drag pan, middle-drag/wheel zoom. Shift: horizontal axis. Space: play/pause. Left/Right: step. Home: restart.",
+            text="MuJoCo: left-drag orbit, right-drag pan, middle-drag/wheel zoom. Shift: horizontal axis. Space: play/pause. Left/Right: step. Home: restart. Hand labels: [ start, ] end, P/O/G/E/U apply.",
         ).pack(anchor="w", padx=15, pady=(2, 8))
         self.root.bind("<space>", lambda _: self.toggle())
         self.root.bind("<Left>", lambda _: self.seek(self.index - 1))
         self.root.bind("<Right>", lambda _: self.seek(self.index + 1))
         self.root.bind("<Home>", lambda _: self.seek(0))
+        self.root.bind("<KeyPress-bracketleft>", lambda _: self.mark_boundary("start"))
+        self.root.bind("<KeyPress-bracketright>", lambda _: self.mark_boundary("end"))
+        for key, semantic in (
+            ("p", "pinch"),
+            ("o", "open"),
+            ("g", "grasp"),
+            ("e", "release"),
+            ("u", "uncertain"),
+        ):
+            self.root.bind(
+                f"<KeyPress-{key}>",
+                lambda _, value=semantic: self.annotate_hand(value),
+            )
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.update_idletasks()
         self.refresh()
@@ -212,9 +288,96 @@ class RecordingPlayer:
             text=f"{'Playing' if self.playing else 'Paused'} | {self.index+1}/{len(self.session.times)} | {self.session.times[self.index]:.3f}s | source Neon {row['neon_source_frame']}, Motive {row['mocap_source_frame']} | Motive - Neon {float(row['mocap_delta_ms']):+.3f}ms"
             + imu_status
         )
+        self._refresh_annotation_status()
+
+    def _annotation_bounds(self):
+        if self.selection_start is None and self.selection_end is None:
+            return self.index, self.index
+        start = self.index if self.selection_start is None else self.selection_start
+        end = self.index if self.selection_end is None else self.selection_end
+        return tuple(sorted((start, end)))
+
+    def _refresh_annotation_status(self):
+        hand = self.annotation_hand.get()
+        current = self.hand_semantics.at_frame(hand, self.index)
+        current_text = "unlabeled"
+        if current is not None:
+            current_text = (
+                f"{current['semantic']} "
+                f"[{int(current['start_aligned_frame'])}–"
+                f"{int(current['end_aligned_frame'])}]"
+            )
+        if self.selection_start is None and self.selection_end is None:
+            selection = f"current frame {self.index}"
+        else:
+            start, end = self._annotation_bounds()
+            selection = f"selected {start}–{end} inclusive"
+        notice = f" | {self.annotation_notice}" if self.annotation_notice else ""
+        self.annotation_status.set(
+            f"{hand} hand: {current_text} | {selection} | saves to "
+            f"{self.hand_semantics.path}{notice}"
+        )
+
+    def mark_boundary(self, boundary):
+        self.playing = False
+        if boundary == "start":
+            self.selection_start = self.index
+        elif boundary == "end":
+            self.selection_end = self.index
+        else:
+            raise ValueError(f"Unknown selection boundary: {boundary}")
+        self.annotation_notice = f"set {boundary} at aligned frame {self.index}"
+        self.refresh()
+
+    def reset_selection(self):
+        self.selection_start = None
+        self.selection_end = None
+        self.annotation_notice = "selection reset"
+        self.refresh()
+
+    def annotate_hand(self, semantic):
+        self.playing = False
+        try:
+            start, end = self._annotation_bounds()
+            hand = self.annotation_hand.get()
+            self.hand_semantics.set_interval(
+                hand,
+                semantic,
+                start,
+                end,
+                confidence=float(self.annotation_confidence.get()),
+            )
+            self.selection_start = None
+            self.selection_end = None
+            self.annotation_notice = (
+                f"saved {hand} {semantic} for aligned frames {start}–{end}"
+            )
+        except (OSError, ValueError, tk.TclError) as exc:
+            self.annotation_notice = f"NOT SAVED: {exc}"
+        self.refresh()
+
+    def clear_hand_annotation(self):
+        self.playing = False
+        try:
+            start, end = self._annotation_bounds()
+            hand = self.annotation_hand.get()
+            self.hand_semantics.clear_interval(hand, start, end)
+            self.selection_start = None
+            self.selection_end = None
+            self.annotation_notice = (
+                f"cleared {hand} labels from aligned frames {start}–{end}"
+            )
+        except (OSError, ValueError, tk.TclError) as exc:
+            self.annotation_notice = f"NOT CLEARED: {exc}"
+        self.refresh()
 
     def focus_head(self):
         self.scene.focus_head()
+        self.refresh()
+
+    def front_view(self):
+        self.scene.face_avatar()
+        self.refresh()
 
     def mount_editor(self):
         self.playing = False

@@ -9,6 +9,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from utils.smplx.kinematics import (
+    anatomical_hand_skinning_pose,
     full_pose,
     matrices_to_quaternions,
     pose_blend_features,
@@ -33,6 +34,7 @@ class FittedMotion:
 
     avatar: NeutralAvatar
     positions: np.ndarray
+    skin_positions: np.ndarray
     rotations: np.ndarray
     quaternions: np.ndarray
     result_path: Path
@@ -149,6 +151,7 @@ def load_fitted_motion(
     requested_frame_numbers: np.ndarray,
     reference_markers: np.ndarray,
     reference_marker_names: list[str],
+    anatomical_hand_skin: bool = False,
 ) -> FittedMotion:
     """Reconstruct fitted motion and select exact aligned Motive source frames."""
     result_path, model_path = Path(result_path), Path(model_path)
@@ -163,16 +166,53 @@ def load_fitted_motion(
                 "its relationship to the paired recording"
             )
         fitted_frames = np.asarray(result["source_frame_numbers"], dtype=np.int64)
+        fitted_poses = full_pose(result)
         vertices, joints, positions, quaternions = prepare_motion(
             result, model, keep_world_position=True
         )
+        skin_positions = positions.copy()
         if len(fitted_frames) != len(positions):
             raise ValueError(
                 "SMPL-X source-frame mapping and fitted motion lengths differ"
             )
         indices = match_source_frames(fitted_frames, requested_frame_numbers)
         require_keys(model, ("posedirs",), "Fitted SMPL-X model")
-        pose_features = pose_blend_features(full_pose(result)[indices])
+        skin_poses = fitted_poses
+        if anatomical_hand_skin:
+            prior_path = model_path.parent / "moshpp_support/pose_hand_prior.npz"
+            if not prior_path.is_file():
+                raise FileNotFoundError(
+                    f"SMPL-X hand prior does not exist: {prior_path}"
+                )
+            with np.load(prior_path, allow_pickle=False) as prior:
+                neutral_hand = np.concatenate(
+                    (
+                        np.asarray(prior["hands_meanl"], dtype=np.float64),
+                        np.asarray(prior["hands_meanr"], dtype=np.float64),
+                    )
+                ).reshape(30, 3)
+            native_positions = positions @ SMPLX_TO_MUJOCO
+            native_joints = joints @ SMPLX_TO_MUJOCO
+            parents = np.asarray(model["kintree_table"][0], dtype=np.int64).copy()
+            parents[0] = -1
+            skin_poses, skin_rotations, native_skin_positions = (
+                anatomical_hand_skinning_pose(
+                fitted_poses,
+                native_positions,
+                native_joints,
+                parents,
+                neutral_hand,
+            )
+            )
+            skin_positions = native_skin_positions @ SMPLX_TO_MUJOCO.T
+            skin_rotations_mj = np.einsum(
+                "ab,fjbc,cd->fjad",
+                SMPLX_TO_MUJOCO,
+                skin_rotations,
+                SMPLX_TO_MUJOCO.T,
+            )
+            quaternions = matrices_to_quaternions(skin_rotations_mj)
+        pose_features = pose_blend_features(skin_poses[indices])
         pose_directions = np.asarray(model["posedirs"], dtype=np.float64)
         if pose_directions.shape != (*vertices.shape, pose_features.shape[1]):
             raise ValueError("SMPL-X pose directions and fitted poses differ")
@@ -213,6 +253,7 @@ def load_fitted_motion(
         quaternions.reshape(-1, 4)[:, [1, 2, 3, 0]]
     ).as_matrix().reshape(*quaternions.shape[:2], 3, 3)
     positions = positions @ world_rotation.T + world_translation
+    skin_positions = skin_positions @ world_rotation.T + world_translation
     rotations = np.einsum("ab,fjbc->fjac", world_rotation, rotations)
     quaternions = matrices_to_quaternions(rotations)
     bridge = estimate_glasses_bridge(native_vertices, faces) @ SMPLX_TO_MUJOCO.T
@@ -220,6 +261,7 @@ def load_fitted_motion(
     return FittedMotion(
         avatar=avatar,
         positions=positions[indices],
+        skin_positions=skin_positions[indices],
         rotations=rotations[indices],
         quaternions=quaternions[indices],
         result_path=result_path,

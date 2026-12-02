@@ -5,3 +5,10 @@ The API overview is maintained in [docs/architecture.md](../../docs/architecture
 See the [documentation index](../../docs/README.md) for setup and workflow guides.
 Workflow entry points live under `tests/`; put `src/` on the Python path for
 programmatic use.
+
+`recording.player.RecordingPlayer(scene, hand_annotations_path=None)` opens the
+paired player with frame-aligned manual hand annotations.
+`recording.hand_semantics.HandSemanticStore` validates the alignment checksum,
+maps intervals to Neon and Motive source frames, and prevents overlapping
+same-hand intervals. `smplx.cleanup` provides offline, provenance-preserving
+cleanup of fitted motion; the runnable entry point is `tests/clean_smplx.py`.

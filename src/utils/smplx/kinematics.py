@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from utils.smplx.models import (
     SMPLX_TO_MUJOCO,
@@ -166,6 +167,210 @@ def global_joint_motion(
 
     positions += translations[:, None, :]
     return positions, rotations
+
+
+def _rotations_aligning_vectors(source: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """Return minimal rotations mapping matching unit vectors source to target."""
+    source = np.asarray(source, dtype=np.float64)
+    target = np.asarray(target, dtype=np.float64)
+    if source.shape != target.shape or source.ndim != 2 or source.shape[1] != 3:
+        raise ValueError("source and target must have matching shape (frames, 3)")
+    output = np.empty((len(source), 3, 3), dtype=np.float64)
+    identity = np.eye(3, dtype=np.float64)
+    for frame, (first, last) in enumerate(zip(source, target, strict=True)):
+        dot = float(np.clip(first @ last, -1.0, 1.0))
+        if dot > 1.0 - 1e-12:
+            output[frame] = identity
+            continue
+        if dot < -1.0 + 1e-12:
+            basis = np.eye(3)[np.argmin(np.abs(first))]
+            axis = np.cross(first, basis)
+            axis /= np.linalg.norm(axis)
+            output[frame] = Rotation.from_rotvec(np.pi * axis).as_matrix()
+            continue
+        quaternion = np.r_[np.cross(first, last), 1.0 + dot]
+        quaternion /= np.linalg.norm(quaternion)
+        output[frame] = Rotation.from_quat(quaternion).as_matrix()
+    return output
+
+
+def anatomical_hand_skinning_pose(
+    poses: np.ndarray,
+    positions: np.ndarray,
+    rest_joints: np.ndarray,
+    parents: np.ndarray,
+    neutral_hand_pose: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Build display-only hand rotations from fitted bone directions.
+
+    The skeleton centreline cannot observe rotation around a finger's own long
+    axis. Plausible fitted fingers, including pinch and grasp poses, pass
+    through exactly. Correction blends in only when a PIP turn exceeds 110
+    degrees, roll differs from the transported MANO mean by more than 45
+    degrees, or the unobserved terminal rotation differs by more than 100
+    degrees. At full correction, deviations from the mean are capped at 60
+    degrees for MCP joints and 45 degrees for PIP joints. Returned hand
+    positions are display-only and retain fixed SMPL-X phalanx lengths; the
+    input skeleton remains unchanged.
+    """
+    poses = np.asarray(poses, dtype=np.float64)
+    positions = np.asarray(positions, dtype=np.float64)
+    rest_joints = np.asarray(rest_joints, dtype=np.float64)
+    parents = np.asarray(parents, dtype=np.int64)
+    neutral = np.asarray(neutral_hand_pose, dtype=np.float64)
+    if poses.ndim != 3 or poses.shape[1:] != (55, 3):
+        raise ValueError("anatomical hand skinning requires poses (frames, 55, 3)")
+    if positions.shape != (len(poses), 55, 3):
+        raise ValueError("positions must have shape (frames, 55, 3)")
+    if rest_joints.shape != (55, 3) or parents.shape != (55,):
+        raise ValueError("rest_joints and parents must describe 55 joints")
+    if neutral.shape != (30, 3):
+        raise ValueError("neutral_hand_pose must have shape (30, 3)")
+
+    original_local = axis_angle_to_matrix(poses)
+    original_global = np.empty_like(original_local)
+    original_global[:, 0] = original_local[:, 0]
+    for joint in range(1, 55):
+        original_global[:, joint] = (
+            original_global[:, int(parents[joint])] @ original_local[:, joint]
+        )
+
+    children: dict[int, list[int]] = {joint: [] for joint in range(55)}
+    for joint in range(1, 55):
+        children[int(parents[joint])].append(joint)
+    neutral_matrices = axis_angle_to_matrix(neutral)
+    skin_poses = poses.copy()
+    skin_global = original_global.copy()
+    skin_positions = positions.copy()
+
+    roots = [
+        joint
+        for joint in range(25, 55)
+        if int(parents[joint]) < 25
+        and any(25 <= child < 55 for child in children[joint])
+    ]
+    for root in roots:
+        chain = [root]
+        while True:
+            hand_children = [
+                child for child in children[chain[-1]] if 25 <= child < 55
+            ]
+            if not hand_children:
+                break
+            if len(hand_children) != 1:
+                raise ValueError(f"hand joint {chain[-1]} has multiple children")
+            chain.append(hand_children[0])
+        if len(chain) != 3:
+            raise ValueError(f"expected a three-joint finger chain, got {chain}")
+
+        candidate_global = original_global.copy()
+        candidate_positions = positions.copy()
+        for joint_index, joint in enumerate(chain):
+            parent = int(parents[joint])
+            base = candidate_global[:, parent] @ neutral_matrices[joint - 25]
+            if joint_index < 2:
+                child = chain[joint_index + 1]
+                rest_axis = rest_joints[child] - rest_joints[joint]
+                length = float(np.linalg.norm(rest_axis))
+                if length <= 1e-12:
+                    raise ValueError(
+                        f"hand joint {joint} has a zero-length child bone"
+                    )
+                rest_axis /= length
+                base_direction = np.einsum("fij,j->fi", base, rest_axis)
+                target_direction = positions[:, child] - positions[:, joint]
+                target_lengths = np.linalg.norm(
+                    target_direction, axis=1, keepdims=True
+                )
+                if np.any(target_lengths <= 1e-12):
+                    raise ValueError(
+                        f"hand joint {joint} has a zero-length fitted bone"
+                    )
+                target_direction /= target_lengths
+                correction = _rotations_aligning_vectors(
+                    base_direction, target_direction
+                )
+                correction_vectors = Rotation.from_matrix(correction).as_rotvec()
+                correction_angles = np.linalg.norm(
+                    correction_vectors, axis=1, keepdims=True
+                )
+                limit = np.deg2rad(60.0 if joint_index == 0 else 45.0)
+                correction_vectors *= np.minimum(
+                    1.0, limit / np.maximum(correction_angles, 1e-12)
+                )
+                correction = Rotation.from_rotvec(correction_vectors).as_matrix()
+                candidate_global[:, joint] = correction @ base
+                rest_offset = rest_joints[child] - rest_joints[joint]
+                candidate_positions[:, child] = (
+                    candidate_positions[:, joint]
+                    + np.einsum(
+                        "fij,j->fi", candidate_global[:, joint], rest_offset
+                    )
+                )
+            else:
+                candidate_global[:, joint] = base
+
+        first = positions[:, chain[1]] - positions[:, chain[0]]
+        second = positions[:, chain[2]] - positions[:, chain[1]]
+        first /= np.linalg.norm(first, axis=1, keepdims=True)
+        second /= np.linalg.norm(second, axis=1, keepdims=True)
+        bend_degrees = np.rad2deg(
+            np.arccos(np.clip(np.sum(first * second, axis=1), -1.0, 1.0))
+        )
+        bend_blend = np.clip((bend_degrees - 110.0) / 30.0, 0.0, 1.0)
+
+        roll_angles = []
+        for joint in chain[:2]:
+            relative = np.einsum(
+                "fji,fjk->fik",
+                original_global[:, joint],
+                candidate_global[:, joint],
+            )
+            roll_angles.append(
+                np.rad2deg(
+                    np.linalg.norm(
+                        Rotation.from_matrix(relative).as_rotvec(), axis=1
+                    )
+                )
+            )
+        roll_blend = np.clip(
+            (np.maximum.reduce(roll_angles) - 45.0) / 30.0, 0.0, 1.0
+        )
+        terminal = chain[2]
+        terminal_relative = np.einsum(
+            "fji,fjk->fik",
+            original_global[:, terminal],
+            candidate_global[:, terminal],
+        )
+        terminal_degrees = np.rad2deg(
+            np.linalg.norm(
+                Rotation.from_matrix(terminal_relative).as_rotvec(), axis=1
+            )
+        )
+        terminal_blend = np.clip(
+            (terminal_degrees - 100.0) / 30.0, 0.0, 1.0
+        )
+        blend = np.maximum.reduce((bend_blend, roll_blend, terminal_blend))
+
+        for joint in chain:
+            original_rotation = Rotation.from_matrix(original_global[:, joint])
+            candidate_rotation = Rotation.from_matrix(candidate_global[:, joint])
+            delta = (original_rotation.inv() * candidate_rotation).as_rotvec()
+            skin_global[:, joint] = (
+                original_rotation * Rotation.from_rotvec(delta * blend[:, None])
+            ).as_matrix()
+            skin_positions[:, joint] = (
+                positions[:, joint]
+                + blend[:, None]
+                * (candidate_positions[:, joint] - positions[:, joint])
+            )
+            parent = int(parents[joint])
+            local = np.einsum(
+                "fji,fjk->fik", skin_global[:, parent], skin_global[:, joint]
+            )
+            skin_poses[:, joint] = Rotation.from_matrix(local).as_rotvec()
+
+    return skin_poses, skin_global, skin_positions
 
 
 def prepare_motion(

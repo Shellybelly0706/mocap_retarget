@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.signal import butter, sosfiltfilt
 
 from utils.markers.data import (
     MocapData,
@@ -69,6 +70,47 @@ def robust_jump_threshold(values: np.ndarray, absolute_floor_m: float) -> float:
     mad = float(np.median(np.abs(finite - median)))
     robust_sigma = 1.4826 * mad
     return max(absolute_floor_m, median + 10.0 * robust_sigma)
+
+
+def zero_phase_butterworth(
+    values: np.ndarray,
+    *,
+    sample_rate_hz: float,
+    cutoff_hz: float,
+    order: int = 4,
+    axis: int = 0,
+) -> np.ndarray:
+    """Low-pass a uniformly sampled finite signal without phase delay.
+
+    Forward-backward second-order-section filtering is intended for offline
+    derived data. It uses samples on both sides of each frame and therefore is
+    not suitable for causal or real-time processing.
+    """
+    signal = np.asarray(values, dtype=np.float64)
+    if signal.ndim == 0:
+        raise ValueError("values must contain a time axis")
+    if not np.all(np.isfinite(signal)):
+        raise ValueError("zero-phase filtering requires finite values")
+    if not np.isfinite(sample_rate_hz) or sample_rate_hz <= 0.0:
+        raise ValueError("sample_rate_hz must be positive")
+    if not np.isfinite(cutoff_hz) or not 0.0 < cutoff_hz < sample_rate_hz / 2.0:
+        raise ValueError("cutoff_hz must lie between zero and Nyquist")
+    if order < 1:
+        raise ValueError("filter order must be positive")
+
+    sections = butter(
+        order,
+        cutoff_hz,
+        btype="lowpass",
+        fs=sample_rate_hz,
+        output="sos",
+    )
+    try:
+        return sosfiltfilt(sections, signal, axis=axis)
+    except ValueError as error:
+        raise ValueError(
+            "signal is too short for zero-phase Butterworth filtering"
+        ) from error
 
 
 def compute_motion_score(adjacent: np.ndarray) -> np.ndarray:

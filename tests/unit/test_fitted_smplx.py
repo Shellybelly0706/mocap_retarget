@@ -5,14 +5,147 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
+from utils.recording.scene import front_camera_azimuth
 from utils.smplx.fitted import match_source_frames, register_fitted_world
-from utils.smplx.kinematics import pose_blend_features, skinned_vertices_at_frame
+from utils.smplx.kinematics import (
+    anatomical_hand_skinning_pose,
+    global_joint_motion,
+    pose_blend_features,
+    skinned_vertices_at_frame,
+)
 
 
 class FittedSmplxTests(unittest.TestCase):
+    def test_front_camera_azimuth_uses_shoulders_and_torso(self):
+        # Canonical SMPL-X/MuJoCo axes: +X is left and +Z is up, so the
+        # participant faces -Y and the front camera must sit at -Y.
+        azimuth = front_camera_azimuth(
+            np.array([1.0, 0.0, 1.5]),
+            np.array([-1.0, 0.0, 1.5]),
+            np.array([0.0, 0.0, 2.0]),
+            np.array([0.0, 0.0, 0.0]),
+        )
+        self.assertAlmostEqual(azimuth, 90.0)
+
+    def test_anatomical_hand_skin_removes_unobservable_twist(self):
+        poses = np.zeros((2, 55, 3), dtype=np.float64)
+        rest_joints = np.zeros((55, 3), dtype=np.float64)
+        parents = np.zeros(55, dtype=np.int64)
+        parents[0] = -1
+        parents[25], parents[26], parents[27] = 20, 25, 26
+        rest_joints[25] = [1.0, 0.0, 0.0]
+        rest_joints[26] = [2.0, 0.0, 0.0]
+        rest_joints[27] = [3.0, 0.0, 0.0]
+        swing = Rotation.from_euler("z", 30, degrees=True)
+        twist = Rotation.from_euler("x", 120, degrees=True)
+        poses[1, 25] = (swing * twist).as_rotvec()
+        positions, original_global = global_joint_motion(
+            poses, rest_joints, parents, np.zeros((2, 3))
+        )
+
+        skin_poses, skin_global, skin_positions = anatomical_hand_skinning_pose(
+            poses,
+            positions,
+            rest_joints,
+            parents,
+            np.zeros((30, 3)),
+        )
+
+        bind_axis = np.array([1.0, 0.0, 0.0])
+        np.testing.assert_allclose(
+            skin_global[:, 25] @ bind_axis,
+            original_global[:, 25] @ bind_axis,
+            atol=1e-12,
+        )
+        np.testing.assert_allclose(skin_poses[1, 25], swing.as_rotvec(), atol=1e-12)
+        np.testing.assert_allclose(skin_poses[:, 27], 0.0, atol=1e-12)
+        np.testing.assert_allclose(skin_positions[:, 25:28], positions[:, 25:28])
+
+    def test_anatomical_hand_skin_caps_impossible_pip_reversal(self):
+        poses = np.zeros((1, 55, 3), dtype=np.float64)
+        rest_joints = np.zeros((55, 3), dtype=np.float64)
+        parents = np.zeros(55, dtype=np.int64)
+        parents[0] = -1
+        parents[49], parents[50], parents[51] = 21, 49, 50
+        rest_joints[49] = [1.0, 0.0, 0.0]
+        rest_joints[50] = [2.0, 0.0, 0.0]
+        rest_joints[51] = [3.0, 0.0, 0.0]
+        poses[0, 50] = Rotation.from_euler("z", 170, degrees=True).as_rotvec()
+        positions, _ = global_joint_motion(
+            poses, rest_joints, parents, np.zeros((1, 3))
+        )
+
+        _, _, skin_positions = anatomical_hand_skinning_pose(
+            poses,
+            positions,
+            rest_joints,
+            parents,
+            np.zeros((30, 3)),
+        )
+
+        first = skin_positions[0, 50] - skin_positions[0, 49]
+        second = skin_positions[0, 51] - skin_positions[0, 50]
+        turn = np.rad2deg(
+            np.arccos(
+                np.clip(
+                    first @ second
+                    / (np.linalg.norm(first) * np.linalg.norm(second)),
+                    -1.0,
+                    1.0,
+                )
+            )
+        )
+        self.assertAlmostEqual(turn, 45.0)
+        # The source skeleton remains the original near-reversal.
+        original_first = positions[0, 50] - positions[0, 49]
+        original_second = positions[0, 51] - positions[0, 50]
+        original_turn = np.rad2deg(
+            np.arccos(
+                np.clip(
+                    original_first @ original_second
+                    / (
+                        np.linalg.norm(original_first)
+                        * np.linalg.norm(original_second)
+                    ),
+                    -1.0,
+                    1.0,
+                )
+            )
+        )
+        self.assertAlmostEqual(original_turn, 170.0)
+
+    def test_anatomical_hand_skin_preserves_plausible_pinch_chain(self):
+        poses = np.zeros((1, 55, 3), dtype=np.float64)
+        rest_joints = np.zeros((55, 3), dtype=np.float64)
+        parents = np.zeros(55, dtype=np.int64)
+        parents[0] = -1
+        parents[25], parents[26], parents[27] = 20, 25, 26
+        rest_joints[25] = [1.0, 0.0, 0.0]
+        rest_joints[26] = [2.0, 0.0, 0.0]
+        rest_joints[27] = [3.0, 0.0, 0.0]
+        poses[0, 25] = Rotation.from_euler("z", 50, degrees=True).as_rotvec()
+        poses[0, 26] = Rotation.from_euler("z", 80, degrees=True).as_rotvec()
+        poses[0, 27] = Rotation.from_euler("z", 60, degrees=True).as_rotvec()
+        positions, original_global = global_joint_motion(
+            poses, rest_joints, parents, np.zeros((1, 3))
+        )
+
+        skin_poses, skin_global, skin_positions = anatomical_hand_skinning_pose(
+            poses,
+            positions,
+            rest_joints,
+            parents,
+            np.zeros((30, 3)),
+        )
+
+        np.testing.assert_allclose(skin_poses, poses, atol=1e-12)
+        np.testing.assert_allclose(skin_global, original_global, atol=1e-12)
+        np.testing.assert_allclose(skin_positions, positions, atol=1e-12)
+
     def test_pose_correctives_exclude_root_and_use_local_rotation_order(self):
         poses = np.zeros((2, 3, 3))
         poses[1, 0] = [0.4, -0.2, 0.1]

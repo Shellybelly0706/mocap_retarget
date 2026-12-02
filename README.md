@@ -53,6 +53,23 @@ legs are hidden by default. Mouse movement controls the 3-D camera independently
 of playback. See [playback and visualization](docs/playback.md) for controls,
 fit-then-play and headless previews.
 
+The player can also save manual `pinch`, `open`, `grasp`, `release` and
+`uncertain` intervals for either hand against the authoritative aligned-frame
+timeline. `--hand-annotations PATH` overrides the derived annotation location;
+the saved JSON retains aligned, Neon and Motive frame bounds plus the alignment
+checksum and the explicit unverified clock assumption.
+
+To create a derived, conservatively cleaned copy of a fitted SMPL-X result
+without changing its source NPZ, run:
+
+```bash
+python tests/clean_smplx.py SOURCE_STAGEII.npz OUTPUT_DIRECTORY
+```
+
+Cleanup records interpolated, prior-constrained and filtered joints in the
+output. Completed finger motion is intended for stable visualization and must
+not be treated as measured motion.
+
 The fitter remains experimental. Fourteen custom hand markers are still
 unmapped, head/mount calibration needs improvement, and Motive/Neon clock
 agreement is unverified. Defaults use neutral mean shape, fixed unobserved legs

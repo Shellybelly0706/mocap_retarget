@@ -23,6 +23,32 @@ from utils.smplx.fitted import load_fitted_motion
 from utils.smplx.neutral import load_neutral_model, retarget_neutral
 
 
+def front_camera_azimuth(
+    left_shoulder: np.ndarray,
+    right_shoulder: np.ndarray,
+    head: np.ndarray,
+    pelvis: np.ndarray,
+) -> float:
+    """Return the MuJoCo free-camera azimuth directly in front of a person."""
+    left_axis = np.asarray(left_shoulder, dtype=np.float64) - np.asarray(
+        right_shoulder, dtype=np.float64
+    )
+    up_axis = np.asarray(head, dtype=np.float64) - np.asarray(
+        pelvis, dtype=np.float64
+    )
+    if np.linalg.norm(left_axis) <= 1e-12 or np.linalg.norm(up_axis) <= 1e-12:
+        raise ValueError("shoulder width and torso height must be nonzero")
+    forward = np.cross(left_axis, up_axis)
+    forward[2] = 0.0
+    length = float(np.linalg.norm(forward))
+    if length <= 1e-12:
+        raise ValueError("cannot determine a horizontal body-facing direction")
+    forward /= length
+    # MuJoCo azimuth a places a free camera along
+    # (-cos(a), -sin(a)) relative to its look-at point.
+    return float(np.degrees(np.arctan2(-forward[1], -forward[0])) % 360.0)
+
+
 class RecordingScene:
     def __init__(
         self,
@@ -33,6 +59,7 @@ class RecordingScene:
         fitted_result_path: Path | None = None,
         skeleton_source: str | None = None,
         upper_body_only: bool = True,
+        anatomical_hand_skin: bool = False,
     ):
         if skeleton_source is None:
             skeleton_source = "smplx" if model_path else "motive"
@@ -174,6 +201,7 @@ class RecordingScene:
                     source_frames,
                     session.markers,
                     session.marker_names,
+                    anatomical_hand_skin=anatomical_hand_skin,
                 )
                 with np.load(fitted_result_path, allow_pickle=False) as metadata:
                     fit_settings = json.loads(str(metadata["fitting_settings_json"])) if "fitting_settings_json" in metadata.files else {}
@@ -188,6 +216,7 @@ class RecordingScene:
                 }
                 avatar = fitted.avatar
                 positions = fitted.positions
+                skin_positions = fitted.skin_positions
                 rotations = fitted.rotations
                 quats = fitted.quaternions
                 self.pose_correctives = (
@@ -216,6 +245,7 @@ class RecordingScene:
                 positions, rotations, scale = retarget_neutral(
                     avatar, bones, head_top, head_front, self.reference
                 )
+                skin_positions = positions
                 quats = (
                     Rotation.from_matrix(rotations.reshape(-1, 3, 3))
                     .as_quat()[:, [3, 0, 1, 2]]
@@ -234,7 +264,7 @@ class RecordingScene:
                 self._body(
                     world,
                     f"smplx_joint_{index:02d}",
-                    positions[:, index],
+                    skin_positions[:, index],
                     quats[:, index],
                 )
                 for index in range(55)
@@ -266,6 +296,12 @@ class RecordingScene:
             self.head_positions = positions[:, 15]
             self.head_rotations = rotations[:, 15]
             self.bridge_from_head = (avatar.nose_bridge - avatar.joints[15]) * scale
+            self.front_azimuth = front_camera_azimuth(
+                positions[self.reference, 16],
+                positions[self.reference, 17],
+                positions[self.reference, 15],
+                positions[self.reference, 0],
+            )
         else:
             # Canonical bind axes: +X left, +Y backward, +Z up.
             source_frame = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]], dtype=float)
@@ -286,6 +322,12 @@ class RecordingScene:
             self.head_rotations = rotations
             head = self._body(world, "head_reference", self.head_positions, quats)
             self.bridge_from_head = np.array([0, -0.09, 0.10])
+            self.front_azimuth = front_camera_azimuth(
+                bones["LShoulder"][self.reference, 4:7],
+                bones["RShoulder"][self.reference, 4:7],
+                bones["Head"][self.reference, 4:7],
+                bones[root_name][self.reference, 4:7],
+            )
             ET.SubElement(
                 head,
                 "geom",
@@ -350,10 +392,8 @@ class RecordingScene:
         ]
         self.camera = mujoco.MjvCamera()
         mujoco.mjv_defaultCamera(self.camera)
-        self.camera.lookat[:] = np.median(self.head_positions, axis=0) + [0, 0, -0.25]
-        self.camera.distance = 1.45 if upper_body_only else 2.2
-        self.camera.azimuth = 150
-        self.camera.elevation = -15
+        self.body_lookat = np.median(self.head_positions, axis=0) + [0, 0, -0.25]
+        self.face_avatar()
         self.options = mujoco.MjvOption()
         self.options.sitegroup[5] = 1
         self.options.sitegroup[4] = 1
@@ -367,6 +407,13 @@ class RecordingScene:
         self.options.skingroup[4] = 1
         self.options.flags[mujoco.mjtVisFlag.mjVIS_SKIN] = 1
         self.set_frame(0)
+
+    def face_avatar(self):
+        """Restore the full-body camera directly in front of the participant."""
+        self.camera.lookat[:] = self.body_lookat
+        self.camera.distance = 1.45 if self.upper_body_only else 2.2
+        self.camera.azimuth = self.front_azimuth
+        self.camera.elevation = -15
 
     def _add_skeleton(
         self,

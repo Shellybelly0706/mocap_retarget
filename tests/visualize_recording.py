@@ -44,6 +44,14 @@ def main() -> int:
         default="smplx",
         help="show the exported Motive skeleton or the avatar's SMPL-X hierarchy",
     )
+    parser.add_argument(
+        "--anatomical-hand-skin",
+        action="store_true",
+        help=(
+            "remove finger-axis twist and cap impossible bends in the rendered "
+            "skin while preserving the fitted skeleton and source NPZ"
+        ),
+    )
     result_group = parser.add_mutually_exclusive_group()
     result_group.add_argument(
         "--fit-smplx",
@@ -77,6 +85,14 @@ def main() -> int:
     parser.add_argument("--fit-shape", action="store_true", help="fit subject shape instead of fixed neutral mean")
     parser.add_argument("--no-imu", action="store_true", help="explicit marker-only fitting comparison")
     parser.add_argument("--mount", type=Path, help="saved visual glasses mount JSON")
+    parser.add_argument(
+        "--hand-annotations",
+        type=Path,
+        help=(
+            "manual frame-aligned hand-semantics JSON; defaults to the recording's "
+            "derived data/<collection>/annotations/<session>/hand_semantics.json"
+        ),
+    )
     parser.add_argument(
         "--imu-orientation",
         action="store_true",
@@ -159,6 +175,7 @@ def main() -> int:
         fitted_result_path=fitted_result,
         skeleton_source=args.skeleton_source,
         upper_body_only=not args.full_body,
+        anatomical_hand_skin=args.anatomical_hand_skin,
     )
     if args.imu_orientation:
         import numpy as np
@@ -208,6 +225,11 @@ def main() -> int:
             f"median {registration['median_error_m']*1000:.3f} mm, "
             f"p95 {registration['p95_error_m']*1000:.3f} mm"
         )
+        if args.anatomical_hand_skin:
+            print(
+                "Avatar hand skin: anatomical display roll and bend limits; "
+                "fitted skeleton positions and NPZ unchanged"
+            )
     print(
         "Neon 370641 factory intrinsics; camera optical axes: X right/red, Y down/green, Z forward/blue"
     )
@@ -223,7 +245,7 @@ def main() -> int:
     elif not args.check_only:
         from utils.recording.player import RecordingPlayer
 
-        player = RecordingPlayer(scene)
+        player = RecordingPlayer(scene, args.hand_annotations)
         player.seek(args.frame)
         player.run()
     if scene.temple_fit and not args.check_only:
