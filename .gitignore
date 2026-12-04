@@ -234,3 +234,6 @@ mix_data/
 
 # IDE settings
 .vscode/
+
+# Body assets preserved locally; isolated test-scene branch does not use them.
+/assets/avatar/

@@ -8,8 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from utils.recording.player_settings import PlayerSettings
-from utils.recording.player import RecordingPlayer
-from utils.neon.reconstruction_player import NeonReconstructionPlayer
+from utils.test_scene.player import Player
 
 
 class PlayerTransportTests(unittest.TestCase):
@@ -37,8 +36,8 @@ class PlayerTransportTests(unittest.TestCase):
                 'utils.recording.player_settings.time.monotonic', return_value=10. + elapsed):
             player._tick()
 
-    def test_both_players_use_the_same_transport(self):
-        for cls in (RecordingPlayer, NeonReconstructionPlayer):
+    def test_scene_player_uses_shared_transport(self):
+        for cls in (Player,):
             self.assertIs(cls._tick, PlayerSettings._tick)
             self.assertIs(cls.seek, PlayerSettings.seek)
             self.assertIs(cls.toggle, PlayerSettings.toggle)

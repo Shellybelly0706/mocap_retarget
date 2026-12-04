@@ -9,7 +9,7 @@
           size="0.035 0.035 0.0000025" rgba="1 1 1 1" mass="0" contype="0" conaffinity="0"/>
     <!-- TagStandard52h13 ID 2; visual-only sticker rigidly attached to +Z. -->
     <geom name="cube_red_7cm_apriltag_2" type="box"
-          pos="0 0 0.03502" size="0.025 0.025 0.00001"
+          pos="0 0 0.03502" size="0.035 0.035 0.00001"
           material="apriltag_52h13_2" mass="0" contype="0" conaffinity="0"/>
   </body>
 </mujocoinclude>

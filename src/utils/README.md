@@ -1,7 +1,6 @@
-# Reusable egocentric pipeline helpers
+# Test scene utilities
 
-Reusable data, fitting, alignment and playback modules live in this directory.
-The API overview is maintained in [docs/architecture.md](../../docs/architecture.md).
-See the [documentation index](../../docs/README.md) for setup and workflow guides.
-Workflow entry points live under `tests/`; put `src/` on the Python path for
-programmatic use.
+`test_scene`: experiment and replay. `neon`: recording camera/IMU/tag mathematics.
+`recording`: shared player windows. `synchronization`: global-time preprocessing.
+`optitrack`: raw marker parsing. `avatars/table_scene.py`: historical path for the
+standalone table asset, without body/avatar fitting.

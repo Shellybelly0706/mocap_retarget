@@ -115,7 +115,7 @@ def validate_table_scene() -> dict:
                 raise ValueError(f"Incorrect AprilTag texture/material on {name}")
             if not np.allclose(model.geom_pos[tag], [0, 0, half + 0.00002]):
                 raise ValueError(f"AprilTag must sit on the top face of {name}")
-            if not np.allclose(model.geom_size[tag], [0.025, 0.025, 0.00001]):
+            if not np.allclose(model.geom_size[tag], [half, half, 0.00001]):
                 raise ValueError(f"Unexpected AprilTag sticker dimensions on {name}")
             if model.geom_contype[tag] or model.geom_conaffinity[tag]:
                 raise ValueError("AprilTag stickers must remain visual-only")

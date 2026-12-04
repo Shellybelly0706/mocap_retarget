@@ -9,7 +9,7 @@ class CameraMatchedRenderer:
     def __init__(self,matrix,size,*,scene_path=None):
         import mujoco
         from utils.neon.camera import SceneCameraCalibration
-        from utils.neon.reconstruction_viewer import _expanded_xml
+        from utils.test_scene.xml import _expanded_xml
         from utils.avatars.table_scene import TABLE_SCENE_DIR
         root=_expanded_xml(scene_path or TABLE_SCENE_DIR/'scene.xml')
         visual=root.find('visual/global');visual.set('offwidth',str(size[0]));visual.set('offheight',str(size[1]))

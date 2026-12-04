@@ -25,9 +25,9 @@ No recordings, avatars or licensed weights are required.
 From the repository root in `mocap_torch`:
 
 ```bash
-python tests/visualize_test_scene.py
-python tests/visualize_test_scene.py --check-only
-MUJOCO_GL=egl python tests/visualize_test_scene.py --render data/previews/table_scene.png
+python tests/visualize_test_scene.py --result data/1204/chi_testing/initial_tag_v1/take_2
+python -m unittest discover -s tests/unit -v
+MUJOCO_GL=egl python tests/real2sim.py --take all --output data/1204/chi_testing/new_run
 ```
 
 The native viewer supports mouse orbit/pan/zoom; Esc closes it. The viewer advances
@@ -64,8 +64,8 @@ centred and sit 0.01 mm above the face to avoid flicker.
 | --- | --- | --- | --- |
 | Small red (5 cm) | 0 | 50 mm | 30 mm |
 | Small blue (5 cm) | 1 | 50 mm | 30 mm |
-| Large red (7 cm) | 2 | 70 mm white top, 50 mm code | 30 mm |
-| Large blue (7 cm) | 3 | 70 mm white top, 50 mm code | 30 mm |
+| Large red (7 cm) | 2 | 70 mm full print (user specification) | 42 mm |
+| Large blue (7 cm) | 3 | 70 mm full print (user specification) | 42 mm |
 
 Textures preserve the official 10 × 10 modules with **no added white margin**,
 matching the user's physical printed tags. The Standard52h13 detector boundary

@@ -34,7 +34,7 @@ class AprilTag52Detector:
         cached = DATA_DIR / "dependencies/apriltag/libapriltag.so"
         selected = str(library) if library else (str(cached) if cached.is_file() else ctypes.util.find_library("apriltag"))
         if not selected:
-            raise FileNotFoundError("AprilTag 3 library missing; pass --apriltag-library /path/to/libapriltag.so (see docs/neon_imu.md)")
+            raise FileNotFoundError("AprilTag 3 library missing; pass --apriltag-library /path/to/libapriltag.so (see README.md)")
         self.path = selected
         lib = self.lib = C.CDLL(selected)
         for name in ("apriltag_detector_create", "tagStandard52h13_create"):
