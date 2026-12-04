@@ -24,16 +24,23 @@ from utils.smplx.neutral import load_neutral_model, retarget_neutral
 
 
 class RecordingScene:
+    @property
+    def use_imu(self):
+        """Glasses orientation is always driven by Neon; this is not a toggle."""
+        return True
+
     def __init__(
         self,
         session: AlignedSession,
         model_path: Path | None = None,
         mount_path: Path | None = None,
-        use_imu: bool = False,
+        use_imu: bool = True,
         fitted_result_path: Path | None = None,
         skeleton_source: str | None = None,
         upper_body_only: bool = True,
     ):
+        if not use_imu:
+            raise ValueError('Neon IMU orientation is required; head-driven glasses are not supported')
         if skeleton_source is None:
             skeleton_source = "smplx" if model_path else "motive"
         self.upper_body_only = upper_body_only
@@ -45,6 +52,7 @@ class RecordingScene:
             raise ValueError("The SMPL-X skeleton requires an SMPL-X avatar")
         self.session = session
         self.mount = load_mount(mount_path)
+        self._validate_mount(self.mount)
         self.skeleton_source = skeleton_source
         self.skeleton_label = (
             "SMPL-X fitted skeleton"
@@ -299,32 +307,30 @@ class RecordingScene:
                 conaffinity="0",
             )
         attach_neon(self.xml, head, self.bridge_from_head, self.mount)
-        self.use_imu = use_imu
         self.imu_sampled = None
         self.imu_registration = None
         self.temple_fitter = None
         self.temple_fit = None
-        if use_imu:
-            stamps = np.array(
-                [int(row["timestamp_ns"]) for row in session.mapping], dtype=np.int64
-            )
-            native_dir = Path(session.report["sources"]["neon_video"]["path"]).parent
-            self.imu_sampled = sample_native_imu(native_dir, stamps)
-            self.imu_world_rotations, self.imu_registration = register_imu_world(
-                self.head_rotations, self.imu_sampled.rotations, session.times
-            )
-            self.imu_registration["head_frame"] = {
-                "representation": self.label,
-                "definition": "rendered head bind axes; solved OptiTrack Head with constant visual reference alignment",
-                "visual_reference_frame": self.reference,
-                "visual_reference_time_s": float(session.times[self.reference]),
-            }
-            reference = json.loads((ASSETS_DIR / "neon" / "geometry.json").read_text())[
-                "camera_reference"
-            ]
-            _, self.rotation_cad_from_imu = imu_pose_in_cad(
-                reference["position_cad_m"], reference["rotation_cad_from_opencv"]
-            )
+        stamps = np.array(
+            [int(row["timestamp_ns"]) for row in session.mapping], dtype=np.int64
+        )
+        native_dir = Path(session.report["sources"]["neon_video"]["path"]).parent
+        self.imu_sampled = sample_native_imu(native_dir, stamps)
+        self.imu_world_rotations, self.imu_registration = register_imu_world(
+            self.head_rotations, self.imu_sampled.rotations, session.times
+        )
+        self.imu_registration["head_frame"] = {
+            "representation": self.label,
+            "definition": "rendered head bind axes; solved OptiTrack Head with constant visual reference alignment",
+            "visual_reference_frame": self.reference,
+            "visual_reference_time_s": float(session.times[self.reference]),
+        }
+        reference = json.loads((ASSETS_DIR / "neon" / "geometry.json").read_text())[
+            "camera_reference"
+        ]
+        _, self.rotation_cad_from_imu = imu_pose_in_cad(
+            reference["position_cad_m"], reference["rotation_cad_from_opencv"]
+        )
         if model_path:
             self.temple_fitter = TempleFitter(
                 (avatar.vertices - avatar.joints[15]) * scale, avatar.faces
@@ -485,28 +491,29 @@ class RecordingScene:
                 )
         mujoco.mj_forward(self.model, self.data)
 
+        # Enforce the rendered sensor orientation, including the parent/CAD chain.
+        np.testing.assert_allclose(
+            self.data.body('neon_imu').xmat.reshape(3,3),
+            self.imu_world_rotations[frame], atol=1e-10)
+
     def _mount_pose(self, frame: int):
-        if self.use_imu:
-            rotation_delta = Rotation.from_euler(
-                "xyz", self.mount.get("rotation_deg_xyz", [0, 0, 0]), degrees=True
-            ).as_matrix()
-            rotation_h_a = (
-                self.head_rotations[frame].T
-                @ self.imu_world_rotations[frame]
-                @ self.rotation_cad_from_imu.T
-                @ rotation_delta
-            )
-            position = (
-                self.bridge_from_head
-                + np.asarray(self.mount.get("translation_m", [0, 0, 0]))
-                - rotation_h_a @ CAD_BRIDGE_M
-            )
-            quaternion = Rotation.from_matrix(rotation_h_a).as_quat()[[3, 0, 1, 2]]
-        else:
-            position, quaternion = mount_transform(self.bridge_from_head, self.mount)
+        # The head is a parent coordinate frame for placement only. Its rotation
+        # cancels on composition: R_world_head @ R_head_CAD = R_world_IMU @ R_IMU_CAD.
+        rotation_h_a = (self.head_rotations[frame].T @ self.imu_world_rotations[frame]
+                        @ self.rotation_cad_from_imu.T)
+        position = (self.bridge_from_head + np.asarray(self.mount.get('translation_m', [0, 0, 0]))
+                    - rotation_h_a @ CAD_BRIDGE_M)
+        quaternion = Rotation.from_matrix(rotation_h_a).as_quat()[[3, 0, 1, 2]]
         return position, quaternion
 
+    @staticmethod
+    def _validate_mount(settings):
+        angles = np.asarray(settings.get('rotation_deg_xyz', [0, 0, 0]), dtype=float)
+        if angles.shape != (3,) or not np.isfinite(angles).all() or np.any(angles != 0):
+            raise ValueError('Manual glasses rotation is disabled; orientation must come from the Neon IMU')
+
     def set_mount(self, settings: dict):
+        self._validate_mount(settings)
         mount_transform(
             self.bridge_from_head, settings
         )  # validate before changing state
@@ -528,7 +535,7 @@ class RecordingScene:
             "anchor_method": "eye height + nasal surface + CAD brow-bar standoff",
             "brow_bar_head_bind_m": self.bridge_from_head.tolist(),
             "mount_adjustment": self.mount,
-            "orientation_mode": "registered IMU" if self.use_imu else "OptiTrack head",
+            "orientation_mode": "registered Neon IMU (required)",
             "geometry_fit_reference_frame": self.reference,
             "temples": self.temple_fit,
         }

@@ -8,7 +8,7 @@ CUBE_LABELS = ("red 5cm", "blue 5cm", "red 7cm", "blue 7cm")
 AXIS_COLORS = ([1., .1, .1, 1.], [.1, .9, .2, 1.], [.1, .35, 1., 1.])
 
 
-def add_cube_frames(scene, poses, sources, observed):
+def add_cube_frames(scene, poses, sources, observed, motion_states=None):
     """Append RGB axes at cube centres using the actual displayed 6-DoF poses.
 
     X/Y/Z are the cube body's local axes; +Z points toward its top tag. Held
@@ -40,13 +40,14 @@ def add_cube_frames(scene, poses, sources, observed):
             mujoco.mjv_connector(arrow, mujoco.mjtGeom.mjGEOM_ARROW, .003,
                                 origin, origin + .16 * direction)
         state = "" if observed[tag] else " HELD"
+        if motion_states is not None:state=" "+("REST","INTERACTION","SETTLING")[int(motion_states[tag])]
         geom(mujoco.mjtGeom.mjGEOM_LABEL,
              origin + rotation @ [0., 0., .115], [1., 1., 1., 1.],
              label=f"ID {tag}{state}")
 
 
 def annotate_tag_detections(image, detections, source_size, *, frame, times,
-                            sources, observed, errors):
+                            sources, observed, errors, source_times=None, pose_sources=None, hud_outside=False, motion_states=None):
     """Return annotated BGR pixels; outlines are current raw detections only.
 
     Coordinates are scaled from the native distorted recording, without camera
@@ -55,6 +56,8 @@ def annotate_tag_detections(image, detections, source_size, *, frame, times,
     import cv2
 
     output = image.copy()
+    if source_times is None:
+        source_times = times
     height, width = output.shape[:2]
     scale = np.array([width / source_size[0], height / source_size[1]])
     font = cv2.FONT_HERSHEY_SIMPLEX
@@ -78,6 +81,11 @@ def annotate_tag_detections(image, detections, source_size, *, frame, times,
     # Reserve the upper band for legible current-pose state, independent of
     # whether a tag was decoded or its PnP pose passed reconstruction checks.
     hud_bottom = 6 * line_height + 8
+    image_offset=0
+    if hud_outside:
+        image_offset=hud_bottom
+        output=np.pad(output,((hud_bottom,0),(0,0),(0,0)),constant_values=0)
+        height+=hud_bottom
     cv2.rectangle(output, (0, 0), (width, hud_bottom), (25, 25, 25), -1)
     cv2.putText(output, f"tagStandard52h13 | frame {frame} | {times[frame]:.3f}s | detections {len(detections)}",
                 (10, line_height), font, text_scale, (240, 240, 240), 1, cv2.LINE_AA)
@@ -85,11 +93,16 @@ def annotate_tag_detections(image, detections, source_size, *, frame, times,
     for tag, label in enumerate(CUBE_LABELS):
         source = int(sources[tag])
         if observed[tag]:
-            state = f"POSE OK | reproj {errors[tag]:.2f}px"
+            kind=int(pose_sources[tag]) if pose_sources is not None else 1
+            state = ('TRACKED IMAGE POSE' if kind==2 else 'INITIAL RGB ESTIMATE' if kind==3 else
+                     f"POSE OK | reproj {errors[tag]:.2f}px" if np.isfinite(errors[tag]) else 'TAG POSE')
         elif source >= 0:
-            state = f"HELD {times[frame] - times[source]:.2f}s"
+            state = f"HELD {times[frame] - source_times[source]:.2f}s"
         else:
             state = "HIDDEN (no valid pose)"
+        if motion_states is not None:
+            evidence='TAG OBSERVED' if observed[tag] and (pose_sources is None or int(pose_sources[tag])==1) else 'IMAGE TRACK' if observed[tag] and int(pose_sources[tag])==2 else 'MODEL ESTIMATE'
+            state=('REST ON TABLE','INTERACTION ESTIMATE','GRAVITY SETTLING')[int(motion_states[tag])]+' | '+evidence
         found = by_id.get(tag)
         quality = (f" | margin {found['margin']:.0f} H{found['hamming']}"
                    if found else " | no detection")
@@ -106,6 +119,7 @@ def annotate_tag_detections(image, detections, source_size, *, frame, times,
         if corners.shape != (4, 2) or not np.isfinite(corners).all():
             continue
         points = np.rint(corners * scale).astype(np.int32)
+        points[:,1]+=image_offset
         color = colors[tag] if 0 <= tag < len(colors) else (200, 200, 200)
         if 0 <= tag < 4 and not observed[tag]:
             color = (0, 180, 255)  # detected, but no accepted current cube pose

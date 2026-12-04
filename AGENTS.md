@@ -7,6 +7,15 @@ still under development; do not describe the repository as only a body fitter.
 Read `README.md`, `docs/README.md`, `docs/environment.md` and
 `docs/roadmap.md` for current behavior and limits.
 
+## Pipeline rules and modelling assumptions
+
+Before changing capture, preprocessing, calibration, reconstruction, real2sim or
+replay, read `tricks.md`. It contains the user's phased
+prompt contract, the scope of modelling priors, and the dated 1204 evidence and
+unresolved assumptions. Preserve the distinction between user requirements,
+implementation defaults, derived estimates and independently validated accuracy.
+Update its rules when the user changes them; update dated benchmarks separately.
+
 ## GPU fitting on chi
 
 The user requested merging the GPU pipeline into `chi` and completely removing
@@ -100,8 +109,43 @@ Neon CAD nose/brow mounting and temple-arm opening are visual approximations.
 Do not change head shape to fit glasses or call factory intrinsics a surveyed
 camera-to-head extrinsic calibration. Preserve camera/IMU assembly geometry and
 debug axes. IMU is in the top bar, local X right/Y forward/Z up; its world is
-not the OptiTrack world. Viewer `--imu-orientation` registers heading and drives
-glasses rotation about a geometric bridge without altering alignment/translation.
+not the OptiTrack world. Glasses orientation must always come from timestamp-matched
+native Neon IMU quaternions with fixed world registration and camera/IMU geometry.
+Never substitute head/mocap or visual-tracker rotation, including as a fallback.
+Fail clearly when IMU input/registration is unavailable. Head motion may supply
+translation only. Player settings must not offer an orientation-source toggle or
+manual rotation override. `--imu-orientation` is a compatibility flag, not opt-in.
+`--no-imu` remains a body-fitting comparison and never disables glasses IMU rotation.
+
+For paired test-scene fusion, glasses are worn on the face: head-front follows
+the calibrated Neon forward direction and fixed sensor geometry, not Motive's
+HeadFront label. Marker XYZ/source identities stay untouched; clearly wrong
+head-marker meanings may be reassociated conservatively from their geometry
+and Neon heading, with the original association recorded for audit. Do not infer
+unidentified hand-marker roles. Player settings must expose Raw markers and
+Legacy hardcoded placement and Calibrated fixed initial residual placement.
+For saved real2sim results also expose the user-requested third Real2sim camera
+calibration option. This offline mode may estimate fixed world registration and
+marker-to-sensor lever arms from multi-frame RGB table outlines, with separate
+temporal-block held-out evaluation. Keep native quaternion motion and factory
+camera/IMU geometry fixed; do not use later table-tag poses or per-frame visual
+rotation. Preserve the initial-only mode as the default until the offline
+candidate passes accuracy and transform-plausibility checks. Compare cameras
+against identical world object trajectories and retain the original reconstruction.
+Raw markers must start visible without a CLI opt-in. Test-scene playback also
+opens a synchronized simulated Neon camera window to the right of real RGB,
+using the same current sensor/object poses and the recording's lens model.
+Cube tagged faces must stay in the upward table hemisphere; resolve planar pose
+ambiguity using that constraint and temporal continuity while retaining lift/tilt.
+Uncontacted resting cubes stay fixed on the table; use explicit hand/image motion
+evidence for interaction and gravity/support settling after release. Preserve raw
+PnP and measurement masks separately from these physics/contact estimates.
+Real/sim camera panes must use matching pixel canvases, aspect ratios and external
+annotation margins, with synchronized resizing; never stretch away pose errors.
+For the initial-residual workflow, reject corrections outside the explicit
+minor-residual limits instead of silently fitting a different large mount.
+Offline Real2sim candidates remain inspectable with their validation status;
+a large fitted correction is not automatically an accepted wearing calibration. No later table-tag pose updates.
 
 Group models/skins under `assets/avatar/`, Neon references under `assets/neon/`
 and backgrounds under `assets/background/<theme>/`. Use shared asset paths.

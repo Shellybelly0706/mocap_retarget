@@ -113,10 +113,22 @@ def retarget_neutral(
     head_top: np.ndarray,
     head_front: np.ndarray,
     reference: int,
+    *,
+    hand_mode: str = 'tracked',
+    head_rotations_world: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """Return joint positions, global deformation matrices, and body scale."""
     if not 0 <= reference < len(head_top):
         raise ValueError("Retarget reference is outside the recording")
+    if hand_mode not in {'tracked', 'neutral'}:
+        raise ValueError('Hand mode must be tracked or neutral')
+    if head_rotations_world is not None:
+        head_rotations_world=np.asarray(head_rotations_world,dtype=float)
+        if (head_rotations_world.shape!=(len(head_top),3,3) or
+                not np.isfinite(head_rotations_world).all() or
+                not np.allclose(head_rotations_world@head_rotations_world.transpose(0,2,1),np.eye(3),atol=1e-6) or
+                not np.allclose(np.linalg.det(head_rotations_world),1.,atol=1e-6)):
+            raise ValueError('External head orientation must be finite proper rotations')
     mapping = {
         0: next(iter(bones)),
         3: "Ab",
@@ -134,6 +146,8 @@ def retarget_neutral(
         21: "RHand",
     }
     for start, side in ((25, "L"), (40, "R")):
+        if hand_mode == 'neutral':
+            continue
         for finger_index, finger in enumerate(
             ("Index", "Middle", "Pinky", "Ring", "Thumb")
         ):
@@ -151,17 +165,25 @@ def retarget_neutral(
     source_body = anatomical_frames(source[13] - source[14], rest_up)[0]
     target_body = anatomical_frames(target[13] - target[14], up)
     alignment = {index: target_body[reference] @ source_body.T for index in mapping}
-    alignment[15] = (
-        anatomical_frames(
-            target[13] - target[14], head_top - target[15], head_front - target[15]
-        )[reference]
-        @ source_body.T
-    )
+    if head_rotations_world is None:
+        alignment[15] = (
+            anatomical_frames(
+                target[13][reference] - target[14][reference],
+                head_top[reference] - target[15][reference],
+                head_front[reference] - target[15][reference]
+            )[0]
+            @ source_body.T
+        )
     for parent, child in ((13, 16), (14, 17), (16, 18), (17, 19), (18, 20), (19, 21)):
         rest_frame = limb_frames(source[child] - source[parent], rest_up)[0]
         target_frame = limb_frames(target[child] - target[parent], up)[reference]
         alignment[parent] = target_frame @ rest_frame.T
     for start, wrist in ((25, 20), (40, 21)):
+        if hand_mode == 'neutral':
+            # The palm follows the solved wrist; finger joints inherit its
+            # rotation, preserving the model's rest shape without finger tracks.
+            alignment[wrist] = alignment[18 if wrist == 20 else 19]
+            continue
         for finger in range(5):
             first = start + finger * 3
             for segment in range(3):
@@ -176,15 +198,20 @@ def retarget_neutral(
     frames = len(head_top)
     rotations = np.empty((frames, 55, 3, 3))
     for joint in range(55):
-        if joint in mapping:
+        if joint==15 and head_rotations_world is not None:
+            rotations[:,joint]=head_rotations_world
+        elif joint in mapping:
             solved = Rotation.from_quat(bones[mapping[joint]][:, :4]).as_matrix()
             rotations[:, joint] = solved @ solved[reference].T @ alignment[joint]
         else:
             rotations[:, joint] = rotations[:, avatar.parents[joint]]
     height = float(avatar.vertices[:, 2].max() - source[0, 2])
+    observed_heights=np.linalg.norm(head_top-target[0],axis=1)
+    observed_heights=observed_heights[np.isfinite(observed_heights)]
+    if not len(observed_heights):raise ValueError('No observed head-top samples for avatar scale')
     scale = float(
         np.clip(
-            np.median(np.linalg.norm(head_top - target[0], axis=1)) / height, 0.6, 1.4
+            np.median(observed_heights) / height, 0.6, 1.4
         )
     )
     positions = np.empty((frames, 55, 3))

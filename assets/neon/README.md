@@ -112,10 +112,10 @@ per-device chip centre**. The published relative transform is nominal. The XML
 shows the IMU origin in magenta and camera origin in yellow, each with RGB
 axes. Site group 4 toggles IMU axes; group 5 toggles camera/nose references.
 
-Use the recorded module IMU to orient the glasses in the paired player:
+The paired player always uses the recorded module IMU to orient the glasses:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 --imu-orientation
+python tests/visualize_recording.py data/1126/aligned/recording_1
 ```
 
 `utils.neon.imu` reads **`imu ps1.raw` and `imu.dtype`**, not the separate
@@ -125,6 +125,12 @@ unchanged canonical video timestamps, rejecting extrapolation and gaps over
 jointly, assuming both worlds are Z-up. The first 0.5 s is excluded only from
 the parameter fit, not from playback. A held-out time segment and a numerical
 observability check reject poor registrations.
+
+`--imu-orientation` is retained as a compatibility flag. Head-driven glasses
+orientation, the orientation-source checkbox and manual mount rotations are
+disabled. The head can still supply translation and a fixed world registration;
+its live rotation is not substituted for the native Neon quaternion. Missing
+IMU data or failed registration stops playback instead of falling back.
 
 For recording 1, the estimated world yaw is **65.22°**, the post-startup median
 orientation residual is **0.99°**, and the held-out 90th-percentile residual is

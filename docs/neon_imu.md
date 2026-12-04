@@ -2,11 +2,19 @@
 
 [Documentation index](README.md)
 
-The 1204 workflow uses the first ten original Neon scene-camera frames to locate
-fixed tagStandard52h13 ID 4 at the front-right table corner and calibrate the
-recording's native IMU world into the saved baseline Motive world. It does not
-use a head/nose attachment. The camera-to-IMU link remains the manufacturer's
-nominal transform; it is not refitted from avatar geometry.
+The paired test scene fuses timestamp-matched mocap head-marker/body motion
+with native Neon IMU rotation. The glasses are worn on the face: head-front
+comes from the calibrated Neon forward direction and fixed sensor geometry,
+not Motive's anatomical marker names. Raw XYZ and original source identities
+remain unchanged. Both Legacy and Calibrated placement are available.
+
+The initial synchronized table-tag window provides the fixed world calibration
+and the optional small mount residual. After that window no table-tag pose
+measurements update either the mount or the live pose. Camera intrinsics and
+distortion come from the recording's own calibration.bin by default.
+
+For camera-matched RGB/MuJoCo rendering, held-out projection metrics and the
+new raw-head-marker calibration workflow, see [real2sim](real2sim.md).
 
 ## Run
 
@@ -33,6 +41,99 @@ Alternatively pass `--apriltag-library /path/to/libapriltag.so` or install the
 The ctypes adapter uses its tagStandard52h13 family. OpenCV is already available
 in the supported environment; no second environment or requirements file is used.
 
+## Paired fusion: Legacy and Calibrated placement
+
+```bash
+# Prepare initial simultaneous tag/IMU/mocap observations, once per new take:
+python tests/calibrate_neon_head.py --take 1 --calibration-frames 30
+python tests/calibrate_neon_head.py --take 2 --calibration-frames 30
+
+# Default: retain the legacy hardcoded placement. Raw markers are shown by default (hide them in Player settings).
+python tests/visualize_test_scene.py --take 1 --glasses-mount legacy
+python tests/visualize_test_scene.py --take 2 --glasses-mount legacy
+
+# Available only when the initial residual passes the configured bounds:
+python tests/visualize_test_scene.py --take 2 --glasses-mount calibrated
+```
+
+Raw markers start visible, and the checkbox can hide them. A third native
+window to the right of real video shows the simulated Neon table/cube view with
+matching camera pose and lens distortion.
+
+Player settings exposes **Glasses mount: legacy / calibrated**, **Raw markers**,
+SMPL-X skin/skeleton and transparency, along with the shared playback controls.
+Head markers show corrected anatomical meaning and the original source in
+brackets, e.g. `HeadFront [src:HeadSide]`. Their coordinates are the actual
+recorded marker centres, not skeleton joint positions. Missing marker samples
+are hidden; no measured XYZ is interpolated or replaced. Disable the skin to
+inspect markers that lie inside the neutral template surface.
+
+Legacy uses the original hardcoded head-to-glasses transform and CAD face-anchor
+pivot. Calibrated uses that same baseline plus a **fixed small initial residual**:
+`T_calibrated = T_residual @ T_legacy`. The default bounds are 5 cm of face-anchor
+correction and 10 degrees of relative rotation. `--max-mount-correction-m` and
+`--max-mount-correction-deg` set explicit limits. A correction outside the bounds
+is reported as rejected; selecting it cannot silently replace Legacy with a
+large unrelated transform. Legacy remains available. The runtime rotation is
+always the registered native Neon quaternion, in both options; the measured
+relative rotation residual is diagnostic, not a head-driven orientation source.
+
+For head-frame H and CAD face anchor a_G, placement is:
+
+```text
+a_H = T_head_from_glasses(selected mode) @ a_G
+p_anchor_world(t) = p_head_world(t) + R_head_world(t) @ a_H
+R_glasses_world(t) = R_native_IMU_world(t) @ R_IMU_from_CAD
+p_glasses_world(t) = p_anchor_world(t) - R_glasses_world(t) @ a_G
+```
+
+The head reference motion/position comes from mocap; its facing direction follows
+Neon, preserving the fixed factory/CAD axis relation. Incorrect HeadFront/Side
+names cannot turn the head away from the glasses. Dummy fingers stay neutral
+relative to the wrists; untracked legs stay hidden unless `--full-body` is used.
+The neutral SMPL-X skin is a visual approximation, not a participant shape fit.
+
+The first 30 **synchronized rows** are the calibration window: native Neon
+frames 189–218 for take 1 and 152–181 for take 2. Source IDs/timestamps come from
+`frame_alignment.csv`; the starts of the two files are never equated, and the
+wearer need not remain stationary while starting them. Initial tag poses use
+native K/D, IPPE and LM refinement. Later tag 4 detections are video annotations
+only. Cube tags 0–3 still locate moving objects. Cube poses are recomputed from
+the selected fusion camera pose, with the same calibrated tag sizes and K/D.
+
+The intermediate `head_mount_calibration.json` contains the unconstrained fit
+in the exported Motive Head frame as a diagnostic; it is not a third player
+mount option. The accepted/rejected residual around the actual legacy placement
+is the relevant fusion report. Save it and the derived marker meanings with:
+
+```bash
+python tests/visualize_test_scene.py --take 1 --check-only \
+  --save-mount-calibration data/1204/reconstruction/recording_1_head_calibrated/residual_mount_calibration.json \
+  --save-head-semantics data/1204/reconstruction/recording_1_head_calibrated/head_marker_semantics.json
+```
+
+## Marker coordinates versus marker meanings
+
+Only the three known head source tracks are considered for semantic correction.
+Their anatomical roles are reassociated when spatial margins are clear: crown
+height in the known Z-up tracking world, forehead along Neon heading, and side
+along Neon right. Ambiguous frames retain the last association. Label swaps can
+be handled per frame without changing any XYZ, original IDs, timestamps or
+recording files. Unidentified hand/body marker roles are never inferred.
+
+`head_marker_semantics.json` records original source columns, per-frame role
+associations, confirmation flags and change events. The source labels remain
+available in the player for audit. Current take 1 is consistently interpreted as
+HeadFront from source HeadSide and HeadSide from source HeadFront. This is a
+geometric interpretation of the recorded points, not edited source metadata.
+
+The first calibration residuals measure internal consistency, not independent
+accuracy. Table marker insets, camera/IMU extrinsics, clock agreement and avatar
+geometry still limit the result. Large residuals should expose reference/model
+problems instead of being called a successful minor calibration. IMU/head
+orientation differences remain diagnostic; the player never substitutes mocap
+or visual orientation for Neon, even when those differences are large.
+
 ## Source modules
 
 `src/utils/neon/imu_calibration.py` owns the calibration math and result:
@@ -47,10 +148,12 @@ box/table support checks, retaining raw poses and corrections.
 
 `reconstruction.py` orchestrates recording IO and calls those modules;
 `planar_tracking.py` tracks subsequent camera motion;
-`reconstruction_viewer.py` displays saved poses. Calibration does not live in the
-visualization entrypoint.
+`reconstruction_viewer.py` displays saved poses. `head_calibration.py` owns the
+rigid head/IMU transform math; `head_reconstruction.py` runs initial synchronized
+calibration and mocap-position/IMU-orientation reconstruction. Calibration does
+not live in the visualization entrypoint.
 
-## Calibration and motion sources
+## Standalone archived visual-tracking comparison
 
 The physical printed patterns have **no added white margin**, confirmed by the
 user. The table pattern is 50 mm wide. The physical reference photo and initial
@@ -90,12 +193,23 @@ cube's validity and camera source.
 
 ## Playback
 
+The test-scene viewer uses the same **Player settings** panel and native MuJoCo
+and Neon video windows as `visualize_recording.py`. It starts paused at `--frame`
+(zero by default). The timeline, Restart, Previous/Next, Play/Pause, speed
+(0.25/0.5/1/2×), Loop and Reset view share the recording player's transport code.
+Both views use one original source-frame index and timestamp clock.
+
 The MuJoCo window shows the independent Neon CAD, RGB IMU axes, table corner
-frame, observed trajectory segments and reconstructed cubes. The video window
-uses the same source frame. Space plays/pauses; Left/Right step; Home restarts.
-In the video window A/D step and R restarts. V switches CAD orientation between
-calibrated IMU and visual pose for comparison. Mouse camera controls remain live
-while paused. Closing either window or Esc exits.
+frame, observed trajectory segments and reconstructed cubes. Display switches
+control table/cube/IMU frames, trajectory, tag annotations, holding missing cube
+poses. Glasses orientation always uses the calibrated native Neon IMU;
+head/mocap rotation and visual rotation are never substituted. The saved visual
+rotation remains a diagnostic only, and the IMU/vision discrepancy is reported.
+Focus glasses and Focus table adjust
+only the observing camera. Space plays/pauses; Left/Right (or A/D) step;
+Home (or R) restarts. The former V key and orientation-source checkbox have been
+removed. Player settings identifies Neon IMU as the required orientation source. Mouse camera controls
+remain live while paused. Closing any of the three windows or Esc exits.
 
 Each displayed cube has a local coordinate frame at its geometric centre:
 X red, Y green, Z blue, with +Z toward the top tag. The axes follow the full

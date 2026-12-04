@@ -1,0 +1,64 @@
+"""MuJoCo first-person rendering through the calibrated rectified Neon camera."""
+from pathlib import Path
+import xml.etree.ElementTree as ET
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+
+class CameraMatchedRenderer:
+    def __init__(self,matrix,size,*,scene_path=None):
+        import mujoco
+        from utils.neon.camera import SceneCameraCalibration
+        from utils.neon.reconstruction_viewer import _expanded_xml
+        from utils.avatars.table_scene import TABLE_SCENE_DIR
+        root=_expanded_xml(scene_path or TABLE_SCENE_DIR/'scene.xml')
+        visual=root.find('visual/global');visual.set('offwidth',str(size[0]));visual.set('offheight',str(size[1]))
+        camera_body=ET.SubElement(root.find('worldbody'),'body',name='real2sim_camera_body',mocap='true')
+        attributes=SceneCameraCalibration('recording',np.asarray(matrix),np.zeros(8),tuple(size)).mjcf_attributes()
+        ET.SubElement(camera_body,'camera',name='real2sim_camera',**attributes)
+        self.names=['cube_red_5cm','cube_blue_5cm','cube_red_7cm','cube_blue_7cm']
+        for name in self.names:
+            body=root.find(f".//body[@name='{name}']")
+            for joint in list(body.findall('freejoint')):body.remove(joint)
+            body.set('mocap','true')
+        root.find(".//geom[@name='table_top']").set('rgba','.82 .82 .80 1')
+        # Approximate appearance only. Geometry metrics do not depend on these colours.
+        floor=root.find(".//geom[@name='floor']")
+        floor.attrib.pop('material',None);floor.set('rgba','.24 .42 .29 1')
+        self.model=mujoco.MjModel.from_xml_string(ET.tostring(root,encoding='unicode'))
+        self.data=mujoco.MjData(self.model)
+        self.camera_id=int(self.model.body('real2sim_camera_body').mocapid[0])
+        self.cube_ids=[int(self.model.body(name).mocapid[0]) for name in self.names]
+        self.cube_geoms=[np.flatnonzero(self.model.geom_bodyid==self.model.body(name).id) for name in self.names]
+        self.colours=[self.model.geom_rgba[ids].copy() for ids in self.cube_geoms]
+        self.table_geom=self.model.geom('table_top').id
+        self.renderer=mujoco.Renderer(self.model,height=size[1],width=size[0])
+        self.option=mujoco.MjvOption();self.option.flags[mujoco.mjtVisFlag.mjVIS_TRANSPARENT]=0
+        self.last_cube=np.full((4,4,4),np.nan)
+
+    def render(self,world_camera,cubes,*,hold=True,segmentation=True):
+        import mujoco
+        self.data.mocap_pos[self.camera_id]=world_camera[:3,3]
+        gl_rotation=world_camera[:3,:3]@np.diag([1.,-1.,-1.])
+        self.data.mocap_quat[self.camera_id]=Rotation.from_matrix(gl_rotation).as_quat()[[3,0,1,2]]
+        for j,body in enumerate(self.cube_ids):
+            if np.isfinite(cubes[j]).all():self.last_cube[j]=cubes[j]
+            pose=cubes[j] if np.isfinite(cubes[j]).all() else self.last_cube[j] if hold else cubes[j]
+            self.model.geom_rgba[self.cube_geoms[j]]=self.colours[j]
+            if np.isfinite(pose).all():
+                self.data.mocap_pos[body]=pose[:3,3]
+                self.data.mocap_quat[body]=Rotation.from_matrix(pose[:3,:3]).as_quat()[[3,0,1,2]]
+            else:self.model.geom_rgba[self.cube_geoms[j],3]=0
+        mujoco.mj_forward(self.model,self.data)
+        self.renderer.update_scene(self.data,camera='real2sim_camera',scene_option=self.option)
+        rgb=self.renderer.render().copy()
+        if not segmentation:return rgb,None
+        self.renderer.enable_segmentation_rendering()
+        segmentation=self.renderer.render().copy()
+        self.renderer.disable_segmentation_rendering()
+        masks=[]
+        for ids in self.cube_geoms:
+            masks.append(np.isin(segmentation[:,:,0],ids)&(segmentation[:,:,1]==int(mujoco.mjtObj.mjOBJ_GEOM)))
+        return rgb,np.asarray(masks)
+
+    def close(self):self.renderer.close()

@@ -21,7 +21,8 @@ def source_hash(path):
 
 
 def reconstruct_imu(recording: Path, output: Path, *, library: Path | None = None,
-                    calibration_frames: int = 10, tag_size_m: float = .03) -> dict:
+                    calibration_frames: int = 10, tag_size_m: float = .03,
+                    cube_calibration: Path | None = None) -> dict:
     """Process every native video frame; retain missing tag positions as NaN."""
     import cv2
     from utils.neon.apriltag import AprilTag52Detector
@@ -31,6 +32,16 @@ def reconstruct_imu(recording: Path, output: Path, *, library: Path | None = Non
         raise FileExistsError(f"Use a fresh output directory: {output}")
     if calibration_frames < 3 or tag_size_m <= 0:
         raise ValueError("Need >=3 calibration frames and a positive detection-boundary size")
+    boundary_reference = None
+    cube_reference_path = None
+    if cube_calibration is not None:
+        cube_reference_path = Path(cube_calibration).resolve()
+        reference_report = json.loads(cube_reference_path.read_text())
+        if reference_report['family'] != 'tagStandard52h13':
+            raise ValueError('Cube calibration reference uses a different tag family')
+        boundary_reference = reference_report['cube_calibration']['tags']
+        if len(boundary_reference) != 4:
+            raise ValueError('Cube calibration reference must describe all four IDs')
     info = json.loads((recording / "info.json").read_text())
     serial = str(info["module_serial_number"])
     calibration_path = recording / "calibration.bin"
@@ -110,7 +121,7 @@ def reconstruct_imu(recording: Path, output: Path, *, library: Path | None = Non
     cube_poses, cube_raw, cube_valid, cube_errors, cube_corrections, cube_calibration = reconstruct_cubes(
         detections, visual_camera, direct_camera, calibration.matrix,
         calibration.distortion, np.asarray(reference["T_global_from_table"]),
-        cube_edges, frame_limit=calibration_frames)
+        cube_edges, frame_limit=calibration_frames, boundary_reference=boundary_reference)
     # Only the first requested source frames establish the calibration.
     imu_calibration = calibrate_initial_imu(
         direct_camera, sampled.rotations, imu_from_camera, np.arange(n), stamps,
@@ -140,6 +151,8 @@ def reconstruct_imu(recording: Path, output: Path, *, library: Path | None = Non
     sources = [video_path, recording/'Neon Scene Camera v1 ps1.time', recording/'imu ps1.raw',
                recording/'imu.dtype', recording/'info.json', calibration_path, reference_path,
                ASSETS_DIR/'neon/imu_reference.json']
+    if cube_reference_path is not None:
+        sources.append(cube_reference_path)
     report = {
         "method": "Initial tagStandard52h13 ID4 observations calibrate full SO(3) native-IMU-world to baseline-Motive-world rotation; no head/nose attachment",
         "recording": str(recording), "video_file": str(video_path), "module_serial": serial,
@@ -166,6 +179,7 @@ def reconstruct_imu(recording: Path, output: Path, *, library: Path | None = Non
         "cube_nominal_edge_lengths_m": cube_edges.tolist(),
         "cube_printed_widths_m": [t["estimated_printed_pattern_width_m"] for t in cube_calibration["tags"]],
         "cube_calibration": cube_calibration,
+        "cube_scale_reference": str(cube_reference_path) if cube_reference_path else None,
         "cube_pose_frames": {str(i): int(cube_valid[:,i].sum()) for i in range(4)},
         "cube_method": "Each cube tag PnP composed with observed/tracked camera pose; no gap filling or simulation-generated movement",
         "position_coverage": float(valid.mean()),

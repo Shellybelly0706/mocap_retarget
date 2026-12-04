@@ -1,0 +1,5 @@
+# Comparison reports
+
+Timestamp folders use Europe/Berlin time. Open a snapshot's `index.html` for the visual report.
+
+- [2026-12-04_22-05-03_CET](2026-12-04_22-05-03_CET/README.md): real/sim overlaps; failed take 1/frame 477 and take 2/frame 838.

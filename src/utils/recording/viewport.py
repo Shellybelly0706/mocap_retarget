@@ -8,7 +8,7 @@ import glfw
 
 def draw_skeleton_xray(scene, render_scene, width, height):
     """Draw exact world-space joints over skin in the current GPU framebuffer."""
-    if not (scene.skeleton_xray and scene.options.geomgroup[2]
+    if not (getattr(scene, 'skeleton_xray', False) and scene.options.geomgroup[2]
             and scene.options.skingroup[4]):
         return
     camera = mujoco.mjv_averageCamera(render_scene.camera[0], render_scene.camera[1])
@@ -68,6 +68,7 @@ def draw_skeleton_xray(scene, render_scene, width, height):
 KEY_ACTIONS = {
     glfw.KEY_SPACE: 'space', glfw.KEY_LEFT: 'left', glfw.KEY_RIGHT: 'right',
     glfw.KEY_HOME: 'home',
+    glfw.KEY_A: 'left', glfw.KEY_D: 'right', glfw.KEY_R: 'home',
 }
 
 
@@ -154,6 +155,9 @@ class MujocoWindow:
         mujoco.mjv_updateScene(self.scene.model, self.scene.data, self.scene.options,
                                None, self.scene.camera, mujoco.mjtCatBit.mjCAT_ALL,
                                self.render_scene)
+        overlay = getattr(self.scene, 'add_overlay', None)
+        if overlay is not None:
+            overlay(self.render_scene)
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), self.render_scene, self.context)
         draw_skeleton_xray(self.scene, self.render_scene, width, height)
         if swap:

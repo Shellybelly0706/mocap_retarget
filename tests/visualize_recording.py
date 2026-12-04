@@ -75,12 +75,13 @@ def main() -> int:
     parser.add_argument("--fit-device", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--vposer-dir", type=Path, default=DATA_DIR / "priors/vposer/V02_05")
     parser.add_argument("--fit-shape", action="store_true", help="fit subject shape instead of fixed neutral mean")
-    parser.add_argument("--no-imu", action="store_true", help="explicit marker-only fitting comparison")
+    parser.add_argument("--no-imu", action="store_true", help="marker-only body fitting comparison; glasses still use Neon IMU orientation")
     parser.add_argument("--mount", type=Path, help="saved visual glasses mount JSON")
     parser.add_argument(
         "--imu-orientation",
         action="store_true",
-        help="orient glasses using recorded module IMU after validating world-heading registration; nose position stays geometric",
+        default=True,
+        help="compatibility flag: glasses always use recorded Neon IMU orientation; nose position stays geometric",
     )
     parser.add_argument(
         "--check-only",
@@ -155,28 +156,27 @@ def main() -> int:
         session,
         args.smplx_model,
         args.mount,
-        use_imu=args.imu_orientation,
+        use_imu=True,
         fitted_result_path=fitted_result,
         skeleton_source=args.skeleton_source,
         upper_body_only=not args.full_body,
     )
-    if args.imu_orientation:
-        import numpy as np
+    import numpy as np
 
-        from utils.neon.imu import save_imu_report
+    from utils.neon.imu import save_imu_report
 
-        save_imu_report(
-            session.directory,
-            scene.imu_sampled,
-            scene.imu_registration,
-            np.array(
-                [int(row["timestamp_ns"]) for row in session.mapping], dtype=np.int64
-            ),
-        )
-        registration = scene.imu_registration
-        print(
-            f"IMU world yaw registration: {registration['world_yaw_degrees']:.2f}°; median residual {registration['median_residual_degrees']:.2f}°; held-out p90 {registration['heldout']['p90_residual_degrees']:.2f}°"
-        )
+    save_imu_report(
+        session.directory,
+        scene.imu_sampled,
+        scene.imu_registration,
+        np.array(
+            [int(row["timestamp_ns"]) for row in session.mapping], dtype=np.int64
+        ),
+    )
+    registration = scene.imu_registration
+    print(
+        f"IMU world yaw registration: {registration['world_yaw_degrees']:.2f}°; median residual {registration['median_residual_degrees']:.2f}°; held-out p90 {registration['heldout']['p90_residual_degrees']:.2f}°"
+    )
     if not 0 <= args.frame < len(session.times):
         parser.error("--frame is outside the aligned recording")
     scene.set_frame(args.frame)
