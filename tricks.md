@@ -86,6 +86,13 @@ tracking, filtering or hold must be stored as a derived estimate with provenance
 
 > Align actual source timestamps, not file starts. Preserve the authoritative map.
 
+- This is a mandatory data-preprocessing stage for **every take**, before IMU
+  world/mount calibration, reconstruction or replay. Use the existing global
+  timestamp method: Neon native UTC versus Motive Capture Start Time + row Time.
+- A motion-correlation optimum is a diagnostic hypothesis, not a measured clock
+  offset. Do not silently replace global-time alignment with a motion-fitted lag.
+  The 2026-12-04 audit applied no timing correction.
+
 - Crop to timestamp overlap and choose the nearest native Motive row for each
   native Neon video frame. `frame_alignment.csv` is authoritative.
 - Retain the selected source Frame/Time cells and their original meanings. Keep
@@ -483,3 +490,17 @@ current code and reports before asserting that every assumption has been validat
 > unresolved physical tag scale rather than assuming it. Improve one identifiable
 > cause at a time, compare against the existing held-out metrics, and report both
 > improvements and remaining errors with their coverage and assumptions.
+
+## 2026-12-04 pipeline audit checkpoint
+
+The full audit is saved in `report/2026-12-04_22-21-56_CET/`. Both paired
+reconstructions fail held-out camera projection validation; a procedure named
+Calibrated is not an accuracy pass. Take 1/aligned 194 (native 383) has a roughly
+46-degree camera-orientation discrepancy and 168/131 px calibrated/Real2sim
+table-corner error on the 640x480 rectified canvas. Recording rational lens
+parameters and actual MuJoCo projection were checked; raster/warp differences
+were below 1.6 px. Changing heading disagreement remains the dominant measured
+pose-chain failure. Do not diagnose a particular hardware or magnetic cause as
+proven, or hide it with the offline 9.7/18.9 cm lever-arm corrections. Global UTC
+alignment and native quaternion replay remain unchanged. The exploratory
+100 ms mocap/video motion optimum is not an accepted clock correction.

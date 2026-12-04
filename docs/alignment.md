@@ -14,7 +14,12 @@ python tests/align_recording.py \
   --output data/1126/aligned/recording_1
 ```
 
-Reuse a complete aligned session; use a fresh directory for a new export.
+Global timestamp alignment is mandatory preprocessing for every take, before
+calibration, reconstruction or replay. Reuse a complete aligned session; use a
+fresh directory for a new export.
+Do not replace it inside a fitter/viewer with a motion-derived lag. A motion
+comparison can flag a timing question, but its optimum is not a measured clock
+offset and does not change the authoritative mapping.
 Alignment crops to the global timestamp overlap and selects the nearest source
 Motive row for each native Neon video frame. It retains original Frame/Time
 cells, units and missing observations; it applies no IMU timing correction or
