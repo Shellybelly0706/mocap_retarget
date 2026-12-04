@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
 from utils.paths import BACKGROUND_ASSETS_DIR
 
 TABLE_SCENE_DIR = BACKGROUND_ASSETS_DIR / "test_scene"
+
+
+def load_table_reference() -> dict:
+    """Return the recorded fixed baseline pose and its calibration provenance."""
+    return json.loads((TABLE_SCENE_DIR / "table_reference.json").read_text())
 
 
 def load_table_scene():
@@ -21,11 +27,27 @@ def load_table_scene():
 
 
 def validate_table_scene() -> dict:
-    """Check compiled geometry in metres, including the floor-to-top height."""
+    """Check fixed world registration, local dimensions and dynamic contacts."""
     import mujoco
     import numpy as np
 
     model, data = load_table_scene()
+    reference = load_table_reference()
+    expected_world_from_table = np.asarray(reference["T_global_from_table"])
+    if (expected_world_from_table.shape != (4, 4) or
+            not np.isfinite(expected_world_from_table).all() or
+            not np.allclose(expected_world_from_table[3], [0, 0, 0, 1]) or
+            not np.allclose(expected_world_from_table[:3, :3].T @
+                            expected_world_from_table[:3, :3], np.eye(3)) or
+            not np.isclose(np.linalg.det(expected_world_from_table[:3, :3]), 1)):
+        raise ValueError("Invalid fixed baseline rigid transform")
+    body = model.body("test_table").id
+    body_position = data.xpos[body].copy()
+    body_rotation = data.xmat[body].reshape(3, 3).copy()
+
+    def table_local(world_position):
+        return (np.asarray(world_position) - body_position) @ body_rotation
+
     top = model.geom("table_top").id
     legs = [
         model.geom(f"table_leg_{side}").id
@@ -37,21 +59,24 @@ def validate_table_scene() -> dict:
         if not (model.geom_contype[geom] and model.geom_conaffinity[geom]):
             raise ValueError("Table collision geometry is disabled")
     dimensions = model.geom_size[top] * 2
-    top_height = data.geom_xpos[top, 2] + model.geom_size[top, 2]
-    underside = data.geom_xpos[top, 2] - model.geom_size[top, 2]
+    top_height = model.geom_pos[top, 2] + model.geom_size[top, 2]
+    underside = model.geom_pos[top, 2] - model.geom_size[top, 2]
     if not np.allclose(dimensions, [0.90, 0.60, 0.03], rtol=0, atol=1e-9):
         raise ValueError(f"Unexpected tabletop dimensions: {dimensions}")
     if not np.isclose(top_height, 0.85, rtol=0, atol=1e-9):
         raise ValueError(f"Unexpected floor-to-top height: {top_height}")
     for leg in legs:
-        bottom = data.geom_xpos[leg, 2] - model.geom_size[leg, 2]
-        upper = data.geom_xpos[leg, 2] + model.geom_size[leg, 2]
+        bottom = model.geom_pos[leg, 2] - model.geom_size[leg, 2]
+        upper = model.geom_pos[leg, 2] + model.geom_size[leg, 2]
         if not np.allclose([bottom, upper], [0, underside], rtol=0, atol=1e-9):
             raise ValueError("Leg must meet both floor and tabletop underside")
     frame = model.site("table_frame").id
-    if (not np.allclose(data.site_xpos[frame], [0.45, -0.30, top_height]) or
-            not np.allclose(data.site_xmat[frame].reshape(3, 3), np.eye(3))):
-        raise ValueError("Table frame must be at the front-right tabletop corner with +Z up")
+    if not np.allclose(model.site_pos[frame], [0.45, -0.30, top_height]):
+        raise ValueError("Table frame must be at the front-right tabletop corner")
+    if (not np.allclose(data.site_xpos[frame], expected_world_from_table[:3, 3], atol=1e-10) or
+            not np.allclose(data.site_xmat[frame].reshape(3, 3),
+                            expected_world_from_table[:3, :3], atol=1e-10)):
+        raise ValueError("Scene table pose does not match the fixed baseline reference")
     if not np.allclose(model.opt.gravity, [0, 0, -9.81]):
         raise ValueError("Earth gravity must be enabled")
     if model.nq != 28 or model.nv != 24:
@@ -75,9 +100,9 @@ def validate_table_scene() -> dict:
                 raise ValueError(f"Unexpected cube geometry/colour: {name}")
             if not (model.geom_contype[geom] and model.geom_conaffinity[geom]):
                 raise ValueError(f"Cube collisions are disabled: {name}")
-            if not np.isclose(data.geom_xpos[geom, 2] - half, top_height):
+            if not np.isclose(table_local(data.geom_xpos[geom])[2] - half, top_height):
                 raise ValueError(f"{name} must start on the tabletop")
-            if np.any(np.abs(data.geom_xpos[geom, :2]) + half > dimensions[:2] / 2):
+            if np.any(np.abs(table_local(data.geom_xpos[geom])[:2]) + half > dimensions[:2] / 2):
                 raise ValueError(f"{name} extends beyond the tabletop")
             tag_id = (0 if cm == 5 else 2) + (color == "blue")
             tag = model.geom(f"{name}_apriltag_{tag_id}").id
@@ -90,7 +115,7 @@ def validate_table_scene() -> dict:
                 raise ValueError(f"Incorrect AprilTag texture/material on {name}")
             if not np.allclose(model.geom_pos[tag], [0, 0, half + 0.00002]):
                 raise ValueError(f"AprilTag must sit on the top face of {name}")
-            if not np.allclose(model.geom_size[tag], [half * 0.8, half * 0.8, 0.00001]):
+            if not np.allclose(model.geom_size[tag], [0.025, 0.025, 0.00001]):
                 raise ValueError(f"Unexpected AprilTag sticker dimensions on {name}")
             if model.geom_contype[tag] or model.geom_conaffinity[tag]:
                 raise ValueError("AprilTag stickers must remain visual-only")
@@ -101,7 +126,7 @@ def validate_table_scene() -> dict:
     if (model.geom_bodyid[table_tag] != table_body or
             model.body_jntnum[table_body] != 0):
         raise ValueError("Table tag must be rigidly attached to the fixed table")
-    if not np.allclose(data.geom_xpos[table_tag], [0.425, -0.275, 0.85002]):
+    if not np.allclose(table_local(data.geom_xpos[table_tag]), [0.425, -0.275, 0.85002]):
         raise ValueError("Table tag must sit at the front-right tabletop corner")
     material = model.material("apriltag_52h13_4").id
     texture = model.texture("apriltag_52h13_4").id
@@ -112,7 +137,7 @@ def validate_table_scene() -> dict:
     if model.geom_contype[table_tag] or model.geom_conaffinity[table_tag]:
         raise ValueError("Table tag sticker must remain visual-only")
     if not np.allclose(
-        data.geom_xpos[table_tag, :2] + [model.geom_size[table_tag, 0],
+        table_local(data.geom_xpos[table_tag])[:2] + [model.geom_size[table_tag, 0],
                                        -model.geom_size[table_tag, 1]],
         dimensions[:2] * [0.5, -0.5], rtol=0, atol=1e-9,
     ):
@@ -123,7 +148,7 @@ def validate_table_scene() -> dict:
     mujoco.mj_step(model, data, nstep=1000)
     mujoco.mj_forward(model, data)
     for name, geom, half in cubes:
-        if not np.isclose(data.geom_xpos[geom, 2] - half, top_height, atol=1e-3):
+        if not np.isclose(table_local(data.geom_xpos[geom])[2] - half, top_height, atol=1e-3):
             raise ValueError(f"{name} did not remain supported by the tabletop")
     if not np.allclose(data.geom_xpos[table_tag], table_tag_before):
         raise ValueError("Table calibration tag moved during simulation")
@@ -140,6 +165,12 @@ def validate_table_scene() -> dict:
         "table_frame": {
             "origin_world_m": data.site_xpos[frame].tolist(),
             "axes": "X: 90 cm side; Y: 60 cm side/back; Z: up",
+        },
+        "fixed_reference": {
+            "file": "table_reference.json",
+            "source": reference["source"]["path"],
+            "status": reference["status"],
+            "use": reference["reference_use"],
         },
         "gravity_m_s2": model.opt.gravity.tolist(),
         "contact_check_seconds": float(data.time),
@@ -192,14 +223,19 @@ def add_table_frame(scene, model, data) -> None:
          [1, 1, 1, 1], label="Table O")
 
 
-def inspection_camera():
+def inspection_camera(model, data):
     import mujoco
+    import numpy as np
 
     camera = mujoco.MjvCamera()
     mujoco.mjv_defaultCamera(camera)
-    camera.lookat[:] = [0, 0, 0.425]
+    table_rotation = data.site_xmat[model.site("table_frame").id].reshape(3, 3)
+    # Aim halfway up the whole table so both the top and feet fit in view.
+    camera.lookat[:] = (data.geom_xpos[model.geom("table_top").id]
+                        - 0.41 * table_rotation[:, 2])
+    heading = np.degrees(np.arctan2(table_rotation[1, 0], table_rotation[0, 0]))
     camera.distance = 2.4
-    camera.azimuth = 135
+    camera.azimuth = 135 + heading
     camera.elevation = -22
     return camera
 
@@ -211,7 +247,7 @@ def render_table_scene(output: Path) -> Path:
 
     model, data = load_table_scene()
     with mujoco.Renderer(model, height=900, width=1200) as renderer:
-        renderer.update_scene(data, camera=inspection_camera())
+        renderer.update_scene(data, camera=inspection_camera(model, data))
         add_table_frame(renderer.scene, model, data)
         pixels = renderer.render().copy()
     output = Path(output)
@@ -228,7 +264,7 @@ def view_table_scene() -> None:
     model, data = load_table_scene()
     print("Mouse: orbit/pan/zoom | Esc: close")
     with mujoco.viewer.launch_passive(model, data) as viewer:
-        camera = inspection_camera()
+        camera = inspection_camera(model, data)
         with viewer.lock():
             viewer.cam.lookat[:] = camera.lookat
             viewer.cam.distance = camera.distance

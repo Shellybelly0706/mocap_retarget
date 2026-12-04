@@ -2,7 +2,7 @@
   "family": "tagStandard52h13",
   "source_repository": "https://github.com/AprilRobotics/apriltag-imgs",
   "source_commit": "f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1",
-  "processing": "One white module of padding on all four sides; nearest-neighbour enlargement by 96; no flips or code changes.",
+  "processing": "All five physical printed patterns have no added margin; official 10x10-module images enlarged by nearest-neighbour sampling, no flips or code changes.",
   "tags": [
     {
       "cube": "cube_red_5cm",
@@ -10,9 +10,12 @@
       "texture": "tag52_13_00000.png",
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00000.png",
       "source_sha256": "9358900c0f4512e3c8abd5bfae93e30234194c7c24f2cc9c90c2e64316a8829d",
-      "texture_sha256": "d2d86ebbfcecf3652ab8396d407afaef4a693d59b4780a15b1294b7a89afbbb3",
-      "sticker_width_m": 0.04000000000000001,
-      "detection_boundary_width_m": 0.020000000000000004
+      "texture_sha256": "159e339a948049d22a784708951dbfd1e5949923593256791ee1f92876a074e1",
+      "sticker_width_m": 0.05,
+      "detection_boundary_width_m": 0.03,
+      "extra_white_margin_modules": 0,
+      "printed_pattern_width_m": 0.05,
+      "texture_mapped_width_m": 0.05
     },
     {
       "cube": "cube_blue_5cm",
@@ -20,9 +23,12 @@
       "texture": "tag52_13_00001.png",
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00001.png",
       "source_sha256": "e4b650c36843d433b634e25ae9f8f6cd03fe105ee6767a68eb75e6c1d08704ae",
-      "texture_sha256": "b687ec7625c00e98c613c3382bc23aafcf2d3e194886e04ace107172ac6ad1da",
-      "sticker_width_m": 0.04000000000000001,
-      "detection_boundary_width_m": 0.020000000000000004
+      "texture_sha256": "19942d1bcf1b21c8ca10525a3e07591a96bf0bc2d2afd5400baca3cc7d474489",
+      "sticker_width_m": 0.05,
+      "detection_boundary_width_m": 0.03,
+      "extra_white_margin_modules": 0,
+      "printed_pattern_width_m": 0.05,
+      "texture_mapped_width_m": 0.05
     },
     {
       "cube": "cube_red_7cm",
@@ -30,9 +36,14 @@
       "texture": "tag52_13_00002.png",
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00002.png",
       "source_sha256": "5586cbad1b81d4a2467738d23230997cf20aec6ca8027cfdc3402b53ee7143e8",
-      "texture_sha256": "9f4aa5fddef754cdb5ae4140468b471fc7fda3a58691e13a524e3cae16d89503",
-      "sticker_width_m": 0.05600000000000001,
-      "detection_boundary_width_m": 0.028000000000000008
+      "texture_sha256": "4e5adf3c70dea40eea35694b3d37e7621bb2bf9d1c7c7d7af448a46c9e90a15d",
+      "sticker_width_m": 0.07,
+      "detection_boundary_width_m": 0.03,
+      "extra_white_margin_modules": 0,
+      "printed_pattern_width_m": 0.05,
+      "texture_mapped_width_m": 0.05,
+      "white_top_face_width_m": 0.07,
+      "pattern_scale_basis": "Physical layout photo and first-ten-frame resting-height calibration: approximately 5 cm code on 7 cm white top"
     },
     {
       "cube": "cube_blue_7cm",
@@ -40,9 +51,14 @@
       "texture": "tag52_13_00003.png",
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00003.png",
       "source_sha256": "4e9ca2dd63132233e350abb156179fb79d6cfe67ea1f7340fbfdc4e3c56da9df",
-      "texture_sha256": "ebbd121165320f09b2eaa8e20e7c64b7cd87a1414b942ad85d4279c80eb3b733",
-      "sticker_width_m": 0.05600000000000001,
-      "detection_boundary_width_m": 0.028000000000000008
+      "texture_sha256": "afea03e4dbb72ea436d9ea2358b5e47ef35529013a546db87e9fd5728d8b2e2d",
+      "sticker_width_m": 0.07,
+      "detection_boundary_width_m": 0.03,
+      "extra_white_margin_modules": 0,
+      "printed_pattern_width_m": 0.05,
+      "texture_mapped_width_m": 0.05,
+      "white_top_face_width_m": 0.07,
+      "pattern_scale_basis": "Physical layout photo and first-ten-frame resting-height calibration: approximately 5 cm code on 7 cm white top"
     },
     {
       "object": "table_front_right",
@@ -51,21 +67,41 @@
       "texture": "tag52_13_00004.png",
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00004.png",
       "source_sha256": "6916570c503261198bcaaa60fa78ffc92625c81983107b0bc798dfa0c3b7b4bb",
-      "texture_sha256": "c5c59b784dacc353ff21bcac0532c91bf73517f54d923ebbb67cb5ef52ad72d9",
+      "texture_sha256": "ead0dcdfcf77eaaba81e68df14bd4ee1737dc23503854e89aba53b3c90d33b8e",
       "sticker_width_m": 0.05,
-      "detection_boundary_width_m": 0.025,
+      "detection_boundary_width_m": 0.03,
       "face_centre_table_m": [
         0.425,
         -0.275,
         0.85003
       ],
       "edge_clearance_m": 0.0,
-      "reference_axes": "Table-aligned +X,+Y,+Z; establish detector corner correspondence before pose estimation.",
+      "reference_axes": "Detector +X follows table +X; detector +Y/-Z point along table -Y/-Z; detector corner 1 is the outer front-right table corner.",
       "face_centre_tabletop_m": [
         -0.025,
         0.025,
         3e-05
-      ]
+      ],
+      "extra_white_margin_modules": 0,
+      "rotation_tabletop_from_detector": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "printed_pattern_width_m": 0.05,
+      "texture_mapped_width_m": 0.05
     }
   ],
   "table_frame": {

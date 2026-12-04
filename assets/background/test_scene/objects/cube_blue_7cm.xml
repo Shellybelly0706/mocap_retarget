@@ -5,9 +5,11 @@
     <freejoint name="cube_blue_7cm_joint"/>
     <geom name="cube_blue_7cm_geom" type="box" size="0.035 0.035 0.035"
           density="500" friction="0.8 0.005 0.0001" rgba="0.025 0.11 0.55 1"/>
+    <geom name="cube_blue_7cm_white_top" type="box" pos="0 0 0.0350075"
+          size="0.035 0.035 0.0000025" rgba="1 1 1 1" mass="0" contype="0" conaffinity="0"/>
     <!-- TagStandard52h13 ID 3; visual-only sticker rigidly attached to +Z. -->
     <geom name="cube_blue_7cm_apriltag_3" type="box"
-          pos="0 0 0.03502" size="0.028 0.028 0.00001"
+          pos="0 0 0.03502" size="0.025 0.025 0.00001"
           material="apriltag_52h13_3" mass="0" contype="0" conaffinity="0"/>
   </body>
 </mujocoinclude>

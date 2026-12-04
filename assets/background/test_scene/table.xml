@@ -19,7 +19,7 @@
     <geom name="table_apriltag_4" type="box" pos="0.425 -0.275 0.85002"
           size="0.025 0.025 0.00001" material="apriltag_52h13_4"
           mass="0" contype="0" conaffinity="0"/>
-    <site name="table_apriltag_4_reference" pos="0.425 -0.275 0.85003"
+    <site name="table_apriltag_4_reference" quat="0 1 0 0" pos="0.425 -0.275 0.85003"
           size="0.001" rgba="0 0 0 0"/>
   </body>
 </mujocoinclude>

@@ -64,3 +64,30 @@ def load_scene_camera_calibration(path: Path) -> SceneCameraCalibration:
     return SceneCameraCalibration(
         str(payload["serial_number"]), matrix, distortion, resolution
     )
+
+
+def load_recording_camera_calibration(recording: Path) -> SceneCameraCalibration:
+    """Use the raw recording's per-module calibration.bin, never guessed FOV.
+
+    Neon specifies OpenCV's eight-coefficient rational radial/tangential model,
+    not cv2.fisheye's four-coefficient model. Keep the original 1600x1200 pixel
+    matrix; rectified processing uses that same matrix and zero distortion.
+    """
+    from pupil_labs.neon_recording.calib import Calibration
+
+    recording = Path(recording)
+    path = recording / "calibration.bin"
+    if path.stat().st_size != Calibration.dtype.itemsize:
+        raise ValueError("Invalid Neon calibration.bin size")
+    native = Calibration(path)
+    info = json.loads((recording / "info.json").read_text())
+    serial = str(native.serial)
+    if serial != str(info["module_serial_number"]):
+        raise ValueError("Recording and binary camera calibration serials differ")
+    matrix = np.asarray(native.scene_camera_matrix, dtype=float).copy()
+    distortion = np.asarray(native.scene_distortion_coefficients, dtype=float).reshape(-1).copy()
+    if (matrix.shape != (3, 3) or distortion.shape != (8,)
+            or not np.isfinite(matrix).all() or not np.isfinite(distortion).all()
+            or not np.allclose(matrix[2], [0, 0, 1]) or min(matrix[0, 0], matrix[1, 1]) <= 0):
+        raise ValueError("Invalid native scene camera intrinsics")
+    return SceneCameraCalibration(serial, matrix, distortion, (1600, 1200))

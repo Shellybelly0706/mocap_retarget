@@ -62,21 +62,22 @@ centred and sit 0.01 mm above the face to avoid flicker.
 
 | Cube | ID | Full sticker width | Detection boundary width |
 | --- | --- | --- | --- |
-| Small red (5 cm) | 0 | 40 mm | 20 mm |
-| Small blue (5 cm) | 1 | 40 mm | 20 mm |
-| Large red (7 cm) | 2 | 56 mm | 28 mm |
-| Large blue (7 cm) | 3 | 56 mm | 28 mm |
+| Small red (5 cm) | 0 | 50 mm | 30 mm |
+| Small blue (5 cm) | 1 | 50 mm | 30 mm |
+| Large red (7 cm) | 2 | 70 mm white top, 50 mm code | 30 mm |
+| Large blue (7 cm) | 3 | 70 mm white top, 50 mm code | 30 mm |
 
-Textures preserve all 10 × 10 modules of the official tag images, including
-outer code bits, with one added white module around each edge (12 × 12 total).
-The Standard52h13 detection boundary spans the central **6 modules**, so for
-pose estimation use 20/28 mm, rather than the full sticker width. The default
-overview is distant; zoom in for tag inspection or detection.
+Textures preserve the official 10 × 10 modules with **no added white margin**,
+matching the user's physical printed tags. The Standard52h13 detector boundary
+spans the central **6 modules**. Use 30 mm for the table tag. Cube reconstruction calibrates actual code scale
+from the known initial resting heights. The physical layout photo shows roughly
+50 mm patterns on both cube sizes; the large cube's white top is 70 mm wide.
+The model renders a separate white backing for those large tops.
 
 Source: [AprilRobotics tag images](https://github.com/AprilRobotics/apriltag-imgs)
 and [family definition](https://github.com/AprilRobotics/apriltag/blob/master/tagStandard52h13.c).
 `apriltags/source.json` records the source commit, hashes, cube-to-ID mapping and
-physical sizes. Images were padded with white and enlarged with nearest-neighbour
+physical sizes. Images were enlarged with nearest-neighbour
 sampling; the codes were not redrawn. The upstream BSD licence is retained in
 `apriltags/LICENSE`. No AprilTag detector package is needed to view the scene.
 
@@ -87,20 +88,21 @@ tabletop: +X, −Y (lower-right when viewed from above with +X right and +Y up).
 Its **50 mm square sticker is flush with both the front and right table edges**.
 The visible face centre is **(0.425, −0.275, 0.85003) m** relative to the table
 body (floor-centre origin), or **(−0.025, +0.025, 0.00003) m** relative to the
-tabletop calibration frame. Its detector boundary width is **25 mm**; the full
+tabletop calibration frame. Its detector boundary width is **30 mm**; the full
 white-backed sticker is 50 mm wide. This reference remains stationary while the
 cubes are dynamic.
 
 `table_apriltag_4_reference` is an invisible site at the sticker face centre,
-with axes aligned to the table. Detector corner order must be mapped to these
-axes before using it as a pose reference. The tag is a visual-only sticker with
+with the observed detector convention: +X follows table +X, while +Y and +Z
+point along table −Y and −Z. Detector corner 1 extends to the physical
+front-right corner. This is separate from the table frame, whose +Z is upward. The tag is a visual-only sticker with
 no collision or mass contribution. Its source, hashes and dimensions are recorded
 alongside the cube tags in `apriltags/source.json`.
 
 ## Table calibration frame
 
 The `table_frame` site defines a separate calibration origin at the **front-right
-corner of the tabletop**, world position (0.45, −0.30, 0.85) m. +X follows the 90 cm side, +Y the
+corner of the tabletop**, local asset position (0.45, −0.30, 0.85) m; its world pose comes from the fixed baseline reference. +X follows the 90 cm side, +Y the
 60 cm side toward the back, and +Z points upward. The table body's original
 floor-centre origin is retained.
 
@@ -114,3 +116,38 @@ Relative to this corner frame the tabletop spans X=[−0.90, 0] m and
 Y=[0, +0.60] m, with its surface at Z=0. The corner origin is at the sticker's
 outer front-right corner; ID 4's centre is 25 mm inward from each edge, at
 (−0.025, +0.025, +0.00003) m including the tiny rendering separation.
+
+## Fixed baseline world pose
+
+`table_reference.json` records the user-designated fixed ground-truth reference
+for this test scene, extracted from the 601-frame baseline recording
+`data/baseline/Table_Take 2026-12-04 01.48.35 PM.csv`. It retains the recording
+hash, marker correspondence, raw observed-marker provenance, 1 cm marker-height
+correction, rotation and forward/inverse transforms. The original source CSV is
+not needed to open the saved scene.
+
+The front-right tabletop origin is fixed in **native Motive global coordinates**
+at approximately **(−0.516873, −0.202662, +0.862993) m**, with the recorded full
+orientation (including the approximately 0.90° table-normal tilt). This is the
+chosen scene ground truth, retaining the extraction's uncorrected horizontal
+marker-inset uncertainty; it is not an independently surveyed corner.
+
+The `baseline_table_placement` MJCF frame transforms the table and all four
+initial cube poses into that world. The table/tag remain fixed and the cubes
+retain free joints and world gravity. Dimensions, sticker positions and corner
+axes are checked in table-local coordinates; the compiled corner world pose is
+checked against the saved reference. The illustrative floor remains world Z=0;
+leg/floor agreement was not surveyed by this recording.
+
+Both interactive and PNG modes aim the orbit camera at the table's **world-space
+geometric centre**, with heading relative to the table. The camera remains free to
+orbit, pan and zoom. To replace the reference in future, regenerate the saved
+MJCF placement and reference JSON together; validation rejects disagreement.
+
+## Neon and cube reconstruction playback
+
+When `data/1204/reconstruction/neon_imu_tag4` exists, the normal visualization
+entrypoint loads the calibrated independent Neon CAD and reconstructed cube poses.
+Use `--table-only` for the gravity-enabled synthetic scene. See
+[Neon/IMU and cube reconstruction](../../../docs/neon_imu.md) for processing,
+controls, frame previews, camera-pose sources and calibration diagnostics.

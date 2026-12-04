@@ -1,0 +1,170 @@
+{
+  "status": "provisional_surface_pose; 1 cm height corrected, horizontal marker-to-corner insets unknown",
+  "source": {
+    "path": "data/baseline/Table_Take 2026-12-04 01.48.35 PM.csv",
+    "sha256": "fda8bca54ad166f961217b967a7a3a22631eddc2f453c60368e2bf6644798a91",
+    "units": "metres",
+    "coordinate_space": "native Motive Global; assumed +Z up",
+    "point_group": "Marker (observed), not solved Rigid Body Marker",
+    "frame_rate_hz": 120.0,
+    "frames": 601,
+    "complete_marker_triplets": 601,
+    "first_exported_frame": 0,
+    "last_exported_frame": 600,
+    "capture_start_frame_metadata": "31799",
+    "first_time_s": 0.0,
+    "last_time_s": 5.0
+  },
+  "corner_assignment": {
+    "front_right_origin": "unmarked; inferred",
+    "back_right": "RigidBody_Table:Marker1",
+    "back_left": "RigidBody_Table:Marker2",
+    "front_left": "RigidBody_Table:Marker3"
+  },
+  "assignment_basis": "right-angle corner and 90/60 cm edge ordering, with right-handed +Z-up normal; user confirmed other three corners are marked",
+  "marker_medians_m": {
+    "Marker1": [
+      0.062344,
+      -0.203409,
+      0.863983
+    ],
+    "Marker2": [
+      0.056926,
+      0.676793,
+      0.865904
+    ],
+    "Marker3": [
+      -0.522136,
+      0.677518,
+      0.874914
+    ]
+  },
+  "measured_lengths_m": {
+    "Marker1_Marker2_long_edge": 0.8802209563581181,
+    "Marker2_Marker3_short_edge": 0.5791324650587291,
+    "Marker1_Marker3_diagonal": 1.0572454891372203
+  },
+  "nominal_tabletop_dimensions_m": [
+    0.9,
+    0.6
+  ],
+  "marker_height_above_surface_m": 0.01,
+  "missing_corner_formula": "p_surface_proxy = p_Marker1 + p_Marker3 - p_Marker2 - 0.01 * table_normal",
+  "marker_plane_origin_global_m": [
+    -0.5167170000000001,
+    -0.202683,
+    0.872992
+  ],
+  "origin_global_m": [
+    -0.5168725511778771,
+    -0.20266213563282306,
+    0.862993231650386
+  ],
+  "origin_temporal_std_mm": [
+    0.015271451951014483,
+    0.016843147992518962,
+    0.01869635437177424
+  ],
+  "rotation_global_from_table": [
+    [
+      0.0024355646440522936,
+      0.9998760454853766,
+      0.015555117787701285
+    ],
+    [
+      -0.9999947770936012,
+      0.0024683126507232724,
+      -0.002086436717693386
+    ],
+    [
+      -0.00212457298846162,
+      -0.015549954893275389,
+      0.9998768349614036
+    ]
+  ],
+  "T_global_from_table": [
+    [
+      0.0024355646440522936,
+      0.9998760454853766,
+      0.015555117787701285,
+      -0.5168725511778771
+    ],
+    [
+      -0.9999947770936012,
+      0.0024683126507232724,
+      -0.002086436717693386,
+      -0.20266213563282306
+    ],
+    [
+      -0.00212457298846162,
+      -0.015549954893275389,
+      0.9998768349614036,
+      0.862993231650386
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_table_from_global": [
+    [
+      0.0024355646440522936,
+      -0.9999947770936012,
+      -0.00212457298846162,
+      -0.1995687085271385
+    ],
+    [
+      0.9998760454853766,
+      0.0024683126507232724,
+      -0.015549954893275389,
+      0.5307282218302442
+    ],
+    [
+      0.015555117787701285,
+      -0.002086436717693386,
+      0.9998768349614036,
+      -0.8552697693619703
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "axes": "X toward the right along long edge; Y toward the back along short edge; Z upward normal",
+  "orientation_method": "nearest proper orthonormal rotation to normalized measured long/short edges and their normal",
+  "measured_edge_angle_degrees": 89.57369695248356,
+  "normal_tilt_from_global_z_degrees": 0.8992611088009302,
+  "limitations": [
+    "This origin extrapolates the marker rectangle and projects 1 cm down to the surface; horizontal marker insets remain unknown.",
+    "Marker-centre height is corrected using the user-supplied 1 cm; edge insets remain uncorrected.",
+    "Measured edges are approximately 88.0 and 57.9 cm, smaller than the nominal 90 and 60 cm.",
+    "Small temporal variation measures repeatability, not absolute accuracy.",
+    "The exported RigidBody_Table origin is a different pivot; its translation was not used as the table corner.",
+    "The head, nose, IMU, camera and AprilTags were not used to derive this mocap-space estimate."
+  ],
+  "reference_use": "User-designated fixed test-scene ground truth; retains extraction uncertainty",
+  "table_frame_origin": "front-right tabletop corner",
+  "table_frame_in_asset_body_m": [
+    0.45,
+    -0.3,
+    0.85
+  ],
+  "table_is_fixed": true,
+  "asset_placement": {
+    "position_global_m": [
+      -0.23122759174163376,
+      0.24984947906455388,
+      0.009388993310018079
+    ],
+    "quaternion_global_from_asset_wxyz": [
+      0.7079513952695092,
+      -0.004754393545074021,
+      0.006243257268188746,
+      -0.7062175581339343
+    ]
+  }
+}

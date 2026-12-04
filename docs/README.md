@@ -13,6 +13,7 @@ command. Run all guide commands from the repository root unless stated otherwise
 | [Data and alignment](alignment.md) | Recording folders, timestamps, paired-session exports and clock assumptions |
 | [GPU fitting](fitting.md) | Preflight, smoke/full runs, surface layouts, neutral shape, head/IMU constraints and current evidence |
 | [Playback](playback.md) | Native MuJoCo/video windows, Player settings, saved results and previews |
+| [Neon IMU and cube reconstruction](neon_imu.md) | Initial table-tag world calibration, visual translation and independent glasses/cube playback |
 | [Architecture and APIs](architecture.md) | Reusable modules, responsibilities and programmatic entry points |
 | [Roadmap and limitations](roadmap.md) | Unmapped hands, calibration, temporal accuracy and collection work |
 | [Research papers](papers/README.md) | ARCTIC and OCDM PDFs, sources and citations |

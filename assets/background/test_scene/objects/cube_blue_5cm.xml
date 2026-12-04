@@ -7,7 +7,7 @@
           density="500" friction="0.8 0.005 0.0001" rgba="0.025 0.11 0.55 1"/>
     <!-- TagStandard52h13 ID 1; visual-only sticker rigidly attached to +Z. -->
     <geom name="cube_blue_5cm_apriltag_1" type="box"
-          pos="0 0 0.02502" size="0.02 0.02 0.00001"
+          pos="0 0 0.02502" size="0.025 0.025 0.00001"
           material="apriltag_52h13_1" mass="0" contype="0" conaffinity="0"/>
   </body>
 </mujocoinclude>
