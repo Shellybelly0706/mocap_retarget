@@ -58,6 +58,19 @@ unmapped, head/mount calibration needs improvement, and Motive/Neon clock
 agreement is unverified. Defaults use neutral mean shape, fixed unobserved legs
 and mean fingers. See the [roadmap and limitations](docs/roadmap.md).
 
+## Table test scene
+
+Inspect a standalone 90 × 60 cm table with an 85 cm floor-to-top height:
+
+```bash
+python tests/visualize_test_scene.py
+python tests/visualize_test_scene.py --check-only
+```
+
+See the [table scene asset guide](assets/background/test_scene/README.md) for
+headless PNG rendering and reusable MJCF geometry. No capture or fitting assets
+are needed.
+
 ## Documentation
 
 The [documentation index](docs/README.md) contains environment, alignment,

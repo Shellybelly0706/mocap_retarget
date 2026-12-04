@@ -24,6 +24,7 @@ command. Run all guide commands from the repository root unless stated otherwise
 - [Neon CAD, camera and IMU reference](../assets/neon/README.md).
 - [Neon clock-offset monitor](../src/neon/README.md).
 - [Scene backgrounds](../assets/background/README.md).
+- [Standalone table test scene](../assets/background/test_scene/README.md).
 
 The fitter remains experimental. Fourteen custom hand markers are unidentified,
 head/mount calibration needs improvement, and Motive/Neon clock agreement remains

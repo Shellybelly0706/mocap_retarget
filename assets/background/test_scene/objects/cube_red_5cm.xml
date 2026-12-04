@@ -1,0 +1,13 @@
+<mujocoinclude>
+  <!-- Metres; origin at cube centre. Include directly inside worldbody.
+       A free joint enables gravity and contact with the table and other cubes. -->
+  <body name="cube_red_5cm" pos="-0.18 -0.12 0.875">
+    <freejoint name="cube_red_5cm_joint"/>
+    <geom name="cube_red_5cm_geom" type="box" size="0.025 0.025 0.025"
+          density="500" friction="0.8 0.005 0.0001" rgba="0.55 0.025 0.025 1"/>
+    <!-- TagStandard52h13 ID 0; visual-only sticker rigidly attached to +Z. -->
+    <geom name="cube_red_5cm_apriltag_0" type="box"
+          pos="0 0 0.02502" size="0.02 0.02 0.00001"
+          material="apriltag_52h13_0" mass="0" contype="0" conaffinity="0"/>
+  </body>
+</mujocoinclude>

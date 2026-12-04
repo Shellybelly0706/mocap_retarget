@@ -1,0 +1,24 @@
+<mujocoinclude>
+  <asset>
+    <texture name="apriltag_52h13_0" type="2d" file="apriltags/tag52_13_00000.png"/>
+    <material name="apriltag_52h13_0" texture="apriltag_52h13_0"
+              texrepeat="1 1" texuniform="false" rgba="1 1 1 1"
+              emission="0.3" specular="0" shininess="0"/>
+    <texture name="apriltag_52h13_1" type="2d" file="apriltags/tag52_13_00001.png"/>
+    <material name="apriltag_52h13_1" texture="apriltag_52h13_1"
+              texrepeat="1 1" texuniform="false" rgba="1 1 1 1"
+              emission="0.3" specular="0" shininess="0"/>
+    <texture name="apriltag_52h13_2" type="2d" file="apriltags/tag52_13_00002.png"/>
+    <material name="apriltag_52h13_2" texture="apriltag_52h13_2"
+              texrepeat="1 1" texuniform="false" rgba="1 1 1 1"
+              emission="0.3" specular="0" shininess="0"/>
+    <texture name="apriltag_52h13_3" type="2d" file="apriltags/tag52_13_00003.png"/>
+    <material name="apriltag_52h13_3" texture="apriltag_52h13_3"
+              texrepeat="1 1" texuniform="false" rgba="1 1 1 1"
+              emission="0.3" specular="0" shininess="0"/>
+    <texture name="apriltag_52h13_4" type="2d" file="apriltags/tag52_13_00004.png"/>
+    <material name="apriltag_52h13_4" texture="apriltag_52h13_4"
+              texrepeat="1 1" texuniform="false" rgba="1 1 1 1"
+              emission="0.3" specular="0" shininess="0"/>
+  </asset>
+</mujocoinclude>

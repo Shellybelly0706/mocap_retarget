@@ -1,0 +1,25 @@
+<mujocoinclude>
+  <!-- Metres; origin is the centre of the footprint at floor level, +Z up.
+       Include inside a scene's worldbody. All five boxes are fixed/collidable. -->
+  <body name="test_table" pos="0 0 0">
+    <geom name="table_top" type="box" size="0.45 0.30 0.015"
+          pos="0 0 0.835" rgba="0.64 0.40 0.20 1"/>
+    <geom name="table_leg_front_left" type="box" size="0.025 0.025 0.41"
+          pos="-0.395 -0.245 0.41" rgba="0.20 0.23 0.27 1"/>
+    <geom name="table_leg_front_right" type="box" size="0.025 0.025 0.41"
+          pos="0.395 -0.245 0.41" rgba="0.20 0.23 0.27 1"/>
+    <geom name="table_leg_back_left" type="box" size="0.025 0.025 0.41"
+          pos="-0.395 0.245 0.41" rgba="0.20 0.23 0.27 1"/>
+    <geom name="table_leg_back_right" type="box" size="0.025 0.025 0.41"
+          pos="0.395 0.245 0.41" rgba="0.20 0.23 0.27 1"/>
+    <!-- Calibration frame: front-right tabletop corner; +X right, +Y back, +Z up.
+         Invisible site supplies the exact pose for viewer/render debug arrows. -->
+    <site name="table_frame" pos="0.45 -0.30 0.85" size="0.001" rgba="0 0 0 0"/>
+    <!-- Fixed calibration tag: front-right (+X,-Y), 5 cm sticker flush with both edges. -->
+    <geom name="table_apriltag_4" type="box" pos="0.425 -0.275 0.85002"
+          size="0.025 0.025 0.00001" material="apriltag_52h13_4"
+          mass="0" contype="0" conaffinity="0"/>
+    <site name="table_apriltag_4_reference" pos="0.425 -0.275 0.85003"
+          size="0.001" rgba="0 0 0 0"/>
+  </body>
+</mujocoinclude>
