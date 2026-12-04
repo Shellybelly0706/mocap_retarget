@@ -15,7 +15,9 @@
       "detection_boundary_width_m": 0.03,
       "extra_white_margin_modules": 0,
       "printed_pattern_width_m": 0.05,
-      "texture_mapped_width_m": 0.05
+      "texture_mapped_width_m": 0.05,
+      "cube_edge_m": 0.05,
+      "pattern_scale_basis": "User clarification and independent perspective-normalized RGB top-face ratios: nominal 50 mm print, centred on the cube face; not a fitted depth scale."
     },
     {
       "cube": "cube_blue_5cm",
@@ -28,7 +30,9 @@
       "detection_boundary_width_m": 0.03,
       "extra_white_margin_modules": 0,
       "printed_pattern_width_m": 0.05,
-      "texture_mapped_width_m": 0.05
+      "texture_mapped_width_m": 0.05,
+      "cube_edge_m": 0.05,
+      "pattern_scale_basis": "User clarification and independent perspective-normalized RGB top-face ratios: nominal 50 mm print, centred on the cube face; not a fitted depth scale."
     },
     {
       "cube": "cube_red_7cm",
@@ -37,13 +41,14 @@
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00002.png",
       "source_sha256": "5586cbad1b81d4a2467738d23230997cf20aec6ca8027cfdc3402b53ee7143e8",
       "texture_sha256": "4e5adf3c70dea40eea35694b3d37e7621bb2bf9d1c7c7d7af448a46c9e90a15d",
-      "sticker_width_m": 0.07,
+      "sticker_width_m": 0.05,
       "detection_boundary_width_m": 0.03,
       "extra_white_margin_modules": 0,
       "printed_pattern_width_m": 0.05,
       "texture_mapped_width_m": 0.05,
       "white_top_face_width_m": 0.07,
-      "pattern_scale_basis": "Physical layout photo and first-ten-frame resting-height calibration: approximately 5 cm code on 7 cm white top"
+      "pattern_scale_basis": "User clarification and independent perspective-normalized RGB top-face ratios: nominal 50 mm print, centred on the cube face; not a fitted depth scale.",
+      "cube_edge_m": 0.07
     },
     {
       "cube": "cube_blue_7cm",
@@ -52,13 +57,14 @@
       "source_url": "https://raw.githubusercontent.com/AprilRobotics/apriltag-imgs/f3fd9a7add5bfd82a886fc65240fdb8e3c9ac5a1/tagStandard52h13/tag52_13_00003.png",
       "source_sha256": "4e9ca2dd63132233e350abb156179fb79d6cfe67ea1f7340fbfdc4e3c56da9df",
       "texture_sha256": "afea03e4dbb72ea436d9ea2358b5e47ef35529013a546db87e9fd5728d8b2e2d",
-      "sticker_width_m": 0.07,
+      "sticker_width_m": 0.05,
       "detection_boundary_width_m": 0.03,
       "extra_white_margin_modules": 0,
       "printed_pattern_width_m": 0.05,
       "texture_mapped_width_m": 0.05,
       "white_top_face_width_m": 0.07,
-      "pattern_scale_basis": "Physical layout photo and first-ten-frame resting-height calibration: approximately 5 cm code on 7 cm white top"
+      "pattern_scale_basis": "User clarification and independent perspective-normalized RGB top-face ratios: nominal 50 mm print, centred on the cube face; not a fitted depth scale.",
+      "cube_edge_m": 0.07
     },
     {
       "object": "table_front_right",

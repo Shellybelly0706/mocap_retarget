@@ -88,7 +88,7 @@ def reconstruct_cubes(detections, camera_poses, initial_camera_poses, matrix,
                     not .2 * edge < boundary < .9 * edge):
                 raise ValueError(f'Cube {tag}: incompatible saved tag-scale reference')
             boundaries[tag] = boundary
-            calibration.append({**reference, 'scale_source': 'provided saved cube calibration',
+            calibration.append({**reference, 'scale_source': reference.get('scale_source', 'provided saved cube calibration'),
                                 'source_video_frames': []})
             continue
         estimates=[];frames=[]
@@ -159,7 +159,7 @@ def reconstruct_cubes(detections, camera_poses, initial_camera_poses, matrix,
             'planar_pose_policy':'Refine both IPPE solutions; require the printed face toward the observing camera and, for this tabletop setup, above the table hemisphere. Resolve subpixel ties with causal orientation continuity; never billboard the texture.',
             'face_down_rejected_frames':{str(j):int(face_rejected[:,j].sum()) for j in range(4)},
             'alternative_pose_selected_frames':{str(j):int(alternative_selected[:,j].sum()) for j in range(4)},
-            'motion_mode':'full_6dof_with_unilateral_table_lower_bound','method':'Printed tag boundaries calibrated from known cube heights in the initial resting setting; no cube edge/tag-width conflation',
+            'motion_mode':'full_6dof_with_unilateral_table_lower_bound','method':('Explicit physical tag boundaries; cube edge and print width kept separate' if boundary_reference is not None else 'Printed tag boundaries calibrated from initial resting heights'),
             'tags':calibration,'initial_resting_setting_assumed':boundary_reference is None,
             'physical_constraint':'Lifting and tilting are retained; only the lowest oriented-box vertex is constrained above the table plane. All normal corrections are recorded; values >3 cm are flagged as low confidence, not hidden.',
             'large_correction_frames':{str(i):int(np.sum(valid[:,i]&(corrections[:,i]>.03))) for i in range(4)},

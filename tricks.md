@@ -32,8 +32,11 @@ visual and native-IMU result arrays and replay choices explicitly distinct.
 ## Objects
 > There are always four physical cubes: IDs 0/1/2/3 are small red/blue, large red/blue.
 
-Edges and confirmed printed extents are 5/5/7/7cm. tagStandard52h13 detector boundary
-is 6/10 of the full print. Table tag4 is a 5cm print. Keep raw PnP separately;
+Cube edges are 5/5/7/7cm; all full printed patterns are nominal 5cm. The large
+cubes have centred prints and 1cm white face margin on each side. Validate scale
+from perspective-normalized RGB face/print ratios, independently of camera pose
+or a tabletop support correction. tagStandard52h13 detector boundary is 6/10
+of the full print, hence 3cm for every cube. Table tag4 is a 5cm print. Keep raw PnP separately;
 resolve tagged-face-down solutions, allow lifted/tilted cubes, record holds and
 support corrections. No unseen motion is measured by a hold. Full physics/contact
 reconstruction and hidden motion remain uncertain.
@@ -50,3 +53,50 @@ Historical full-project rules and audit remain on chi at c4a627c. The initial pa
 results failed badly (about 46 degrees orientation discrepancy at take1 row194).
 This branch reruns the experiment from raw video/IMU, preserves global timing,
 and investigates rather than hides that disagreement.
+
+## Replay motion filtering
+> Keep missing cubes fixed in world coordinates; never attach a held cube to the camera.
+
+Smooth motion is a causal display layer, precomputed from original timestamps so
+seeking is deterministic. Use SE(3) position/rotation interpolation, confirm large
+jumps, reject weak/clipped tags and large support corrections. Hold the accepted
+WORLD target on missing observations; finish easing to it rather than freezing
+halfway. Reacquisition advances using one frame's dt and its confirmation survives
+short missed-detection gaps. Image-validated fusion reports support uncertainty
+without automatically discarding a visible cube for seconds.
+Do not extrapolate hidden cube motion. Reapply oriented-box support after filtering
+without forcing lifted cubes onto the surface. Keep native camera rotation exact
+in IMU mode. Provide the raw toggle and disclose smoothing lag; do not report the
+smoothed view as improved measurement accuracy or alter alignment timestamps.
+
+## Tag/RGB observation fusion
+> A missed decode is not necessarily a missing visible object.
+
+Anchor IDs with real decodes, then track the tag image patch with bidirectional
+flow, homography inliers and appearance correlation. Record RGB tracks separately
+from decodes; stop on occlusion, image exit or inconsistent appearance. Never infer
+IDs by colour alone. Apply the smoothed camera correction only to current object
+observations, never to missing objects' accepted world targets. Validate reported
+failure frames and the last frames, not just average smoothness. Partial table
+silhouettes can admit wrong 3D camera poses despite low image residual: do not
+promote them to ground truth without additional constraints and validation.
+
+## Offline contact reconstruction
+> Untouched objects have one constant tabletop pose; noisy image depth must not make them hover.
+
+Use tag/RGB observations plus an explicitly labelled hand proximity estimate to
+separate rest, handling, settling and uncertain occlusion. Remove cube silhouettes
+from glove/skin masks; require persistence before state changes. Do not equate
+nearby hands with measured contact forces. Resting intervals are upright and fixed
+in world coordinates. Fit support XY/yaw from multiple observations, preferring
+full table-outline camera anchors. Correct depth along the camera centre ray to
+the known cube-centre height plane, not by changing only Z. State clearly that
+this offline fit uses later observations in the interval.
+
+Preserve lifts/tilts while handling. In this placement task, release is not a throw:
+use upright placement, gravity/contact settling and a fitted support constraint.
+Sleep at contact. Freeze occluded uncertain motion rather than making it follow
+the camera. Keep source arrays untouched and provide a contact-prior toggle.
+Check actual real/sim frames and the ending: gravity alone can freeze bad XY or
+make noisy rotations topple cubes incorrectly. Report remaining camera mismatch
+separately. Physical plausibility is not independent geometric accuracy.

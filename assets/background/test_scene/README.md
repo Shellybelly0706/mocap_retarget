@@ -64,14 +64,15 @@ centred and sit 0.01 mm above the face to avoid flicker.
 | --- | --- | --- | --- |
 | Small red (5 cm) | 0 | 50 mm | 30 mm |
 | Small blue (5 cm) | 1 | 50 mm | 30 mm |
-| Large red (7 cm) | 2 | 70 mm full print (user specification) | 42 mm |
-| Large blue (7 cm) | 3 | 70 mm full print (user specification) | 42 mm |
+| Large red (7 cm) | 2 | 50 mm centred on 70 mm white top | 30 mm |
+| Large blue (7 cm) | 3 | 50 mm centred on 70 mm white top | 30 mm |
 
 Textures preserve the official 10 × 10 modules with **no added white margin**,
 matching the user's physical printed tags. The Standard52h13 detector boundary
-spans the central **6 modules**. Use 30 mm for the table tag. Cube reconstruction calibrates actual code scale
-from the known initial resting heights. The physical layout photo shows roughly
-50 mm patterns on both cube sizes; the large cube's white top is 70 mm wide.
+spans the central **6 modules**. Use 30 mm for every tag. Cube reconstruction reads explicit physical print
+sizes from `apriltags/source.json`, separately from cube dimensions. Independent
+perspective-normalized RGB ratios support nominal 50 mm patterns on both cube
+sizes; the large cube's white top is 70 mm wide, leaving 10 mm on each side.
 The model renders a separate white backing for those large tops.
 
 Source: [AprilRobotics tag images](https://github.com/AprilRobotics/apriltag-imgs)

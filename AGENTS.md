@@ -26,8 +26,10 @@ visual rotation as the IMU result. Report tracking gaps and validation scope.
 Use recording calibration.bin and rational8 distortion. Compare identical source
 frames and pixel canvases. Table is 90x60cm, 85cm high with fixed world reference.
 Four cubes are 5/5/7/7cm red/blue/red/blue, tags 0/1/2/3; tag4 is 5cm at the table
-corner. User-specified full cube prints are 5/5/7/7cm; do not infer alternate sizes
-silently. Holds, support and filtering are estimates, not independent accuracy.
+corner. All four full printed patterns are nominal 5cm; large-cube prints are centred
+on the 7cm white top, leaving 1cm each side. Standard52h13 detector boundary is
+3cm (6/10 of the print), never the 7cm cube edge. RGB ratio validation supports
+this user clarification; preserve the distinction in geometry and PnP. Holds, support and filtering are estimates, not independent accuracy.
 
 Save fresh derived output in ignored data/ and comparisons in timestamped report/
 folders. Do not overwrite historical results. Run relevant unit checks and actual

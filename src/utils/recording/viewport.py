@@ -82,6 +82,9 @@ class MujocoWindow:
         self.last_mouse = (0., 0.)
         if not glfw.init():
             raise RuntimeError('MuJoCo viewing requires an available desktop display')
+        # MuJoCo's offscreen GLFW context leaves VISIBLE=False globally.
+        # Every interactive window must opt back into desktop visibility.
+        glfw.window_hint(glfw.VISIBLE, glfw.TRUE)
         glfw.window_hint(glfw.DEPTH_BITS, 24)
         glfw.window_hint(glfw.STENCIL_BITS, 8)
         self.window = glfw.create_window(width, height, 'MuJoCo | ' + scene.label, None, None)
@@ -180,6 +183,7 @@ class VideoWindow:
         self.on_key = on_key
         self.closed = False
         self.frame_size = None
+        glfw.window_hint(glfw.VISIBLE, glfw.TRUE)
         self.window = glfw.create_window(width, height, 'Neon | Front camera', None, share)
         if not self.window:
             raise RuntimeError('Could not open the Neon video window')

@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation
 
 
 class CameraMatchedRenderer:
-    def __init__(self,matrix,size,*,scene_path=None):
+    def __init__(self,matrix,size,*,scene_path=None,include_glasses=False):
         import mujoco
         from utils.neon.camera import SceneCameraCalibration
         from utils.test_scene.xml import _expanded_xml
@@ -16,6 +16,9 @@ class CameraMatchedRenderer:
         camera_body=ET.SubElement(root.find('worldbody'),'body',name='real2sim_camera_body',mocap='true')
         attributes=SceneCameraCalibration('recording',np.asarray(matrix),np.zeros(8),tuple(size)).mjcf_attributes()
         ET.SubElement(camera_body,'camera',name='real2sim_camera',**attributes)
+        if include_glasses:
+            from utils.test_scene.glasses import attach_glasses_to_camera
+            attach_glasses_to_camera(root,camera_body)
         self.names=['cube_red_5cm','cube_blue_5cm','cube_red_7cm','cube_blue_7cm']
         for name in self.names:
             body=root.find(f".//body[@name='{name}']")
@@ -34,7 +37,18 @@ class CameraMatchedRenderer:
         self.table_geom=self.model.geom('table_top').id
         self.renderer=mujoco.Renderer(self.model,height=size[1],width=size[0])
         self.option=mujoco.MjvOption();self.option.flags[mujoco.mjtVisFlag.mjVIS_TRANSPARENT]=0
+        # Glasses are an observer visualization; exclude them from sensor images.
+        self.option.geomgroup[3]=0
         self.last_cube=np.full((4,4,4),np.nan)
+
+    def set_cube_print_widths(self, widths):
+        """Keep old result replay faithful to the scale recorded in its report."""
+        widths = np.asarray(widths, float)
+        if widths.shape != (4,) or not np.isfinite(widths).all() or np.any(widths <= 0):
+            raise ValueError("Expected four positive full printed widths")
+        for j, name in enumerate(self.names):
+            geom = self.model.geom(f"{name}_apriltag_{j}").id
+            self.model.geom_size[geom, :2] = widths[j] / 2
 
     def render(self,world_camera,cubes,*,hold=True,segmentation=True):
         import mujoco

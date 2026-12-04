@@ -83,6 +83,8 @@ def validate_table_scene() -> dict:
         raise ValueError("Expected four free-floating cubes")
     cubes = []
     tags = {}
+    from utils.test_scene.geometry import cube_tag_references
+    tag_refs = cube_tag_references()
     for cm in (5, 7):
         for color, rgba in (("red", [0.55, 0.025, 0.025, 1]),
                             ("blue", [0.025, 0.11, 0.55, 1])):
@@ -115,7 +117,7 @@ def validate_table_scene() -> dict:
                 raise ValueError(f"Incorrect AprilTag texture/material on {name}")
             if not np.allclose(model.geom_pos[tag], [0, 0, half + 0.00002]):
                 raise ValueError(f"AprilTag must sit on the top face of {name}")
-            if not np.allclose(model.geom_size[tag], [half, half, 0.00001]):
+            if not np.allclose(model.geom_size[tag], [tag_refs[tag_id]['printed_pattern_width_m']/2, tag_refs[tag_id]['printed_pattern_width_m']/2, 0.00001]):
                 raise ValueError(f"Unexpected AprilTag sticker dimensions on {name}")
             if model.geom_contype[tag] or model.geom_conaffinity[tag]:
                 raise ValueError("AprilTag stickers must remain visual-only")
