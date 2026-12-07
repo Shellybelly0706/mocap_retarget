@@ -10,6 +10,32 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from utils.recording.viewport import PairedViewport
+from utils.recording.player import RecordingPlayer
+
+
+class OverlayCanvas:
+    def __init__(self):
+        self.deleted = []
+        self.text = None
+        self.rectangle = None
+        self.lowered = None
+
+    def delete(self, tag):
+        self.deleted.append(tag)
+
+    def create_text(self, x, y, **options):
+        self.text = (x, y, options)
+        return 1
+
+    def bbox(self, _item):
+        return (12, 10, 220, 30)
+
+    def create_rectangle(self, *bounds, **options):
+        self.rectangle = (bounds, options)
+        return 2
+
+    def tag_lower(self, item, below):
+        self.lowered = (item, below)
 
 
 class EmbeddedCameraTests(unittest.TestCase):
@@ -50,6 +76,33 @@ class EmbeddedCameraTests(unittest.TestCase):
         zoomed = camera.distance
         self.window._mouse_wheel(SimpleNamespace(num=5, delta=0))
         self.assertGreater(camera.distance, zoomed)
+
+    def test_semantic_overlay_is_drawn_at_panel_top_left(self):
+        canvas = OverlayCanvas()
+        self.window.semantic_text = "Left: open   |   Right: pinch"
+        self.window._draw_semantic_overlay(canvas)
+
+        self.assertIn("semantic_overlay", canvas.deleted)
+        self.assertEqual(canvas.text[:2], (12, 10))
+        self.assertEqual(
+            canvas.text[2]["text"], "Left: open   |   Right: pinch"
+        )
+        self.assertEqual(canvas.text[2]["anchor"], "nw")
+        self.assertEqual(canvas.lowered, (2, 1))
+
+    def test_player_formats_both_current_hand_labels(self):
+        player = RecordingPlayer.__new__(RecordingPlayer)
+        player.index = 4
+        player.hand_semantics = SimpleNamespace(
+            at_frame=lambda hand, frame: (
+                {"semantic": "grasp"} if hand == "right" and frame == 4 else None
+            )
+        )
+
+        self.assertEqual(
+            player._semantic_overlay_text(),
+            "Left: unlabeled   |   Right: grasp",
+        )
 
 
 if __name__ == '__main__':

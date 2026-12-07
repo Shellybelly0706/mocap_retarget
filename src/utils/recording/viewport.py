@@ -20,6 +20,7 @@ class PairedViewport(ttk.Frame):
         self.closed = False
         self.last_mouse = None
         self.video_rgb = None
+        self.semantic_text = "Left: unlabeled   |   Right: unlabeled"
         self._mujoco_photo = None
         self._video_photo = None
         self._resize_after = None
@@ -98,6 +99,35 @@ class PairedViewport(ttk.Frame):
         )
         setattr(owner, photo_attribute, photo)
 
+    def set_semantic_text(self, text):
+        self.semantic_text = str(text)
+
+    def _draw_semantic_overlay(self, canvas):
+        canvas.delete("semantic_overlay")
+        text = canvas.create_text(
+            12,
+            10,
+            text=self.semantic_text,
+            anchor="nw",
+            fill="white",
+            font=("TkDefaultFont", 11, "bold"),
+            tags="semantic_overlay",
+        )
+        bounds = canvas.bbox(text)
+        if bounds is None:
+            return
+        background = canvas.create_rectangle(
+            bounds[0] - 6,
+            bounds[1] - 4,
+            bounds[2] + 6,
+            bounds[3] + 4,
+            fill="#111820",
+            outline="#d7e3ee",
+            width=1,
+            tags="semantic_overlay",
+        )
+        canvas.tag_lower(background, text)
+
     def _schedule_resize_draw(self, _event=None):
         if self.closed:
             return
@@ -113,11 +143,13 @@ class PairedViewport(ttk.Frame):
             return
         rgb = render_mujoco(self.scene, self.renderer)
         self._show(self.mujoco_canvas, rgb, "_mujoco_photo", self)
+        self._draw_semantic_overlay(self.mujoco_canvas)
 
     def draw_video(self):
         if self.closed or self.video_rgb is None:
             return
         self._show(self.video_canvas, self.video_rgb, "_video_photo", self)
+        self._draw_semantic_overlay(self.video_canvas)
 
     def draw(self):
         self._resize_after = None

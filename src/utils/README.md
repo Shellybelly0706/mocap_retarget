@@ -14,5 +14,5 @@ maps intervals to Neon and Motive source frames, and prevents overlapping
 same-hand intervals. `smplx.cleanup` provides offline, provenance-preserving
 cleanup of fitted motion; the runnable entry point is `tests/clean_smplx.py`.
 `smplx.semantic_hand.apply_semantic_hand_completion` writes a separate,
-provenance-linked visualization completion for labeled pinch/grasp frames;
-`tests/apply_hand_semantics.py` is its runnable entry point.
+provenance-linked, reversible soft-constraint layer for labeled pinch/grasp
+frames; `tests/apply_hand_semantics.py` is its runnable entry point.

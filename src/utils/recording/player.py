@@ -279,6 +279,7 @@ class RecordingPlayer:
         self.scene.set_frame(self.index)
         video = read_video_frame(self.capture, self.index, self.video_state)
         self.viewport.set_video_frame(video)
+        self.viewport.set_semantic_text(self._semantic_overlay_text())
         self.viewport.draw()
         self.seeking = True
         self.slider.set(self.index)
@@ -294,6 +295,17 @@ class RecordingPlayer:
             + imu_status
         )
         self._refresh_annotation_status()
+
+    def _semantic_overlay_text(self):
+        labels = {}
+        for hand in ("left", "right"):
+            annotation = self.hand_semantics.at_frame(hand, self.index)
+            labels[hand] = (
+                "unlabeled"
+                if annotation is None
+                else str(annotation["semantic"])
+            )
+        return f"Left: {labels['left']}   |   Right: {labels['right']}"
 
     def _annotation_bounds(self):
         if self.selection_start is None and self.selection_end is None:

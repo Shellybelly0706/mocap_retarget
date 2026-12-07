@@ -38,15 +38,17 @@ class HandGeometry:
 DEFAULT_PARAMETERS = {
     "pca_components": 24,
     "pca_coefficient_limit": 3.0,
-    "pinch_trigger_m": 0.020,
     "pinch_target_m": 0.012,
     "pinch_canonical_m": 0.010,
-    "grasp_trigger_m": 0.050,
-    "grasp_target_m": 0.040,
-    "grasp_thumb_trigger_m": 0.040,
-    "grasp_thumb_target_m": 0.030,
+    "pinch_soft_scale_m": 0.010,
+    "pinch_weight": 1.0,
+    "grasp_surface_target_m": 0.008,
+    "grasp_soft_scale_m": 0.015,
+    "grasp_weight": 1.0,
+    "preservation_weight": 500.0,
+    "maximum_blend": 0.35,
+    "blend_search_steps": 66,
     "transition_seconds": 0.15,
-    "binary_search_iterations": 14,
 }
 
 
@@ -113,7 +115,7 @@ def _discover_hand_geometry(
     return HandGeometry(side, pose_start, wrist, first, terminal, tips)
 
 
-def _hand_metrics(
+def _hand_tip_positions(
     poses: np.ndarray,
     translations: np.ndarray,
     vertices: np.ndarray,
@@ -121,7 +123,7 @@ def _hand_metrics(
     weights: np.ndarray,
     parents: np.ndarray,
     geometry: HandGeometry,
-) -> dict[str, np.ndarray]:
+) -> tuple[dict[str, np.ndarray], np.ndarray]:
     positions, rotations = global_joint_motion(poses, joints, parents, translations)
     tips: dict[str, np.ndarray] = {}
     for name, vertex_id in geometry.tip_vertices.items():
@@ -137,8 +139,24 @@ def _hand_metrics(
     palm = np.mean(
         positions[:, (geometry.wrist, *geometry.first_joints)], axis=1
     )
+    return tips, palm
+
+
+def _hand_metrics(
+    poses: np.ndarray,
+    translations: np.ndarray,
+    vertices: np.ndarray,
+    joints: np.ndarray,
+    weights: np.ndarray,
+    parents: np.ndarray,
+    geometry: HandGeometry,
+) -> dict[str, np.ndarray]:
+    tips, palm = _hand_tip_positions(
+        poses, translations, vertices, joints, weights, parents, geometry
+    )
     output = {
         "thumb_index_m": np.linalg.norm(tips["thumb"] - tips["index"], axis=1),
+        "thumb_middle_m": np.linalg.norm(tips["thumb"] - tips["middle"], axis=1),
         "thumb_finger_midpoint_m": np.linalg.norm(
             tips["thumb"] - 0.5 * (tips["index"] + tips["middle"]), axis=1
         ),
@@ -191,8 +209,11 @@ def _canonical_pose(
         target = float(parameters["pinch_canonical_m"])
 
         def objective(coefficients: np.ndarray) -> float:
-            distance = evaluate(coefficients)["thumb_index_m"]
-            return ((distance - target) / 0.004) ** 2 + 0.02 * float(
+            metrics = evaluate(coefficients)
+            distances = np.asarray(
+                (metrics["thumb_index_m"], metrics["thumb_middle_m"])
+            )
+            return float(np.sum(((distances - target) / 0.004) ** 2)) + 0.02 * float(
                 coefficients @ coefficients
             )
 
@@ -229,17 +250,6 @@ def _canonical_pose(
         raise RuntimeError(f"Could not create {side} {semantic} pose: {optimized.message}")
     pose = (mean + optimized.x @ components).reshape(15, 3)
     metrics = evaluate(optimized.x)
-    if semantic == "pinch" and metrics["thumb_index_m"] > float(
-        parameters["pinch_target_m"]
-    ):
-        raise RuntimeError("optimized pinch pose does not meet the contact target")
-    if semantic == "grasp" and (
-        metrics["maximum_fingertip_palm_m"]
-        > float(parameters["grasp_target_m"])
-        or metrics["thumb_finger_midpoint_m"]
-        > float(parameters["grasp_thumb_target_m"])
-    ):
-        raise RuntimeError("optimized grasp pose does not meet the closure targets")
     return pose, optimized.x, metrics
 
 
@@ -340,36 +350,132 @@ def _temporal_blend_envelope(
     return envelope
 
 
-def _triggered(
-    semantic: str,
-    metrics: dict[str, np.ndarray],
-    parameters: dict[str, float | int],
+def _pinch_soft_loss(
+    metrics: dict[str, np.ndarray], parameters: dict[str, float | int]
 ) -> np.ndarray:
-    if semantic == "pinch":
-        return metrics["thumb_index_m"] > float(parameters["pinch_trigger_m"])
-    return (
-        metrics["maximum_fingertip_palm_m"]
-        > float(parameters["grasp_trigger_m"])
-    ) | (
-        metrics["thumb_finger_midpoint_m"]
-        > float(parameters["grasp_thumb_trigger_m"])
-    )
+    """Return a hinge loss for thumb/index and thumb/middle proximity."""
+    target = float(parameters["pinch_target_m"])
+    scale = float(parameters["pinch_soft_scale_m"])
+    if target < 0.0 or scale <= 0.0:
+        raise ValueError("pinch target/scale must be non-negative/positive")
+    index = np.maximum(metrics["thumb_index_m"] - target, 0.0) / scale
+    middle = np.maximum(metrics["thumb_middle_m"] - target, 0.0) / scale
+    return index * index + middle * middle
 
 
-def _satisfied(
-    semantic: str,
-    metrics: dict[str, np.ndarray],
-    parameters: dict[str, float | int],
+def _load_object_surface_points(
+    path: Path, source_frames: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Load exact-frame surface samples in the fitted SMPL-X world frame.
+
+    Moving surfaces use ``surface_points`` shaped ``(frames, points, 3)`` and
+    matching ``source_frame_numbers``.  A static surface may use ``(points, 3)``.
+    NaN-padded points are allowed; frames are never interpolated.
+    """
+    with np.load(path, allow_pickle=False) as archive:
+        required = {"surface_points", "units", "coordinate_system"}
+        missing = sorted(required.difference(archive.files))
+        if missing:
+            raise KeyError(
+                f"object surface is missing required arrays: {', '.join(missing)}"
+            )
+        units = str(np.asarray(archive["units"]).reshape(()))
+        coordinates = str(np.asarray(archive["coordinate_system"]).reshape(()))
+        if units not in {"m", "meter", "meters", "metre", "metres"}:
+            raise ValueError("object surface points must use metres")
+        if coordinates != "smplx_fit_world":
+            raise ValueError(
+                "object surface coordinate_system must be 'smplx_fit_world'"
+            )
+        points = np.asarray(archive["surface_points"], dtype=np.float64)
+        if points.ndim == 2:
+            if points.shape[1] != 3:
+                raise ValueError("static surface_points must have shape (points, 3)")
+            matched = np.broadcast_to(
+                points, (len(source_frames), *points.shape)
+            ).copy()
+            available = np.full(
+                len(source_frames), np.isfinite(points).all(axis=1).any()
+            )
+            return matched, available
+        if points.ndim != 3 or points.shape[2] != 3:
+            raise ValueError(
+                "moving surface_points must have shape (frames, points, 3)"
+            )
+        if "source_frame_numbers" not in archive.files:
+            raise KeyError("moving object surface requires source_frame_numbers")
+        surface_frames = np.asarray(
+            archive["source_frame_numbers"], dtype=np.int64
+        ).reshape(-1)
+        if len(surface_frames) != len(points) or len(np.unique(surface_frames)) != len(
+            surface_frames
+        ):
+            raise ValueError("object surface frame IDs must be unique and match points")
+        lookup = {int(frame): index for index, frame in enumerate(surface_frames)}
+        matched = np.full(
+            (len(source_frames), points.shape[1], 3), np.nan, dtype=np.float64
+        )
+        available = np.zeros(len(source_frames), dtype=bool)
+        for output_index, frame in enumerate(source_frames):
+            source_index = lookup.get(int(frame))
+            if source_index is None:
+                continue
+            matched[output_index] = points[source_index]
+            available[output_index] = (
+                np.isfinite(points[source_index]).all(axis=1).any()
+            )
+        return matched, available
+
+
+def _surface_distances(
+    tips: dict[str, np.ndarray], surface_points: np.ndarray
 ) -> np.ndarray:
-    if semantic == "pinch":
-        return metrics["thumb_index_m"] <= float(parameters["pinch_target_m"])
-    return (
-        metrics["maximum_fingertip_palm_m"]
-        <= float(parameters["grasp_target_m"])
-    ) & (
-        metrics["thumb_finger_midpoint_m"]
-        <= float(parameters["grasp_thumb_target_m"])
+    """Return nearest sampled-surface distance for all five fingertips."""
+    names = ("thumb", "index", "middle", "ring", "pinky")
+    output = np.full((len(surface_points), len(names)), np.nan, dtype=np.float64)
+    for frame, points in enumerate(surface_points):
+        valid = points[np.isfinite(points).all(axis=1)]
+        if not len(valid):
+            continue
+        for column, name in enumerate(names):
+            output[frame, column] = np.min(
+                np.linalg.norm(valid - tips[name][frame], axis=1)
+            )
+    return output
+
+
+def _grasp_soft_loss(
+    distances: np.ndarray, parameters: dict[str, float | int]
+) -> np.ndarray:
+    target = float(parameters["grasp_surface_target_m"])
+    scale = float(parameters["grasp_soft_scale_m"])
+    if target < 0.0 or scale <= 0.0:
+        raise ValueError("grasp surface target/scale must be non-negative/positive")
+    excess = np.maximum(distances - target, 0.0) / scale
+    return np.nanmean(excess * excess, axis=1)
+
+
+def _choose_soft_blend(
+    losses: np.ndarray,
+    blend_values: np.ndarray,
+    confidence: np.ndarray,
+    semantic_weight: float,
+    preservation_weight: float,
+) -> np.ndarray:
+    """Choose the minimum-cost blend independently for each labeled frame."""
+    losses = np.asarray(losses, dtype=np.float64)
+    blend_values = np.asarray(blend_values, dtype=np.float64)
+    confidence = np.asarray(confidence, dtype=np.float64)
+    if losses.shape != (len(blend_values), len(confidence)):
+        raise ValueError("soft-loss grid shape does not match blend/confidence")
+    objective = (
+        semantic_weight * confidence[None, :] * losses
+        + preservation_weight * blend_values[:, None] ** 2
     )
+    invalid = ~np.isfinite(losses)
+    objective[invalid] = np.inf
+    objective[0, ~np.isfinite(losses[0])] = 0.0
+    return blend_values[np.argmin(objective, axis=0)]
 
 
 def _metric_summary(metrics: dict[str, np.ndarray], mask: np.ndarray) -> dict[str, object]:
@@ -386,6 +492,20 @@ def _metric_summary(metrics: dict[str, np.ndarray], mask: np.ndarray) -> dict[st
     return output
 
 
+def _surface_distance_summary(distances: np.ndarray) -> dict[str, object]:
+    finite = np.asarray(distances, dtype=np.float64)
+    finite = finite[np.isfinite(finite)] * 1000.0
+    if not len(finite):
+        return {"sample_count": 0}
+    return {
+        "sample_count": int(len(finite)),
+        "minimum_mm": float(np.min(finite)),
+        "median_mm": float(np.median(finite)),
+        "p95_mm": float(np.percentile(finite, 95)),
+        "maximum_mm": float(np.max(finite)),
+    }
+
+
 def apply_semantic_hand_completion(
     source: Path,
     session_directory: Path,
@@ -394,13 +514,17 @@ def apply_semantic_hand_completion(
     output: Path,
     *,
     report_path: Path | None = None,
+    object_surface_path: Path | None = None,
     parameters: dict[str, float | int] | None = None,
 ) -> tuple[Path, Path]:
-    """Write a derived NPZ whose labeled pinch/grasp poses close when necessary."""
+    """Write a reversible soft-constraint hand-pose layer."""
     source = Path(source)
     session_directory = Path(session_directory)
     annotations_path = Path(annotations_path)
     model_path = Path(model_path)
+    object_surface_path = (
+        Path(object_surface_path) if object_surface_path is not None else None
+    )
     output = Path(output)
     report_path = Path(report_path) if report_path else output.with_name(
         output.stem + "_report.json"
@@ -415,29 +539,46 @@ def apply_semantic_hand_completion(
     transition_seconds = float(settings["transition_seconds"])
     if not np.isfinite(transition_seconds) or transition_seconds < 0.0:
         raise ValueError("transition_seconds must be finite and non-negative")
+    maximum_blend = float(settings["maximum_blend"])
+    blend_search_steps = int(settings["blend_search_steps"])
+    if not 0.0 <= maximum_blend < 1.0 or blend_search_steps < 2:
+        raise ValueError("maximum_blend must be in [0, 1) and search steps >= 2")
 
     session = load_session(session_directory)
     annotations = HandSemanticStore(annotations_path, session)
     aligned_source_frames = np.asarray(
         [int(row["mocap_source_frame"]) for row in session.mapping], dtype=np.int64
     )
-    aligned_labels = {
-        side: np.asarray(
+    aligned_labels: dict[str, np.ndarray] = {}
+    aligned_confidence: dict[str, np.ndarray] = {}
+    for side in ("left", "right"):
+        frame_annotations = [
+            annotations.at_frame(side, frame)
+            for frame in range(len(session.mapping))
+        ]
+        aligned_labels[side] = np.asarray(
             [
-                "" if annotations.at_frame(side, frame) is None else str(
-                    annotations.at_frame(side, frame)["semantic"]
-                )
-                for frame in range(len(session.mapping))
+                "" if item is None else str(item["semantic"])
+                for item in frame_annotations
             ],
             dtype="<U9",
         )
-        for side in ("left", "right")
-    }
+        aligned_confidence[side] = np.asarray(
+            [
+                0.0 if item is None else float(item["confidence"])
+                for item in frame_annotations
+            ],
+            dtype=np.float64,
+        )
 
     with np.load(source, allow_pickle=True) as archive, np.load(
         model_path, allow_pickle=False
     ) as model:
         arrays = {name: archive[name] for name in archive.files}
+        if "semantic_hand_completion_pose_hand" in arrays:
+            raise ValueError(
+                "source already contains a semantic hand layer; use its original source"
+            )
         poses = full_pose(archive)
         translations = np.asarray(archive["trans"], dtype=np.float64)
         source_frames = np.asarray(archive["source_frame_numbers"], dtype=np.int64)
@@ -453,6 +594,16 @@ def apply_semantic_hand_completion(
         source_labels = {
             side: aligned_labels[side][nearest] for side in ("left", "right")
         }
+        source_confidence = {
+            side: aligned_confidence[side][nearest] for side in ("left", "right")
+        }
+        if object_surface_path is None:
+            object_surface = np.empty((len(poses), 0, 3), dtype=np.float64)
+            object_surface_available = np.zeros(len(poses), dtype=bool)
+        else:
+            object_surface, object_surface_available = _load_object_surface_points(
+                object_surface_path, source_frames
+            )
 
         completed = poses.copy()
         blend_amount = np.zeros((len(poses), 2), dtype=np.float64)
@@ -491,52 +642,65 @@ def apply_semantic_hand_completion(
                     parents,
                     geometry,
                 )
-                trigger = semantic_mask & _triggered(
-                    semantic, before_metrics, settings
-                )
                 alpha = np.zeros(len(poses), dtype=np.float64)
-                if np.any(trigger):
-                    frame_indices = np.flatnonzero(trigger)
-                    low = np.zeros(len(frame_indices), dtype=np.float64)
-                    high = np.ones(len(frame_indices), dtype=np.float64)
-                    endpoint = completed[frame_indices].copy()
-                    endpoint[:, geometry.pose_slice] = target
-                    endpoint_metrics = _hand_metrics(
-                        endpoint,
-                        translations[frame_indices],
-                        vertices,
-                        joints,
-                        weights,
-                        parents,
-                        geometry,
+                constraint_mask = semantic_mask.copy()
+                if semantic == "grasp":
+                    constraint_mask &= object_surface_available
+                frame_indices = np.flatnonzero(constraint_mask)
+                before_surface_distances = np.empty((0, 5), dtype=np.float64)
+                if len(frame_indices):
+                    blend_values = np.linspace(
+                        0.0, maximum_blend, blend_search_steps, dtype=np.float64
                     )
-                    if not np.all(_satisfied(semantic, endpoint_metrics, settings)):
-                        raise RuntimeError(
-                            f"canonical {side} {semantic} pose failed on fitted frames"
-                        )
-                    for _ in range(int(settings["binary_search_iterations"])):
-                        middle = 0.5 * (low + high)
+                    losses = np.empty(
+                        (len(blend_values), len(frame_indices)), dtype=np.float64
+                    )
+                    for blend_index, amount in enumerate(blend_values):
                         candidate = completed[frame_indices].copy()
                         candidate[:, geometry.pose_slice] = _blend_hand_pose(
                             completed[frame_indices, geometry.pose_slice],
                             target,
-                            middle,
+                            np.full(len(frame_indices), amount, dtype=np.float64),
                         )
-                        candidate_metrics = _hand_metrics(
-                            candidate,
-                            translations[frame_indices],
-                            vertices,
-                            joints,
-                            weights,
-                            parents,
-                            geometry,
-                        )
-                        meets_target = _satisfied(
-                            semantic, candidate_metrics, settings
-                        )
-                        high = np.where(meets_target, middle, high)
-                        low = np.where(meets_target, low, middle)
-                    alpha[frame_indices] = high
+                        if semantic == "pinch":
+                            candidate_metrics = _hand_metrics(
+                                candidate,
+                                translations[frame_indices],
+                                vertices,
+                                joints,
+                                weights,
+                                parents,
+                                geometry,
+                            )
+                            losses[blend_index] = _pinch_soft_loss(
+                                candidate_metrics, settings
+                            )
+                        else:
+                            candidate_tips, _ = _hand_tip_positions(
+                                candidate,
+                                translations[frame_indices],
+                                vertices,
+                                joints,
+                                weights,
+                                parents,
+                                geometry,
+                            )
+                            distances = _surface_distances(
+                                candidate_tips, object_surface[frame_indices]
+                            )
+                            if blend_index == 0:
+                                before_surface_distances = distances
+                            losses[blend_index] = _grasp_soft_loss(distances, settings)
+                    alpha[frame_indices] = _choose_soft_blend(
+                        losses,
+                        blend_values,
+                        source_confidence[side][frame_indices],
+                        float(settings[f"{semantic}_weight"]),
+                        float(settings["preservation_weight"]),
+                    )
+
+                optimized = alpha > 0.0
+                if np.any(optimized):
                     eased_alpha = _temporal_blend_envelope(
                         alpha, transition_frames
                     )
@@ -569,14 +733,18 @@ def apply_semantic_hand_completion(
                     parents,
                     geometry,
                 )
-                reports[f"{side}_{semantic}"] = {
+                result_report: dict[str, object] = {
                     "semantic_frame_count": int(np.count_nonzero(semantic_mask)),
-                    "triggered_frame_count": int(np.count_nonzero(trigger)),
+                    "constraint_frame_count": int(np.count_nonzero(constraint_mask)),
+                    "unresolved_frame_count": int(
+                        np.count_nonzero(semantic_mask & ~constraint_mask)
+                    ),
+                    "optimized_frame_count": int(np.count_nonzero(optimized)),
                     "transition_only_frame_count": int(
-                        np.count_nonzero(modified & ~trigger)
+                        np.count_nonzero(modified & ~optimized)
                     ),
                     "modified_frame_count": int(np.count_nonzero(modified)),
-                    "source_frame_numbers_triggered": source_frames[trigger].tolist(),
+                    "source_frame_numbers_optimized": source_frames[optimized].tolist(),
                     "source_frame_numbers_modified": source_frames[modified].tolist(),
                     "before": _metric_summary(before_metrics, semantic_mask),
                     "after": _metric_summary(after_metrics, semantic_mask),
@@ -592,14 +760,40 @@ def apply_semantic_hand_completion(
                         for key, value in canonical_metrics.items()
                     },
                 }
+                if semantic == "grasp":
+                    if len(frame_indices):
+                        after_tips, _ = _hand_tip_positions(
+                            completed[frame_indices],
+                            translations[frame_indices],
+                            vertices,
+                            joints,
+                            weights,
+                            parents,
+                            geometry,
+                        )
+                        after_surface_distances = _surface_distances(
+                            after_tips, object_surface[frame_indices]
+                        )
+                    else:
+                        after_surface_distances = np.empty((0, 5), dtype=np.float64)
+                    result_report["object_surface_distance_before"] = (
+                        _surface_distance_summary(before_surface_distances)
+                    )
+                    result_report["object_surface_distance_after"] = (
+                        _surface_distance_summary(after_surface_distances)
+                    )
+                reports[f"{side}_{semantic}"] = result_report
 
     flat = completed.reshape(len(completed), -1)
-    arrays["poses"] = flat
-    arrays["root_orient"] = flat[:, :3]
-    arrays["pose_body"] = flat[:, 3:66]
-    arrays["pose_jaw"] = flat[:, 66:69]
-    arrays["pose_eye"] = flat[:, 69:75]
-    arrays["pose_hand"] = flat[:, 75:165]
+    completed_hand = flat[:, 75:165]
+    base_hand = np.asarray(arrays["pose_hand"], dtype=np.float64)
+    base_rotations = Rotation.from_rotvec(base_hand.reshape(-1, 3))
+    completed_rotations = Rotation.from_rotvec(completed_hand.reshape(-1, 3))
+    delta = (base_rotations.inv() * completed_rotations).as_rotvec().reshape(
+        len(completed), 30, 3
+    )
+    arrays["semantic_hand_completion_pose_hand"] = completed_hand
+    arrays["semantic_hand_completion_delta"] = delta
     arrays["semantic_hand_completion_modified_frame_mask"] = np.any(
         joint_mask, axis=1
     )
@@ -610,10 +804,10 @@ def apply_semantic_hand_completion(
         (source_labels["left"], source_labels["right"]), axis=1
     )
     method = (
-        "frame-aligned manual pinch/grasp labels; nearest authoritative aligned "
-        "Motive frame ID; topology-derived SMPL-X fingertips; minimal per-frame "
-        "SO(3) blend toward an official SMPL-X hand-PCA closure pose with "
-        "smoothstep temporal transition envelopes"
+        "frame-aligned pinch/grasp labels; confidence-weighted soft task-space "
+        "constraints with source-pose preservation and a bounded SO(3) residual "
+        "layer; pinch uses thumb-index and thumb-middle proximity; grasp uses "
+        "exact-frame object-surface samples; smoothstep temporal envelopes"
     )
     arrays["semantic_hand_completion_method"] = np.asarray(method)
 
@@ -635,6 +829,14 @@ def apply_semantic_hand_completion(
         ),
         "model": _reported_path(model_path),
         "model_sha256": _sha256(model_path),
+        "object_surface": (
+            None
+            if object_surface_path is None
+            else _reported_path(object_surface_path)
+        ),
+        "object_surface_sha256": (
+            None if object_surface_path is None else _sha256(object_surface_path)
+        ),
         "output": _reported_path(output),
         "output_sha256": _sha256(output),
         "mapping": (
@@ -649,17 +851,24 @@ def apply_semantic_hand_completion(
         "modified_joint_frame_count": int(np.count_nonzero(joint_mask)),
         "canonical_poses": canonical_reports,
         "semantic_results": reports,
+        "preserved_source_pose_arrays": [
+            "poses",
+            "root_orient",
+            "pose_body",
+            "pose_jaw",
+            "pose_eye",
+            "pose_hand",
+        ],
         "preserved_observation_arrays": ["markers", "markers_obs", "labels_obs"],
         "limitations": (
-            "This is forced visualization-oriented hand completion from manual "
-            "semantic labels, not measured finger motion or an independently "
-            "validated fit. It uses the official SMPL-X hand PCA space but does "
-            "not validate anatomy, object contact, self-contact, penetration, or "
-            "action-specific object size. Marker observations remain unchanged "
-            "and can disagree with the completed pose. Temporal easing can modify "
-            "frames just outside a labeled interval and can briefly mix adjacent "
-            "pinch/grasp targets. Inspect interval boundaries and paired video "
-            "before downstream use."
+            "This is a reversible visualization-oriented residual layer, not "
+            "measured finger motion or an independently validated fit. Soft "
+            "constraints may remain unsatisfied. Grasp requires exact-frame "
+            "surface samples in the fitted SMPL-X world and measures distance to "
+            "those samples, not continuous triangle distance. It does not validate "
+            "anatomy, self-contact or penetration. Marker observations and all "
+            "source pose arrays remain unchanged and can disagree with the layer. "
+            "Temporal easing can affect frames just outside a labeled interval."
         ),
     }
     temporary_report = report_path.with_suffix(report_path.suffix + ".tmp")

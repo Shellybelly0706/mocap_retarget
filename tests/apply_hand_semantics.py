@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Force labeled pinch/grasp hand closure in a derived cleaned SMPL-X result."""
+"""Apply reversible soft pinch/grasp constraints to a cleaned SMPL-X result."""
 
 import argparse
 import sys
@@ -43,10 +43,25 @@ def main() -> int:
         default=SMPLX_ASSETS_DIR / "SMPLX_NEUTRAL.npz",
     )
     parser.add_argument(
+        "--object-surface",
+        type=Path,
+        help=(
+            "NPZ surface samples for grasp: surface_points, metres, "
+            "coordinate_system='smplx_fit_world', and source_frame_numbers "
+            "for moving objects"
+        ),
+    )
+    parser.add_argument(
         "--transition-seconds",
         type=float,
         default=0.15,
         help="smooth ease-in/ease-out duration around pinch/grasp intervals",
+    )
+    parser.add_argument(
+        "--maximum-blend",
+        type=float,
+        default=0.35,
+        help="strict upper bound below one for the reversible semantic layer",
     )
     args = parser.parse_args()
     output, report = apply_semantic_hand_completion(
@@ -56,7 +71,11 @@ def main() -> int:
         args.model,
         args.output,
         report_path=args.report,
-        parameters={"transition_seconds": args.transition_seconds},
+        object_surface_path=args.object_surface,
+        parameters={
+            "transition_seconds": args.transition_seconds,
+            "maximum_blend": args.maximum_blend,
+        },
     )
     print(f"Semantic hand completion: {output}")
     print(f"Completion report: {report}")

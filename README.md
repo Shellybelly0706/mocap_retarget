@@ -70,20 +70,24 @@ Cleanup records interpolated, prior-constrained and filtered joints in the
 output. Completed finger motion is intended for stable visualization and must
 not be treated as measured motion.
 
-Manual hand semantics can optionally force a derived cleaned pose toward an
-SMPL-X PCA-constrained pinch or grasp when its fingertips remain open. This
-writes a new NPZ and provenance report without changing the cleaned source:
+Reviewed hand semantics can add a bounded, reversible soft-constraint layer to
+a cleaned pose. Pinch penalizes both thumb-index and thumb-middle separation.
+Grasp requires exact-frame object-surface samples and penalizes fingertip-to-
+surface distance; without those samples it is reported as unresolved. Source
+pose arrays remain unchanged:
 
 ```bash
 python tests/apply_hand_semantics.py CLEANED.npz \
   --session data/1126/aligned/recording_1 \
   --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
+  --object-surface data/1126/derived/recording_1/object_surface.npz \
   --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
 ```
 
-The forced pose is visualization-oriented completion, not measured finger
-motion; it uses a configurable 0.15-second ease-in/ease-out, while object
-contact, anatomy and penetration still require inspection.
+The semantic layer is visualization-oriented completion, not measured finger
+motion. Constraints are confidence weighted, retain a source-pose penalty and
+never blend fully to the PCA proposal. Object surface sampling density,
+anatomy, self-contact and penetration still require inspection.
 
 The fitter remains experimental. Fourteen custom hand markers are still
 unmapped, head/mount calibration needs improvement, and Motive/Neon clock

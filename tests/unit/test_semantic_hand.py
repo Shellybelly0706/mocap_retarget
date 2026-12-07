@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,9 +9,14 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from utils.smplx.semantic_hand import (
     _blend_hand_pose,
+    _choose_soft_blend,
+    _grasp_soft_loss,
+    _load_object_surface_points,
+    _pinch_soft_loss,
     _temporal_blend_envelope,
     nearest_indices,
 )
+from utils.smplx.kinematics import full_pose
 
 
 class SemanticHandTests(unittest.TestCase):
@@ -73,6 +79,68 @@ class SemanticHandTests(unittest.TestCase):
         result = _temporal_blend_envelope(amount, transition_frames=0)
         np.testing.assert_array_equal(result, amount)
         self.assertIsNot(result, amount)
+
+    def test_pinch_soft_loss_uses_index_and_middle(self):
+        settings = {"pinch_target_m": 0.01, "pinch_soft_scale_m": 0.01}
+        loss = _pinch_soft_loss(
+            {
+                "thumb_index_m": np.array([0.01, 0.03]),
+                "thumb_middle_m": np.array([0.03, 0.01]),
+            },
+            settings,
+        )
+        np.testing.assert_allclose(loss, [4.0, 4.0])
+
+    def test_soft_blend_preserves_source_for_zero_confidence(self):
+        blend = np.array([0.0, 0.25, 0.5])
+        losses = np.array([[4.0, 4.0], [1.0, 1.0], [0.0, 0.0]])
+        selected = _choose_soft_blend(
+            losses,
+            blend,
+            np.array([1.0, 0.0]),
+            semantic_weight=1.0,
+            preservation_weight=8.0,
+        )
+        np.testing.assert_allclose(selected, [0.25, 0.0])
+
+    def test_grasp_loss_is_distance_to_surface_samples(self):
+        loss = _grasp_soft_loss(
+            np.array([[0.005] * 5, [0.025] * 5]),
+            {"grasp_surface_target_m": 0.005, "grasp_soft_scale_m": 0.01},
+        )
+        np.testing.assert_allclose(loss, [0.0, 4.0])
+
+    def test_moving_object_surface_uses_exact_frame_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "surface.npz"
+            np.savez(
+                path,
+                surface_points=np.array([[[1.0, 0.0, 0.0]], [[3.0, 0.0, 0.0]]]),
+                source_frame_numbers=np.array([1, 3]),
+                units=np.asarray("m"),
+                coordinate_system=np.asarray("smplx_fit_world"),
+            )
+            points, available = _load_object_surface_points(path, np.array([1, 2, 3]))
+            np.testing.assert_array_equal(available, [True, False, True])
+            self.assertTrue(np.isnan(points[1]).all())
+
+    def test_full_pose_applies_layer_without_replacing_base_hand(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "motion.npz"
+            base = np.zeros((2, 90), dtype=np.float64)
+            layer = np.ones((2, 90), dtype=np.float64) * 0.2
+            np.savez(
+                path,
+                trans=np.zeros((2, 3)),
+                root_orient=np.zeros((2, 3)),
+                pose_body=np.zeros((2, 63)),
+                pose_hand=base,
+                semantic_hand_completion_pose_hand=layer,
+            )
+            with np.load(path) as result:
+                pose = full_pose(result)
+                np.testing.assert_array_equal(result["pose_hand"], base)
+            np.testing.assert_allclose(pose[:, 25:].reshape(2, 90), layer)
 
 
 if __name__ == "__main__":

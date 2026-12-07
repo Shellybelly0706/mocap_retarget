@@ -48,26 +48,32 @@ it does not enable fitting or correct timestamp alignment. Optical debug axes
 are X right/red, Y down/green and Z forward/blue. The IMU is in the top bar,
 with local X right, Y forward and Z up.
 
-## Semantic hand completion
+## Soft semantic hand completion
 
-After manual hand annotation and offline cleanup, a separate derived result can
-force visibly open fingers toward an SMPL-X PCA-constrained pose during labeled
-`pinch` and `grasp` frames:
+After manual annotation and offline cleanup, apply bounded soft constraints:
 
 ```bash
 python tests/apply_hand_semantics.py CLEANED.npz \
   --session data/1126/aligned/recording_1 \
   --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
+  --object-surface data/1126/derived/recording_1/object_surface.npz \
   --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
 ```
 
-The source NPZ, source frame IDs and marker observations remain unchanged. The
-new result stores its semantic labels, modification mask, blend amounts and a
-hash-linked report. Pinch/grasp completion uses a 0.15-second smooth ease-in and
-ease-out by default; use `--transition-seconds` to tune it or `0` to disable it.
-Transition frames can extend just outside the labeled interval and are recorded
-separately in the report. This is display completion rather than measured motion:
-it does not validate object contact, self-contact, anatomy or penetration.
+The object NPZ must contain `surface_points` in metres with
+`coordinate_system="smplx_fit_world"`. A moving object also supplies exact
+`source_frame_numbers`; its points have shape `(frames, samples, 3)`. A static
+surface may use `(samples, 3)`. Missing frames are not interpolated. The source
+NPZ, all source pose arrays, source frame IDs and marker observations remain
+unchanged. The result stores a separate final hand layer, relative SO(3) delta,
+labels, modification masks, blend amounts and a hash-linked report.
+
+Pinch uses soft thumb-index and thumb-middle proximity costs. Grasp uses soft
+distance from all five fingertips to the sampled object surface; if no surface
+is supplied, grasp frames stay unchanged and are reported as unresolved. Both
+retain a source-pose penalty and a strict blend bound below one. A 0.15-second
+ease-in/ease-out remains configurable. This does not validate surface sampling
+density, continuous triangle contact, anatomy, self-contact or penetration.
 
 Validate or render without opening the player:
 
