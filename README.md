@@ -47,11 +47,11 @@ python tests/visualize_recording.py data/1126/aligned/recording_1 \
   --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
 ```
 
-Playback opens separate native MuJoCo, Neon video and **Player settings** windows
-sharing one clock and frame index. The fitted SMPL-X skeleton is selected and
-legs are hidden by default. Mouse movement controls the 3-D camera independently
-of playback. See [playback and visualization](docs/playback.md) for controls,
-fit-then-play and headless previews.
+Playback opens one window with side-by-side MuJoCo and Neon views plus **Player
+settings**, all sharing one clock and frame index. The fitted SMPL-X skeleton is
+selected and legs are hidden by default. Mouse movement controls the 3-D camera
+independently of playback. See [playback and visualization](docs/playback.md) for
+controls, fit-then-play and headless previews.
 
 The player can also save manual `pinch`, `open`, `grasp`, `release` and
 `uncertain` intervals for either hand against the authoritative aligned-frame
@@ -69,6 +69,21 @@ python tests/clean_smplx.py SOURCE_STAGEII.npz OUTPUT_DIRECTORY
 Cleanup records interpolated, prior-constrained and filtered joints in the
 output. Completed finger motion is intended for stable visualization and must
 not be treated as measured motion.
+
+Manual hand semantics can optionally force a derived cleaned pose toward an
+SMPL-X PCA-constrained pinch or grasp when its fingertips remain open. This
+writes a new NPZ and provenance report without changing the cleaned source:
+
+```bash
+python tests/apply_hand_semantics.py CLEANED.npz \
+  --session data/1126/aligned/recording_1 \
+  --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
+  --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
+```
+
+The forced pose is visualization-oriented completion, not measured finger
+motion; it uses a configurable 0.15-second ease-in/ease-out, while object
+contact, anatomy and penetration still require inspection.
 
 The fitter remains experimental. Fourteen custom hand markers are still
 unmapped, head/mount calibration needs improvement, and Motive/Neon clock

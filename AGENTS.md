@@ -88,8 +88,8 @@ project guides live in `docs/`, with navigation in `docs/README.md`. Keep root
 PDFs and citations belong in `docs/papers/` with descriptive filenames and official
 source links. Update guide links when moving documentation.
 
-`visualize_recording.py` opens separate native MuJoCo, video and Player settings
-windows sharing one clock/frame index. Mouse camera controls must work while
+`visualize_recording.py` opens one window containing MuJoCo, video and Player
+settings views sharing one clock/frame index. Mouse camera controls must work while
 paused and playing without advancing video. Default to the SMPL-X skeleton;
 Motive is an explicit comparison. Hide lower-body skin/leg branches by default
 as a display-only cut of saved parameters; `--full-body` restores them. Do not

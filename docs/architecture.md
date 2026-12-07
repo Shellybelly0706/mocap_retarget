@@ -13,7 +13,7 @@ supported environment is `mocap_torch` from root `environment.yml`.
 | `markers` | Conversion, NPZ validation, quality analysis, calibration frame selection and explicit layouts |
 | `smplx` | PyTorch/VPoser fitting, IMU/head constraints, fitted-parameter loading, anatomy and skinning |
 | `synchronization` | Motive/Neon streams, clock domains, alignment, projection and video export |
-| `recording` | Aligned-session IO, scenes, separate native views and shared transport |
+| `recording` | Aligned-session IO, scenes, unified paired views and shared transport |
 | `neon` | CAD, camera calibration, nominal IMU frames, visual mounts and heading registration |
 | `avatars` | glTF/VRM decoding and visual retargeting |
 | `paths.py` | Repository/data/avatar/background/Neon asset locations |

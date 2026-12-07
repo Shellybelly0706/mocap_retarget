@@ -11,11 +11,12 @@ python tests/visualize_recording.py data/1126/aligned/recording_1 \
   --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
 ```
 
-Playback opens separate **native MuJoCo**, **Neon video** and **Player settings**
-windows sharing one clock and aligned frame index. Left-drag orbits, right-drag
+Playback opens one window containing side-by-side **MuJoCo** and **Neon video**
+views with **Player settings** below them, sharing one clock and aligned frame
+index. Left-drag over the MuJoCo panel orbits, right-drag
 pans, and the wheel zooms. Mouse camera movement works while paused or playing
 and does not advance the video. Space plays/pauses, Left/Right step and Home
-restarts. Closing any window closes the player.
+restarts. Closing the main window closes the player.
 
 The SMPL-X fitted skeleton is the default. Player settings controls transport,
 speed, loop, skin, raw markers, skeleton and debug axes. Legs are hidden by
@@ -46,6 +47,27 @@ The rigid temple arms open about nominal hinges without scaling the assembly.
 it does not enable fitting or correct timestamp alignment. Optical debug axes
 are X right/red, Y down/green and Z forward/blue. The IMU is in the top bar,
 with local X right, Y forward and Z up.
+
+## Semantic hand completion
+
+After manual hand annotation and offline cleanup, a separate derived result can
+force visibly open fingers toward an SMPL-X PCA-constrained pose during labeled
+`pinch` and `grasp` frames:
+
+```bash
+python tests/apply_hand_semantics.py CLEANED.npz \
+  --session data/1126/aligned/recording_1 \
+  --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
+  --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
+```
+
+The source NPZ, source frame IDs and marker observations remain unchanged. The
+new result stores its semantic labels, modification mask, blend amounts and a
+hash-linked report. Pinch/grasp completion uses a 0.15-second smooth ease-in and
+ease-out by default; use `--transition-seconds` to tune it or `0` to disable it.
+Transition frames can extend just outside the labeled interval and are recorded
+separately in the report. This is display completion rather than measured motion:
+it does not validate object contact, self-contact, anatomy or penetration.
 
 Validate or render without opening the player:
 
