@@ -189,3 +189,10 @@ the runnable entry point.
 - [Neon recording format and factory scene-camera calibration](https://docs.pupil-labs.com/neon/data-collection/data-format/)
 - [Scene-camera resolution and data streams](https://docs.pupil-labs.com/neon/data-collection/data-streams/)
 - [MuJoCo camera conventions and intrinsics](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-camera)
+
+## Printable marker holders
+
+See [holder CAD and print files](marker_holder/README.md) for the detachable
+left-temple glue, M3 and M4 prototypes, and the
+[design and assembly guide](../../docs/neon-marker-holder.md) for hardware,
+source checks and generic head-fit limitations. Holder STLs use millimetres.

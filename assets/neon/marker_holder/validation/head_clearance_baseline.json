@@ -1,0 +1,1009 @@
+{
+  "purpose": "Generic-model geometric clearance study, not a participant comfort or fit certification",
+  "registration": "Existing local app eye-line/nasal-surface brow anchor; nominal CAD bridge; zero manual tilt/translation",
+  "temple_opening": "Smallest 0.05 degree grid opening reaching 1 mm sampled skin clearance, chosen from original temples only; max 15 degrees",
+  "ear_region": "Conservative box around official left-ear vertex 6: X greater than landmark minus 22 mm, Y +/-42 mm, Z +/-36 mm",
+  "distance_method": "VTK closest-triangle signed distances on vertices, face centroids and edge midpoints; triangle intersection segments checked near contacts",
+  "limitations": [
+    "Mean SMPL-X heads are not the actual wearer",
+    "Nose-brow placement and hinge pivots are approximate",
+    "Head-width +/-5% cases are sensitivity checks, not population percentiles",
+    "Skin and ear deformation and print tolerances are not simulated",
+    "Marker base height is illustrative",
+    "SMPL-X mesh is not watertight; signed-distance signs are local surface-normal estimates. Independent triangle-intersection checks were also performed."
+  ],
+  "cases": {
+    "neutral": {
+      "model": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "head_width_scale": 1.0,
+      "head_mesh_watertight": false,
+      "brow_anchor_native_mm": [
+        0.7836148142814636,
+        319.2794905900955,
+        101.9244161519195
+      ],
+      "cad_translation_native_mm": [
+        0.7836148142814636,
+        274.07949059009553,
+        88.32441615191951
+      ],
+      "ear_landmark_native_mm": [
+        72.02374190092087,
+        283.2317650318146,
+        -14.660073444247246
+      ],
+      "temple_fit": {
+        "right": {
+          "opening_deg": 9.900000000000006,
+          "sampled_skin_clearance_before_mm": -17.713588865023436,
+          "sampled_skin_clearance_after_mm": 1.0222079745501613,
+          "target_reached": true
+        },
+        "left": {
+          "opening_deg": 9.000000000000007,
+          "sampled_skin_clearance_before_mm": -16.1905621992771,
+          "sampled_skin_clearance_after_mm": 1.012934751998148,
+          "target_reached": true
+        }
+      },
+      "parts": {
+        "saddle": {
+          "sampled_signed_head_clearance_mm": 2.979729287212639,
+          "sampled_ear_neighbourhood_distance_mm": 7.085050799975941,
+          "sample_points_inside_head": 0,
+          "sample_count": 4622,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            71.27363060671172,
+            315.3863486528397,
+            30.080869753918222
+          ],
+          "closest_skin_point_head_native_mm": [
+            68.43403342140196,
+            315.20209201952076,
+            29.19683132526723
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            71.27990051926854,
+            315.53215782642366,
+            30.040332058336574
+          ],
+          "triangle_intersection_checked": true
+        },
+        "jaw": {
+          "sampled_signed_head_clearance_mm": 13.024159544096321,
+          "sampled_ear_neighbourhood_distance_mm": 14.10651047009688,
+          "sample_points_inside_head": 0,
+          "sample_count": 8020,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            81.1506115204078,
+            318.16555016040803,
+            31.631650184248862
+          ],
+          "closest_skin_point_head_native_mm": [
+            68.73895823997282,
+            317.3601790820009,
+            27.767588577285494
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            81.15410897888485,
+            318.23841087818147,
+            31.608934083372333
+          ],
+          "triangle_intersection_checked": true
+        },
+        "carrier": {
+          "sampled_signed_head_clearance_mm": 16.725326008544442,
+          "sampled_ear_neighbourhood_distance_mm": 16.725326008544442,
+          "sample_points_inside_head": 0,
+          "sample_count": 14792,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            92.40165028254395,
+            318.4897155046463,
+            5.967115341839687
+          ],
+          "closest_skin_point_head_native_mm": [
+            76.22313908890801,
+            320.0220832106665,
+            2.0118460889269936
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            92.40165028254395,
+            318.4897155046463,
+            5.967115341839687
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_1": {
+          "sampled_signed_head_clearance_mm": 33.85461309653814,
+          "sampled_ear_neighbourhood_distance_mm": 50.82358970945899,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            87.89202423548186,
+            322.07949059009553,
+            71.77367066556785
+          ],
+          "closest_skin_point_head_native_mm": [
+            56.423342692844585,
+            321.03731743703895,
+            59.3329799691708
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            90.52159533078571,
+            321.2973182648944,
+            69.32026392287702
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_2": {
+          "sampled_signed_head_clearance_mm": 25.31290486241007,
+          "sampled_ear_neighbourhood_distance_mm": 29.34939430950457,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            91.39986412898747,
+            294.07949059009553,
+            48.71509988689038
+          ],
+          "closest_skin_point_head_native_mm": [
+            67.36680716216112,
+            292.37318793780844,
+            40.95340827606863
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            92.3935092816613,
+            294.07949059009553,
+            46.90941490635844
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_3": {
+          "sampled_signed_head_clearance_mm": 23.233788123481823,
+          "sampled_ear_neighbourhood_distance_mm": 23.233788123481823,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            97.47081700802913,
+            314.7448461107985,
+            10.47252548626345
+          ],
+          "closest_skin_point_head_native_mm": [
+            75.28471682218239,
+            317.99957005586987,
+            4.390367879641001
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            97.47081700802913,
+            314.7448461107985,
+            10.47252548626345
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_4": {
+          "sampled_signed_head_clearance_mm": 37.408027282739916,
+          "sampled_ear_neighbourhood_distance_mm": 37.762003884292746,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            105.68879399415229,
+            331.07949059009553,
+            36.118727303435385
+          ],
+          "closest_skin_point_head_native_mm": [
+            70.8691779293169,
+            332.5066850463319,
+            22.520273043198326
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            105.68879399415229,
+            331.07949059009553,
+            36.118727303435385
+          ],
+          "triangle_intersection_checked": true
+        }
+      }
+    },
+    "male": {
+      "model": "assets/avatar/smplx/SMPLX_MALE.npz",
+      "head_width_scale": 1.0,
+      "head_mesh_watertight": false,
+      "brow_anchor_native_mm": [
+        0.7805395871400833,
+        332.7900605201721,
+        104.8238312135042
+      ],
+      "cad_translation_native_mm": [
+        0.7805395871400833,
+        287.59006052017213,
+        91.22383121350421
+      ],
+      "ear_landmark_native_mm": [
+        74.63836669921875,
+        295.8349883556366,
+        -15.401593409478664
+      ],
+      "temple_fit": {
+        "right": {
+          "opening_deg": 10.900000000000006,
+          "sampled_skin_clearance_before_mm": -20.1474016544214,
+          "sampled_skin_clearance_after_mm": 1.0315932707270312,
+          "target_reached": true
+        },
+        "left": {
+          "opening_deg": 10.000000000000007,
+          "sampled_skin_clearance_before_mm": -18.479698632201277,
+          "sampled_skin_clearance_after_mm": 1.0488160915929352,
+          "target_reached": true
+        }
+      },
+      "parts": {
+        "saddle": {
+          "sampled_signed_head_clearance_mm": 2.33499991573933,
+          "sampled_ear_neighbourhood_distance_mm": 9.054494642541302,
+          "sample_points_inside_head": 0,
+          "sample_count": 4622,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            72.21725037782646,
+            328.80209665298463,
+            33.07391266681442
+          ],
+          "closest_skin_point_head_native_mm": [
+            69.99125038931462,
+            328.6304113955112,
+            32.39004657611082
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            72.23171618087744,
+            329.04272775650026,
+            32.99013755164999
+          ],
+          "triangle_intersection_checked": true
+        },
+        "jaw": {
+          "sampled_signed_head_clearance_mm": 12.417954091411936,
+          "sampled_ear_neighbourhood_distance_mm": 14.729169502776049,
+          "sample_points_inside_head": 0,
+          "sample_count": 8020,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            82.07057144193047,
+            331.6402428627014,
+            34.76850859933493
+          ],
+          "closest_skin_point_head_native_mm": [
+            70.17735143692575,
+            331.0048131068412,
+            31.253806513192014
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            82.07704487063928,
+            331.74898080825807,
+            34.730829370283324
+          ],
+          "triangle_intersection_checked": true
+        },
+        "carrier": {
+          "sampled_signed_head_clearance_mm": 16.840312747960063,
+          "sampled_ear_neighbourhood_distance_mm": 16.840312747960063,
+          "sample_points_inside_head": 0,
+          "sample_count": 14792,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            93.64982101566427,
+            332.5516198158264,
+            9.97296251120612
+          ],
+          "closest_skin_point_head_native_mm": [
+            77.4254378623701,
+            334.43826701962547,
+            5.873439725245807
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            93.64982101566427,
+            332.5516198158264,
+            9.97296251120612
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_1": {
+          "sampled_signed_head_clearance_mm": 33.25042108818407,
+          "sampled_ear_neighbourhood_distance_mm": 52.26326404716959,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            88.11296260282798,
+            335.59006052017213,
+            75.00704150415321
+          ],
+          "closest_skin_point_head_native_mm": [
+            57.54475875126273,
+            335.7600238785321,
+            61.924743224129074
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            90.78495105334682,
+            334.807888194971,
+            72.59990077070361
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_2": {
+          "sampled_signed_head_clearance_mm": 25.116624171780778,
+          "sampled_ear_neighbourhood_distance_mm": 29.957796537646104,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            92.02269578441957,
+            307.59006052017213,
+            52.013202905030404
+          ],
+          "closest_skin_point_head_native_mm": [
+            68.50885698976477,
+            306.29953397270185,
+            43.279433034250445
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            93.4547315048464,
+            307.18462905295564,
+            49.84041487205719
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_3": {
+          "sampled_signed_head_clearance_mm": 23.21674767143689,
+          "sampled_ear_neighbourhood_distance_mm": 23.21674767143689,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            98.76014897958022,
+            328.2554160408751,
+            13.882405770823382
+          ],
+          "closest_skin_point_head_native_mm": [
+            76.46563183115832,
+            330.9906760740509,
+            8.009567435844023
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            98.76014897958022,
+            328.2554160408751,
+            13.882405770823382
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_4": {
+          "sampled_signed_head_clearance_mm": 37.25743179846391,
+          "sampled_ear_neighbourhood_distance_mm": 38.043523602684,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            106.27146330790309,
+            344.59006052017213,
+            40.30967249486265
+          ],
+          "closest_skin_point_head_native_mm": [
+            71.51034954799371,
+            345.1179080126731,
+            26.911815523970294
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            106.87314730816252,
+            344.59006052017213,
+            39.068278731934896
+          ],
+          "triangle_intersection_checked": true
+        }
+      }
+    },
+    "female": {
+      "model": "assets/avatar/smplx/SMPLX_FEMALE.npz",
+      "head_width_scale": 1.0,
+      "head_mesh_watertight": false,
+      "brow_anchor_native_mm": [
+        0.781722366809845,
+        308.38124322891235,
+        96.9692537641136
+      ],
+      "cad_translation_native_mm": [
+        0.781722366809845,
+        263.18124322891236,
+        83.36925376411361
+      ],
+      "ear_landmark_native_mm": [
+        70.04348933696747,
+        272.94284105300903,
+        -16.242578625679016
+      ],
+      "temple_fit": {
+        "right": {
+          "opening_deg": 9.100000000000001,
+          "sampled_skin_clearance_before_mm": -15.720080770862033,
+          "sampled_skin_clearance_after_mm": 1.0435832578135154,
+          "target_reached": true
+        },
+        "left": {
+          "opening_deg": 8.250000000000004,
+          "sampled_skin_clearance_before_mm": -14.207257665920414,
+          "sampled_skin_clearance_after_mm": 1.035300585978004,
+          "target_reached": true
+        }
+      },
+      "parts": {
+        "saddle": {
+          "sampled_signed_head_clearance_mm": 3.446153794732708,
+          "sampled_ear_neighbourhood_distance_mm": 3.446153794732708,
+          "sample_points_inside_head": 0,
+          "sample_count": 4622,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            70.55560354837722,
+            304.4881012916565,
+            25.098934028670698
+          ],
+          "closest_skin_point_head_native_mm": [
+            67.27222531739244,
+            304.2804390519308,
+            24.073127144584817
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            70.55560354837722,
+            304.4881012916565,
+            25.098934028670698
+          ],
+          "triangle_intersection_checked": true
+        },
+        "jaw": {
+          "sampled_signed_head_clearance_mm": 13.412478688008823,
+          "sampled_ear_neighbourhood_distance_mm": 13.412478688008823,
+          "sample_points_inside_head": 0,
+          "sample_count": 8020,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            80.45372846831177,
+            315.9039605140686,
+            26.508260398601372
+          ],
+          "closest_skin_point_head_native_mm": [
+            67.94718768761815,
+            316.91699178949375,
+            21.769611868466534
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            80.45372846831177,
+            315.9039605140686,
+            26.508260398601372
+          ],
+          "triangle_intersection_checked": true
+        },
+        "carrier": {
+          "sampled_signed_head_clearance_mm": 16.680039877887413,
+          "sampled_ear_neighbourhood_distance_mm": 16.680039877887413,
+          "sample_points_inside_head": 0,
+          "sample_count": 14792,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            91.4113327678482,
+            307.2788537025452,
+            0.39923258141649853
+          ],
+          "closest_skin_point_head_native_mm": [
+            75.32409891665239,
+            308.8389805795748,
+            -3.722737999801164
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            91.4113327678482,
+            307.2788537025452,
+            0.39923258141649853
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_1": {
+          "sampled_signed_head_clearance_mm": 34.383528643465226,
+          "sampled_ear_neighbourhood_distance_mm": 42.05294781935494,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            87.68822857688227,
+            310.8492620368426,
+            66.70053578348981
+          ],
+          "closest_skin_point_head_native_mm": [
+            55.657952237159826,
+            308.98610154265754,
+            54.33861552206124
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            89.30603054725253,
+            310.3781330507122,
+            64.67628676315125
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_2": {
+          "sampled_signed_head_clearance_mm": 25.52412844238571,
+          "sampled_ear_neighbourhood_distance_mm": 28.934442758869118,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            90.89766801923815,
+            282.5158877082094,
+            43.7457631663058
+          ],
+          "closest_skin_point_head_native_mm": [
+            66.50688755550944,
+            280.24003376126245,
+            36.57698015063579
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            91.89395168218358,
+            283.18124322891236,
+            41.649586768450824
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_3": {
+          "sampled_signed_head_clearance_mm": 23.203096701777422,
+          "sampled_ear_neighbourhood_distance_mm": 23.203096701777422,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            96.49388027689415,
+            303.84659874961534,
+            5.1493590803386695
+          ],
+          "closest_skin_point_head_native_mm": [
+            74.50555802929279,
+            307.4153048564885,
+            -1.3438464462436899
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            96.49388027689415,
+            303.84659874961534,
+            5.1493590803386695
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_4": {
+          "sampled_signed_head_clearance_mm": 37.51582830077987,
+          "sampled_ear_neighbourhood_distance_mm": 37.51582830077987,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            105.04685161872001,
+            320.18124322891236,
+            30.68579373002045
+          ],
+          "closest_skin_point_head_native_mm": [
+            70.1185922922621,
+            321.88568807907967,
+            17.10091458922426
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            105.04685161872001,
+            320.18124322891236,
+            30.68579373002045
+          ],
+          "triangle_intersection_checked": true
+        }
+      }
+    },
+    "neutral_width_95pct": {
+      "model": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "head_width_scale": 0.95,
+      "head_mesh_watertight": false,
+      "brow_anchor_native_mm": [
+        0.7444340735673904,
+        319.2794905900955,
+        101.9244161519195
+      ],
+      "cad_translation_native_mm": [
+        0.7444340735673904,
+        274.07949059009553,
+        88.32441615191951
+      ],
+      "ear_landmark_native_mm": [
+        68.42255480587482,
+        283.2317650318146,
+        -14.660073444247246
+      ],
+      "temple_fit": {
+        "right": {
+          "opening_deg": 7.6499999999999995,
+          "sampled_skin_clearance_before_mm": -13.768001800954357,
+          "sampled_skin_clearance_after_mm": 1.0311872731096052,
+          "target_reached": true
+        },
+        "left": {
+          "opening_deg": 6.849999999999999,
+          "sampled_skin_clearance_before_mm": -12.301621585522597,
+          "sampled_skin_clearance_after_mm": 1.0804512764521912,
+          "target_reached": true
+        }
+      },
+      "parts": {
+        "saddle": {
+          "sampled_signed_head_clearance_mm": 4.236889818841251,
+          "sampled_ear_neighbourhood_distance_mm": 7.352943233870273,
+          "sample_points_inside_head": 0,
+          "sample_count": 4622,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            69.18281609332122,
+            315.4348067522049,
+            30.012346917128767
+          ],
+          "closest_skin_point_head_native_mm": [
+            65.12698004276271,
+            315.1847892621032,
+            28.812796783689635
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            69.18439477703333,
+            315.4835128068924,
+            29.998789444719606
+          ],
+          "triangle_intersection_checked": true
+        },
+        "jaw": {
+          "sampled_signed_head_clearance_mm": 14.238676799140023,
+          "sampled_ear_neighbourhood_distance_mm": 15.020143828638421,
+          "sample_points_inside_head": 0,
+          "sample_count": 8020,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            79.11052478236354,
+            318.20188133716584,
+            31.195701863587068
+          ],
+          "closest_skin_point_head_native_mm": [
+            65.48030517707836,
+            317.3616616505789,
+            27.164441343558657
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            79.11170141079805,
+            318.23841087818147,
+            31.18552326690571
+          ],
+          "triangle_intersection_checked": true
+        },
+        "carrier": {
+          "sampled_signed_head_clearance_mm": 17.30392506370265,
+          "sampled_ear_neighbourhood_distance_mm": 17.30392506370265,
+          "sample_points_inside_head": 0,
+          "sample_count": 14792,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            89.46156671955139,
+            317.8420905351639,
+            4.53864844972928
+          ],
+          "closest_skin_point_head_native_mm": [
+            72.67064167763465,
+            319.3529451145168,
+            0.6389077805285025
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            89.46156671955139,
+            317.8420905351639,
+            4.53864844972928
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_1": {
+          "sampled_signed_head_clearance_mm": 35.74095965573101,
+          "sampled_ear_neighbourhood_distance_mm": 51.331256683652406,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            87.35168456244483,
+            322.07949059009553,
+            71.06920720385935
+          ],
+          "closest_skin_point_head_native_mm": [
+            53.7878891250118,
+            320.59631814219864,
+            58.875436973264506
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            89.88736308242402,
+            321.2973182648944,
+            68.51887717940086
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_2": {
+          "sampled_signed_head_clearance_mm": 26.940451547298757,
+          "sampled_ear_neighbourhood_distance_mm": 30.341587494273103,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            89.9919949503051,
+            294.07949059009553,
+            47.895269512359775
+          ],
+          "closest_skin_point_head_native_mm": [
+            64.28988296815173,
+            292.3459282384642,
+            40.00957798896079
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            90.91719894399579,
+            294.07949059009553,
+            46.05357830360366
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_3": {
+          "sampled_signed_head_clearance_mm": 23.85631840632594,
+          "sampled_ear_neighbourhood_distance_mm": 23.85631840632594,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            94.62397434752664,
+            314.7448461107985,
+            9.451860031530089
+          ],
+          "closest_skin_point_head_native_mm": [
+            71.74488148376749,
+            317.9334134670866,
+            3.4933303597146663
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            94.62397434752664,
+            314.7448461107985,
+            9.451860031530089
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_4": {
+          "sampled_signed_head_clearance_mm": 38.484755712298885,
+          "sampled_ear_neighbourhood_distance_mm": 38.696618463194746,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            103.79830326075033,
+            331.07949059009553,
+            34.77170407495877
+          ],
+          "closest_skin_point_head_native_mm": [
+            67.7179831548895,
+            332.83409238595317,
+            21.497356790368492
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            103.79830326075033,
+            331.07949059009553,
+            34.77170407495877
+          ],
+          "triangle_intersection_checked": true
+        }
+      }
+    },
+    "neutral_width_105pct": {
+      "model": "assets/avatar/smplx/SMPLX_NEUTRAL.npz",
+      "head_width_scale": 1.05,
+      "head_mesh_watertight": false,
+      "brow_anchor_native_mm": [
+        0.8227955549955368,
+        319.2794905900955,
+        101.92441615191949
+      ],
+      "cad_translation_native_mm": [
+        0.8227955549955368,
+        274.07949059009553,
+        88.3244161519195
+      ],
+      "ear_landmark_native_mm": [
+        75.62492899596691,
+        283.2317650318146,
+        -14.660073444247246
+      ],
+      "temple_fit": {
+        "right": {
+          "opening_deg": 12.250000000000004,
+          "sampled_skin_clearance_before_mm": -21.679133072429288,
+          "sampled_skin_clearance_after_mm": 1.0634558327552384,
+          "target_reached": true
+        },
+        "left": {
+          "opening_deg": 11.300000000000004,
+          "sampled_skin_clearance_before_mm": -20.051212970518783,
+          "sampled_skin_clearance_after_mm": 1.0504236125617266,
+          "target_reached": true
+        }
+      },
+      "parts": {
+        "saddle": {
+          "sampled_signed_head_clearance_mm": 1.8939805590235974,
+          "sampled_ear_neighbourhood_distance_mm": 7.176884684543941,
+          "sample_points_inside_head": 0,
+          "sample_count": 4622,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            73.49739196363504,
+            315.29152672290803,
+            30.264555408823654
+          ],
+          "closest_skin_point_head_native_mm": [
+            71.7009187234681,
+            315.1691281241093,
+            29.677303471120958
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            73.51375467730601,
+            315.53215782642366,
+            30.18113004709207
+          ],
+          "triangle_intersection_checked": true
+        },
+        "jaw": {
+          "sampled_signed_head_clearance_mm": 11.979075811229142,
+          "sampled_ear_neighbourhood_distance_mm": 13.47042884877534,
+          "sample_points_inside_head": 0,
+          "sample_count": 8020,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            83.3063293192744,
+            318.09448997974397,
+            32.19967391864599
+          ],
+          "closest_skin_point_head_native_mm": [
+            71.94396921780726,
+            317.3203415402509,
+            28.485414314176563
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            83.3170576153114,
+            318.23841087818147,
+            32.14473808399753
+          ],
+          "triangle_intersection_checked": true
+        },
+        "carrier": {
+          "sampled_signed_head_clearance_mm": 16.35267849201126,
+          "sampled_ear_neighbourhood_distance_mm": 16.35267849201126,
+          "sample_points_inside_head": 0,
+          "sample_count": 14792,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            95.44854501962855,
+            319.0410498857498,
+            7.655799101805044
+          ],
+          "closest_skin_point_head_native_mm": [
+            79.7053553884284,
+            320.70562499555126,
+            3.55808464091477
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            95.44854501962855,
+            319.0410498857498,
+            7.655799101805044
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_1": {
+          "sampled_signed_head_clearance_mm": 32.052440884929915,
+          "sampled_ear_neighbourhood_distance_mm": 50.56446872657754,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            88.43766189881765,
+            322.07949059009553,
+            72.54752237535516
+          ],
+          "closest_skin_point_head_native_mm": [
+            59.00813078221199,
+            321.54516987816515,
+            59.85988404840604
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            91.16357420919587,
+            321.2973182648944,
+            70.20162151076885
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_2": {
+          "sampled_signed_head_clearance_mm": 23.8140420710178,
+          "sampled_ear_neighbourhood_distance_mm": 28.623106165466208,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            92.86805763795456,
+            294.07949059009553,
+            49.64830359679449
+          ],
+          "closest_skin_point_head_native_mm": [
+            70.37143530781387,
+            292.4024110274529,
+            42.019543039811005
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            94.3490195326244,
+            293.67405912287904,
+            47.50856389128218
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_3": {
+          "sampled_signed_head_clearance_mm": 22.83357455820313,
+          "sampled_ear_neighbourhood_distance_mm": 22.83357455820313,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            100.46886278945382,
+            314.7448461107985,
+            11.680175822357512
+          ],
+          "closest_skin_point_head_native_mm": [
+            78.76277355615073,
+            318.08836724246106,
+            5.432081413417225
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            100.46886278945382,
+            314.7448461107985,
+            11.680175822357512
+          ],
+          "triangle_intersection_checked": true
+        },
+        "marker_4": {
+          "sampled_signed_head_clearance_mm": 36.510095776930086,
+          "sampled_ear_neighbourhood_distance_mm": 37.0785571592453,
+          "sample_points_inside_head": 0,
+          "sample_count": 3842,
+          "skin_intersection_segments": 0,
+          "worst_holder_point_head_native_mm": [
+            107.37867955990916,
+            331.07949059009553,
+            38.271052108052125
+          ],
+          "closest_skin_point_head_native_mm": [
+            73.67371325051211,
+            331.9486729000883,
+            24.263666133680836
+          ],
+          "nearest_ear_holder_point_head_native_mm": [
+            107.82968194465182,
+            331.07949059009553,
+            37.33957377770958
+          ],
+          "triangle_intersection_checked": true
+        }
+      }
+    }
+  },
+  "sources": {
+    "SMPL-X landmark IDs": "https://github.com/vchoutas/smplx/blob/main/smplx/vertex_ids.py",
+    "local_mount_code": "src/utils/smplx/neutral.py",
+    "local_hinge_code": "src/utils/neon/frame_fit.py"
+  },
+  "runtime_source_revision": "012c82f",
+  "study_date": "2026-12-08"
+}

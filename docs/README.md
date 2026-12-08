@@ -16,6 +16,7 @@ command. Run all guide commands from the repository root unless stated otherwise
 | [Playback](playback.md) | Native MuJoCo/video windows, Player settings, saved results and previews |
 | [Neon IMU and cube reconstruction](neon_imu.md) | Initial table-tag world calibration, visual translation and independent glasses/cube playback |
 | [Camera-matched real2sim](real2sim.md) | Local reconstruction, distorted Neon/MuJoCo comparisons, held-out pixel metrics and saved-pose replay |
+| [Neon marker holders](neon-marker-holder.md) | Printable glue, M3 and M4 detachable holders, hardware and generic head-clearance checks |
 | [Architecture and APIs](architecture.md) | Reusable modules, responsibilities and programmatic entry points |
 | [Roadmap and limitations](roadmap.md) | Unmapped hands, calibration, temporal accuracy and collection work |
 | [Research papers](papers/README.md) | ARCTIC and OCDM PDFs, sources and citations |

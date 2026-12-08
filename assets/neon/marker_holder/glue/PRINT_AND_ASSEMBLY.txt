@@ -1,0 +1,124 @@
+NEON - CLEAN PLA PROTOTYPE - DIRECT SCREW THREADS
+8 December 2026. Updated to 2.0 mm straight blind pilots; use this set together.
+
+WHAT CHANGED
+No nuts, inserts, hex pockets or nut-loading slots. Four M2 x 8 mm machine
+screws form their threads directly in plain 2.0 mm blind pilot holes in the PLA.
+Mating parts have 2.4 mm clearance holes so the screws can pull them together.
+The side-adjusting clamp and smooth 3 mm head-facing wall are retained.
+The channel and pressure pad are now tapered from measured local CAD
+sections, with matching housing contours and lining allowance.
+The marker arm is rebuilt as one rounded silhouette with two intentional
+large, rounded windows. The accidental tiny triangular/sliver gaps are gone.
+Two round driver-access holes in the arm keep the clamp screws accessible;
+the other two round holes attach the arm to the pressure jaw.
+
+PRINT - ALL UNITS mm, 100% SCALE
+Use one each from print_ready/:
+  neon_pla_C_saddle.stl
+  neon_pla_outside_jaw.stl
+  neon_pla_marker_arm.stl
+The saddle and jaw are supplied flat-face-down; the arm is flat-back-down.
+Print them as separately arranged parts, not as an assembly aligned to origin.
+
+FIRST TESTS
+  M2_2mm_blind_pilot_test.stl
+    Both holes have the requested straight 2.0 mm nominal diameter.
+    1 raised dot marks 6.3 mm depth, matching the clamp receiving holes.
+    2 raised dots mark 5.5 mm depth, matching the marker-arm receiving holes.
+    This coupon is optional. Verify actual grip with your printer and screws;
+    nominal 2 mm CAD holes do not guarantee a predictable shrinkage or grip.
+  neon_pla_fit_saddle.stl + neon_pla_fit_jaw.stl
+    Small 8 mm-long pair for checking fit, comfort, lining and screw grip.
+    Uses two screws. Check it at the intended straight-section mount site.
+
+PLA STARTING SETTINGS
+0.4 mm nozzle; 0.20 mm layers; 4 walls; 5 solid top/bottom layers; 40% infill.
+The 3 mm inner wall is intended to be straightforward to print. The saddle's
+outboard screw bosses may need local support underneath their projecting
+edges. Inspect the sliced preview. Keep supports clear of the pilot holes.
+
+HARDWARE
+  4 x M2 x 8 mm machine screws, approximately 3.8 mm-diameter heads
+  NO NUTS and NO INSERTS
+  Thin, approximately 0.2-0.3 mm protective lining for contact surfaces
+  Four existing 10 mm marker spheres with 10 mm flat bases
+  Adhesive compatible with marker bases and PLA
+The screws form threads; the CAD does not contain modelled helical threads.
+Nominal engagement is roughly 4.8-5.8 mm in the saddle and 5 mm in the jaw.
+The receiving holes are blind: 6.3 mm deep in the saddle and 5.5 mm deep in
+the jaw, leaving 0.5 mm tip clearance at the checked 1.0 mm clamp travel. The
+saddle boss retains a 1.5 mm closed back; the jaw contact face retains
+about 1.55 mm of solid material. The old breakthrough holes are removed.
+Use a hand driver. Ordinary machine screws are not purpose-designed plastic
+thread-forming screws, so the printed grip check is important. Form
+threads with parts OFF the glasses, back out to clear debris, and stop if
+the material cracks or a screw spins without gripping. Repeated removal
+can wear direct plastic threads. Tighten only enough to retain the assembly.
+
+ASSEMBLY
+1. Test the coupon. Deburr the printed holes and carefully form the receiving
+   threads in the saddle and pressure jaw while they are off the glasses.
+2. Attach the marker arm to the outside jaw with two M2 x 8 mm screws through
+   the arm's small clearance holes into the jaw's 2.0 mm pilots. The broad
+   flat back of the arm mates to the jaw's outward face. Check screw tips.
+3. Add thin lining to the saddle's inward contact face and opposing jaw face.
+   Avoid thick lining that prevents the saddle from seating vertically.
+4. Remove the glasses from the wearer. Put the C-saddle around the straight
+   LEFT temple with its smooth wall on the head side and its opening facing
+   outward. Bring the jaw/arm onto the outward side.
+5. Insert the two clamp M2 x 8 mm screws through the jaw's clearance holes
+   into the saddle pilot holes. The arm's larger round access holes allow
+   the driver and screw heads through. Tighten gradually and evenly by hand
+   until the lined clamp resists sliding and twisting. If it bottoms out
+   while loose, adjust lining/fit; do not just apply more torque. If the
+   temple bows or the PLA thread slips, stop and loosen.
+6. Check comfort and hinge/ear clearance. The physical grip is not yet tested.
+7. Remove the marker arm before gluing the four marker BASES into the 10.4 mm
+   locating seats. Keep glue off glasses and reflective spheres. Let the
+   adhesive cure fully according to its instructions before tracking tests.
+
+GEOMETRY
+The clamp is 36 mm long, at original CAD Z=-58 to -22 mm on the wearer's
+LEFT (+CAD X). The channel follows measured source cross-section envelopes along the
+temple. Near the front it is about 7.01 x 10.80 mm; near the rear it is
+about 7.00 x 10.00 mm. The actual source temple height tapers from about
+10.00 to 9.20 mm over this region, while width stays about 6.2 mm. The
+loft leaves 0.4 mm nominal axis clearance on each side for lining and fit.
+The outer housing and pressure pad follow this taper too. The orange jaw
+can still move inward; its adjustment gap is not eliminated.
+The stop gap is 1.20 mm; 0-1.0 mm inward jaw travel was checked in CAD.
+The four marker pad locations are unchanged. One projects 12 mm further
+outward. The illustration assumes 2 mm base/neck height only for display.
+Do not use the illustration's marker centres as calibration measurements.
+
+VALIDATION
+B-reps: valid, one solid per part. STLs: watertight single components.
+Nominal parts do not overlap one another or the source left-temple solid.
+Jaw travel checked over 0-1.0 mm. Pilot and clearance hole axes checked with
+1.6 mm probes; deliberate 2 mm screw/pilot interference is for cutting the
+PLA thread, not a fully modelled thread fit. Clamp heads clear the arm.
+The arm has exactly six deliberate through-openings: two large rounded
+windows, two small arm-attachment holes and two round clamp-driver holes.
+No extra small triangle holes or sliver openings are present.
+These checks do not prove physical grip, strength, comfort or tracking.
+
+THURSDAY TRACKING TEST
+Create a separate rigid body for the Neon cluster. Three non-collinear
+reconstructed markers are the minimum; four give an extra when one is hidden.
+Check head turns with the existing forehead, crown and right-head markers
+present. Watch for reflected blobs merging, label swaps, dropouts and clamp
+motion. Left-side placement cannot guarantee zero overlap for every camera.
+Calibrate the rigid transform from marker body to Neon scene camera, and
+recheck it after moving or reinstalling the holder. There is no keyed,
+repeatable mounting datum or surveyed per-device camera calibration here.
+
+SOURCES
+Local CAD: mocap_retarget/assets/neon/cad/Neon_reference.STEP
+Upstream: https://github.com/pupil-labs/neon-geometry
+Tracking: https://docs.optitrack.com/v3.1/motive/rigid-body-tracking
+Direct threads / repeated-assembly limitations:
+https://ftc-docs-cdn.ftclive.org/booklets/en/3d_printing.pdf
+
+STEP preserves assembly coordinates. print_ready/ STLs are individually
+centred and oriented. Rebuild source is included in source/ in the ZIP.
