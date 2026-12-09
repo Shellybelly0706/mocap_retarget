@@ -8,7 +8,7 @@ This diagnosis concerns the preserved 1,801-frame historical hand-enabled fit
 for the first 1126 recording:
 
 ```text
-data/1126/reconstruction/recording_1/full_hands/
+data/1126/2process_moshpp/body_and_hands/
 ```
 
 That result was produced by the retired legacy MoSh++ workflow with SMPL-X. It
@@ -221,8 +221,8 @@ semantic constraints alone cannot recover motion that was never observed.
 
 ## Evidence files
 
-- `data/1126/reconstruction/recording_1/full_hands/fitting_report.json`
-- `data/1126/reconstruction/recording_1/full_hands/fitting_marker_layout.json`
-- `data/1126/reconstruction/recording_1/full_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM.log`
-- `data/1126/reconstruction/recording_1/full_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz`
-- `data/1126/cleaned/recording_1/cleaning_report_10hz_hands4hz_markeraware_poseguard8deg_handprior3sigma.json`
+- `data/1126/2process_moshpp/body_and_hands/fitting_report.json`
+- `data/1126/2process_moshpp/body_and_hands/fitting_marker_layout.json`
+- `data/1126/2process_moshpp/body_and_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM.log`
+- `data/1126/2process_moshpp/body_and_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz`
+- `data/1126/5hand_refine/rule_based/recording_1/cleaning_report_10hz_hands4hz_markeraware_poseguard8deg_handprior3sigma.json`

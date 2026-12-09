@@ -17,7 +17,10 @@ def main() -> int:
     parser.add_argument(
         "--c3d",
         type=Path,
-        default=root / "data/1126/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d",
+        default=(
+            root
+            / "data/1126/1raw/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d"
+        ),
     )
     parser.add_argument(
         "--hand-layout",

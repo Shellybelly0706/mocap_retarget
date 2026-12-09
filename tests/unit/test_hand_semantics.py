@@ -12,7 +12,7 @@ from utils.recording.hand_semantics import (
 
 class HandSemanticStoreTests(unittest.TestCase):
     def make_session(self, root: Path):
-        directory = root / "data/1126/aligned/recording_1"
+        directory = root / "data/1126/3align_frame/recording_1"
         directory.mkdir(parents=True)
         (directory / "frame_alignment.csv").write_text("authoritative mapping\n")
         mapping = [
@@ -30,10 +30,19 @@ class HandSemanticStoreTests(unittest.TestCase):
         )
 
     def test_default_path_is_a_sibling_derived_tree(self):
-        session = Path("data/1126/aligned/recording_1")
+        session = Path("data/1126/3align_frame/recording_1")
         self.assertEqual(
             default_hand_semantics_path(session),
-            Path("data/1126/annotations/recording_1/hand_semantics.json"),
+            Path(
+                "data/1126/4annotate_semantic_label/recording_1/hand_semantics.json"
+            ),
+        )
+
+    def test_legacy_aligned_tree_keeps_legacy_annotation_location(self):
+        session = Path("data/example/aligned/recording_1")
+        self.assertEqual(
+            default_hand_semantics_path(session),
+            Path("data/example/annotations/recording_1/hand_semantics.json"),
         )
 
     def test_new_interval_replaces_only_the_overlapping_hand_range(self):

@@ -115,7 +115,7 @@ axes. Site group 4 toggles IMU axes; group 5 toggles camera/nose references.
 Use the recorded module IMU to orient the glasses in the paired player:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 --imu-orientation
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 --imu-orientation
 ```
 
 `utils.neon.imu` reads **`imu ps1.raw` and `imu.dtype`**, not the separate

@@ -82,7 +82,7 @@ layout provenance is retained as metadata rather than imported code.
 ```bash
 python -m unittest discover -s tests/unit -v
 python tests/fit_smplx.py --device cuda --check-only
-python tests/visualize_recording.py data/1126/aligned/recording_1 --check-only
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 --check-only
 python tests/visualize_neon.py --check-only
 ```
 

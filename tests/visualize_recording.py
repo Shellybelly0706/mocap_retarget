@@ -14,12 +14,34 @@ def infer_c3d(session) -> Path:
         raise ValueError(
             "alignment.json does not identify its source Motive CSV; pass --fit-c3d"
         ) from error
-    candidate = csv_path.parent.parent / "c3d" / f"{csv_path.stem}.c3d"
-    if not candidate.is_file():
-        raise FileNotFoundError(
-            f"Could not infer the matching C3D at {candidate}; pass --fit-c3d"
+    candidates = [csv_path.parent.parent / "c3d" / f"{csv_path.stem}.c3d"]
+    session_directory = Path(session.directory).resolve()
+    if session_directory.parent.name == "3align_frame":
+        candidates.append(
+            session_directory.parent.parent
+            / "1raw/mocap/c3d"
+            / f"{csv_path.stem}.c3d"
         )
-    return candidate
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    checked = ", ".join(str(candidate) for candidate in candidates)
+    raise FileNotFoundError(
+        f"Could not infer the matching C3D; checked {checked}. Pass --fit-c3d"
+    )
+
+
+def default_fit_output(session_directory: Path) -> Path:
+    """Return a fit directory outside the immutable aligned-session tree."""
+    session_directory = Path(session_directory)
+    if session_directory.parent.name == "3align_frame":
+        return (
+            session_directory.parent.parent
+            / "2process_smplx"
+            / session_directory.name
+            / "torch_player_fit"
+        )
+    return session_directory / "smplx_fit"
 
 
 def main() -> int:
@@ -90,7 +112,8 @@ def main() -> int:
         type=Path,
         help=(
             "manual frame-aligned hand-semantics JSON; defaults to the recording's "
-            "derived data/<collection>/annotations/<session>/hand_semantics.json"
+            "derived data/<collection>/4annotate_semantic_label/<session>/"
+            "hand_semantics.json"
         ),
     )
     parser.add_argument(
@@ -144,7 +167,7 @@ def main() -> int:
         if args.smplx_model.resolve() != default_model.resolve():
             parser.error("--fit-smplx uses the neutral SMPL-X NPZ model")
         c3d = args.fit_c3d or infer_c3d(session)
-        output = args.fit_output or session.directory / "smplx_fit"
+        output = args.fit_output or default_fit_output(session.directory)
         from utils.markers.layout_io import atomic_json_write
         from utils.smplx.torch_pipeline import preflight, run_torch_fit
 

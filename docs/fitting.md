@@ -10,9 +10,9 @@ Run preflight, then a short smoke fit before a full take:
 ```bash
 python tests/fit_smplx.py --device cuda --check-only
 python tests/fit_smplx.py --device cuda --mode smoke \
-  --output data/1126/reconstruction/recording_1/gpu_smoke
+  --output data/1126/2process_smplx/recording_1/gpu_smoke
 python tests/fit_smplx.py --device cuda --mode full \
-  --output data/1126/reconstruction/recording_1/gpu_full
+  --output data/1126/2process_smplx/recording_1/gpu_full
 ```
 
 Use a **fresh output directory for each fit**. Completed parameters and fitting
@@ -76,11 +76,13 @@ There is no bundled automatic marker database. Never infer custom hand marker
 identities from their numbers. The surface editor accepts zero offsets; fitting
 also accepts finite calibrated marker-to-skin offsets.
 
-## Existing validated result
+## Recorded validation run
 
-The preserved result is
-`data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz`.
-It contains 1,801 frames at 120 Hz, with native source IDs 0–1800 and zero betas.
+New full runs default to
+`data/1126/2process_smplx/recording_1/torch_full/smplx_fit.npz`; this path is
+separate from the preserved historical MoSh++ output under `2process_moshpp`.
+The recorded validation run contained 1,801 frames at 120 Hz, with native
+source IDs 0–1800 and zero betas.
 The recorded run took 84.1 seconds on an RTX 5070 Ti Laptop GPU. Mapped-marker
 median/p95 residuals are 8.00/29.02 mm; maximum is 118.04 mm. Forehead median
 residual remains 29.33 mm, requiring further head/marker/mount calibration.

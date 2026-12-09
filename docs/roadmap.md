@@ -9,9 +9,10 @@ Alignment, fitting and native playback share `mocap_torch`.
 ## Current evidence
 
 The first 1126 recording has 1,801 C3D frames at 120 Hz and 450 paired Neon
-frames over 14.971 seconds. Its preserved neutral-mean/IMU result is
-`data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz`.
-The recorded GPU run took 84.1 seconds. Mapped-marker median/p95 residuals are
+frames over 14.971 seconds. New neutral-mean/IMU full fits default to
+`data/1126/2process_smplx/recording_1/torch_full/smplx_fit.npz`, separately
+from historical `2process_moshpp` output. The recorded GPU run took 84.1
+seconds. Mapped-marker median/p95 residuals are
 8.00/29.02 mm, maximum 118.04 mm. Forehead median residual is 29.33 mm.
 IMU tilt agreement is median 0.116°/p95 0.212° against a constraint used in
 fitting, not independently measured absolute accuracy.

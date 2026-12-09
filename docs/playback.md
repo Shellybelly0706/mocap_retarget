@@ -7,8 +7,8 @@ Run commands from the repository root in `mocap_torch`.
 Load the existing result without fitting again:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 \
+  --smplx-result data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_absolute_hinge/staged_hand_fit.npz
 ```
 
 Playback opens one window containing side-by-side **MuJoCo** and **Neon video**
@@ -36,9 +36,9 @@ checks.
 For a new fit followed immediately by playback:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 \
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 \
   --fit-smplx --fit-device cuda \
-  --fit-output data/1126/reconstruction/recording_1/gpu_player_fit
+  --fit-output data/1126/2process_smplx/recording_1/gpu_player_fit
 ```
 
 This uses the same full-rate GPU fitter, neutral mean and matching-session IMU
@@ -61,10 +61,10 @@ After manual annotation and offline cleanup, apply bounded soft constraints:
 
 ```bash
 python tests/apply_hand_semantics.py CLEANED.npz \
-  --session data/1126/aligned/recording_1 \
-  --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
-  --object-surface data/1126/derived/recording_1/object_surface.npz \
-  --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
+  --session data/1126/3align_frame/recording_1 \
+  --hand-annotations data/1126/4annotate_semantic_label/recording_1/hand_semantics.json \
+  --object-surface data/1126/4annotate_semantic_label/recording_1/object_surface.npz \
+  --output data/1126/5hand_refine/rule_based/recording_1/CLEANED_semanticclose.npz
 ```
 
 The object NPZ must contain `surface_points` in metres with
@@ -90,8 +90,8 @@ layer is also present, that final reversible display layer takes precedence.
 Validate or render without opening the player:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 --check-only
-MUJOCO_GL=egl python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz \
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 --check-only
+MUJOCO_GL=egl python tests/visualize_recording.py data/1126/3align_frame/recording_1 \
+  --smplx-result data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_absolute_hinge/staged_hand_fit.npz \
   --frame 75 --render /tmp/paired-preview.png
 ```

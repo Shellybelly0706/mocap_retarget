@@ -124,8 +124,8 @@ Check the current take without fitting:
 
 ```bash
 python tests/reconstruct_hands.py \
-  data/1126/reconstruction/recording_1/full_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
-  data/1126/reconstruction/recording_1/pca_refined_hand/smplx_fit.npz \
+  data/1126/2process_moshpp/body_and_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
+  data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand/staged_hand_fit.npz \
   --allow-provisional-layout --check-only
 ```
 
@@ -133,8 +133,8 @@ Run the staged GPU refinement to a new path:
 
 ```bash
 python tests/reconstruct_hands.py \
-  data/1126/reconstruction/recording_1/full_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
-  data/1126/reconstruction/recording_1/pca_refined_hand/smplx_fit.npz \
+  data/1126/2process_moshpp/body_and_hands/mocap/c3d/Zixuan_Skeleton/Take_2026-11-26_11.50.55_AM_stageii.npz \
+  data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_new/staged_hand_fit.npz \
   --allow-provisional-layout --device cuda
 ```
 
@@ -143,9 +143,9 @@ To include reviewed semantics and exact-frame object samples:
 ```bash
 python tests/reconstruct_hands.py BODY_RESULT.npz NEW_RESULT.npz \
   --allow-provisional-layout --device cuda \
-  --session data/1126/aligned/recording_1 \
-  --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
-  --object-surface data/1126/derived/recording_1/object_surface.npz
+  --session data/1126/3align_frame/recording_1 \
+  --hand-annotations data/1126/4annotate_semantic_label/recording_1/hand_semantics.json \
+  --object-surface data/1126/4annotate_semantic_label/recording_1/object_surface.npz
 ```
 
 The object NPZ follows the same contract as semantic hand completion:

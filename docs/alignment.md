@@ -4,14 +4,15 @@
 
 Run commands from the repository root in `mocap_torch`.
 
-Import only the `mocap/` and `neon/` recording directories under `data/1126/`;
-HHI data is unnecessary for this workflow. Preserve originals.
+Keep the original `mocap/` and `neon/` recording directories under
+`data/1126/1raw/`; HHI data is unnecessary for this workflow. Preserve
+originals.
 
 ```bash
 python tests/align_recording.py \
-  --motive "data/1126/mocap/csv/Take 2026-11-26 11.50.55 AM.csv" \
-  --neon data/1126/neon/1 \
-  --output data/1126/aligned/recording_1
+  --motive "data/1126/1raw/mocap/csv/Take 2026-11-26 11.50.55 AM.csv" \
+  --neon data/1126/1raw/neon/1 \
+  --output data/1126/3align_frame/recording_1
 ```
 
 Reuse a complete aligned session; use a fresh directory for a new export.

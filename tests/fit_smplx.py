@@ -30,7 +30,10 @@ def main() -> int:
     parser.add_argument(
         "--c3d",
         type=Path,
-        default=root / "data/1126/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d",
+        default=(
+            root
+            / "data/1126/1raw/mocap/c3d/Take 2026-11-26 11.50.55 AM.c3d"
+        ),
     )
     parser.add_argument(
         "--layout",
@@ -85,7 +88,12 @@ def main() -> int:
         )
     if args.sample_step is None:
         args.sample_step = 1
-    output = args.output or root / "data/1126/reconstruction/recording_1" / ("torch_" + args.mode)
+    output = (
+        args.output
+        or root
+        / "data/1126/2process_smplx/recording_1"
+        / ("torch_" + args.mode)
+    )
     from utils.markers.layout_io import atomic_json_write
     from utils.smplx.torch_pipeline import preflight as torch_preflight, run_torch_fit
     selection = dict(subject_prefix=args.subject_prefix, source_up=args.source_up,
@@ -94,7 +102,7 @@ def main() -> int:
                      120 if args.mode == "smoke" else None)
     inputs = dict(model_path=args.model_dir / "SMPLX_NEUTRAL.npz",
                   vposer_dir=args.vposer_dir, device=args.device,
-                  imu_session=None if args.no_imu else args.imu_session or root / "data/1126/aligned/recording_1",
+                  imu_session=None if args.no_imu else args.imu_session or root / "data/1126/3align_frame/recording_1",
                   **selection)
     if args.check_only:
         _, report = torch_preflight(args.c3d, args.layout, optimize_fingers=args.optimize_fingers, **inputs)

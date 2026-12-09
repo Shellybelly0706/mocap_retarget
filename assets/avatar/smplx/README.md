@@ -26,8 +26,8 @@ of fitting or visualization. Saved parameter results remain usable.
 ```bash
 conda activate mocap_torch
 python tests/fit_smplx.py --device cuda --check-only
-python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 \
+  --smplx-result data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_absolute_hinge/staged_hand_fit.npz
 ```
 
 SMPL-X and VPoser retain their upstream licensing and citation requirements.

@@ -33,18 +33,18 @@ For the first 1126 capture, with its aligned session already available:
 ```bash
 python tests/fit_smplx.py --device cuda --check-only
 python tests/fit_smplx.py --device cuda --mode smoke \
-  --output data/1126/reconstruction/recording_1/gpu_smoke
+  --output data/1126/2process_smplx/recording_1/gpu_smoke
 ```
 
 Use a fresh output directory for each run. See [GPU fitting](docs/fitting.md)
 for full-take fitting, marker layouts and the head/IMU baseline, and
 [data alignment](docs/alignment.md) to prepare the paired session.
 
-View the preserved full-take result without fitting again:
+View the preserved staged-hand result without fitting again:
 
 ```bash
-python tests/visualize_recording.py data/1126/aligned/recording_1 \
-  --smplx-result data/1126/reconstruction/recording_1/torch_neutral_imu_full/smplx_fit.npz
+python tests/visualize_recording.py data/1126/3align_frame/recording_1 \
+  --smplx-result data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_absolute_hinge/staged_hand_fit.npz
 ```
 
 Playback opens one window with side-by-side MuJoCo and Neon views plus **Player
@@ -80,10 +80,10 @@ pose arrays remain unchanged:
 
 ```bash
 python tests/apply_hand_semantics.py CLEANED.npz \
-  --session data/1126/aligned/recording_1 \
-  --hand-annotations data/1126/annotations/recording_1/hand_semantics.json \
-  --object-surface data/1126/derived/recording_1/object_surface.npz \
-  --output data/1126/cleaned/recording_1/CLEANED_semanticclose.npz
+  --session data/1126/3align_frame/recording_1 \
+  --hand-annotations data/1126/4annotate_semantic_label/recording_1/hand_semantics.json \
+  --object-surface data/1126/4annotate_semantic_label/recording_1/object_surface.npz \
+  --output data/1126/5hand_refine/rule_based/recording_1/CLEANED_semanticclose.npz
 ```
 
 The semantic layer is visualization-oriented completion, not measured finger

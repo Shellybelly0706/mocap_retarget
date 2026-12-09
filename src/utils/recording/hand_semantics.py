@@ -16,6 +16,14 @@ HANDS = ("left", "right")
 def default_hand_semantics_path(session_directory: Path) -> Path:
     """Return a derived annotation path beside the aligned-session tree."""
     session_directory = Path(session_directory)
+    if session_directory.parent.name == "3align_frame":
+        collection = session_directory.parent.parent
+        return (
+            collection
+            / "4annotate_semantic_label"
+            / session_directory.name
+            / "hand_semantics.json"
+        )
     if session_directory.parent.name == "aligned":
         collection = session_directory.parent.parent
         return (
