@@ -16,3 +16,7 @@ cleanup of fitted motion; the runnable entry point is `tests/clean_smplx.py`.
 `smplx.semantic_hand.apply_semantic_hand_completion` writes a separate,
 provenance-linked, reversible soft-constraint layer for labeled pinch/grasp
 frames; `tests/apply_hand_semantics.py` is its runnable entry point.
+`markers.gap_filling` proposes confidence-weighted short-gap marker evidence
+without replacing measured tracks. `smplx.hand_reconstruction` uses it in a
+fixed-body, source-anchored 24-component hand-PCA refinement;
+`tests/reconstruct_hands.py` is the runnable experimental entry point.

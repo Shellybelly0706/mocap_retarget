@@ -10,7 +10,11 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from utils.recording.scene import front_camera_azimuth
-from utils.smplx.fitted import match_source_frames, register_fitted_world
+from utils.smplx.fitted import (
+    match_source_frames,
+    native_rate_timeline,
+    register_fitted_world,
+)
 from utils.smplx.kinematics import (
     anatomical_hand_skinning_pose,
     global_joint_motion,
@@ -180,6 +184,17 @@ class FittedSmplxTests(unittest.TestCase):
     def test_missing_source_frames_are_not_silently_interpolated(self):
         with self.assertRaisesRegex(ValueError, r"5.*1 missing"):
             match_source_frames(np.array([1, 9]), np.array([1, 5, 9]))
+
+    def test_native_rate_timeline_retains_saved_rows_without_pose_interpolation(self):
+        native, times, aligned = native_rate_timeline(
+            np.arange(10),
+            np.array([1, 5, 9]),
+            np.array([0.0, 1.0 / 30.0, 2.0 / 30.0]),
+        )
+        np.testing.assert_array_equal(native, np.arange(1, 10))
+        np.testing.assert_array_equal(aligned, [0, 4, 8])
+        np.testing.assert_allclose(times[[0, 4, 8]], [0.0, 1 / 30, 2 / 30])
+        self.assertEqual(len(times), 9)
 
     def test_duplicate_fitted_source_frames_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicates"):

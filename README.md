@@ -48,10 +48,12 @@ python tests/visualize_recording.py data/1126/aligned/recording_1 \
 ```
 
 Playback opens one window with side-by-side MuJoCo and Neon views plus **Player
-settings**, all sharing one clock and frame index. The fitted SMPL-X skeleton is
-selected and legs are hidden by default. Mouse movement controls the 3-D camera
-independently of playback. See [playback and visualization](docs/playback.md) for
-controls, fit-then-play and headless previews.
+settings** on one shared clock. A saved fit keeps its native Motive-rate rows
+while Neon keeps its aligned-video rate; neither stream is interpolated. The
+fitted SMPL-X skeleton is selected and legs are hidden by default. Mouse movement
+controls the 3-D camera independently of playback. See
+[playback and visualization](docs/playback.md) for controls, fit-then-play and
+headless previews.
 
 The player can also save manual `pinch`, `open`, `grasp`, `release` and
 `uncertain` intervals for either hand against the authoritative aligned-frame
@@ -88,6 +90,18 @@ The semantic layer is visualization-oriented completion, not measured finger
 motion. Constraints are confidence weighted, retain a source-pose penalty and
 never blend fully to the PCA proposal. Object surface sampling density,
 anatomy, self-contact and penetration still require inspection.
+
+An experimental staged workflow can repair conservatively detected short,
+paired wrist flips in a separate layer and softly refine an existing hand pose
+in the 24-component-per-hand SMPL-X/MANO PCA space. The source body and hand
+arrays remain unchanged and the source hand remains the zero-correction baseline. Real
+observations, low-weight short-gap candidates and model-only estimates remain
+separate; see [staged hand reconstruction](docs/staged_hand_reconstruction.md).
+When the reviewed action label is unchanged and the staged palm remains within
+a fixed `1 mm`/`1 degree` anchor, fingertip target jitter is filtered in a
+separate auditable layer and the final PCA hand pose is held constant.
+Non-thumb MCP joints retain shaped-hand flexion and abduction only; PIP/DIP
+joints are exact shaped-axis hinges, preventing sideways bending or axial twist.
 
 The fitter remains experimental. Fourteen custom hand markers are still
 unmapped, head/mount calibration needs improvement, and Motive/Neon clock

@@ -19,11 +19,29 @@ from utils.recording.viewport import PairedViewport
 from utils.synchronization.neon_video import read_video_frame
 
 
+def timeline_index(times: np.ndarray, target: float) -> int:
+    """Return the latest saved sample at or before a shared playback time."""
+    times = np.asarray(times, dtype=np.float64)
+    if times.ndim != 1 or len(times) == 0:
+        raise ValueError("Playback times must be a nonempty one-dimensional array")
+    if len(times) > 1 and np.any(np.diff(times) <= 0):
+        raise ValueError("Playback times must increase strictly")
+    return int(
+        np.clip(
+            np.searchsorted(times, target, side="right") - 1,
+            0,
+            len(times) - 1,
+        )
+    )
+
+
 class RecordingPlayer:
     def __init__(self, scene, hand_annotations_path=None):
         self.scene = scene
         self.session = scene.session
         self.index = 0
+        self.motion_index = int(scene.aligned_motion_indices[0])
+        self.current_time = float(self.session.times[0])
         self.playing = False
         self.closed = False
         self.seeking = False
@@ -223,12 +241,14 @@ class RecordingPlayer:
         self.root.after(16, self._tick)
 
     def _anchor(self):
-        self.anchor_time = self.session.times[self.index]
+        self.anchor_time = self.current_time
         self.anchor_wall = time.monotonic()
 
     def toggle(self):
-        if not self.playing and self.index == len(self.session.times) - 1:
+        if not self.playing and self.current_time >= self.session.times[-1]:
             self.index = 0
+            self.motion_index = int(self.scene.aligned_motion_indices[0])
+            self.current_time = float(self.session.times[0])
         self.playing = not self.playing
         self._anchor()
         self.refresh()
@@ -236,6 +256,8 @@ class RecordingPlayer:
     def seek(self, index):
         self.playing = False
         self.index = int(np.clip(index, 0, len(self.session.times) - 1))
+        self.motion_index = int(self.scene.aligned_motion_indices[self.index])
+        self.current_time = float(self.session.times[self.index])
         self._anchor()
         self.refresh()
 
@@ -246,7 +268,8 @@ class RecordingPlayer:
     def _tick(self):
         if self.closed:
             return
-        previous = self.index
+        previous_video = self.index
+        previous_motion = self.motion_index
         if self.playing:
             target = self.anchor_time + (
                 time.monotonic() - self.anchor_wall
@@ -254,33 +277,45 @@ class RecordingPlayer:
             if target > self.session.times[-1]:
                 if self.loop.get():
                     self.index = 0
+                    self.motion_index = int(self.scene.aligned_motion_indices[0])
+                    self.current_time = float(self.session.times[0])
                     self._anchor()
                 else:
                     self.index = len(self.session.times) - 1
+                    self.motion_index = len(self.scene.motion_times) - 1
+                    self.current_time = float(self.session.times[-1])
                     self.playing = False
             else:
-                self.index = max(
-                    0,
-                    int(
-                        np.searchsorted(self.session.times, target, side="right") - 1
-                    ),
+                self.current_time = float(target)
+                self.index = timeline_index(self.session.times, target)
+                self.motion_index = timeline_index(
+                    self.scene.motion_times, target
                 )
-            if self.index != previous or not self.playing:
-                self.refresh()
-        self.root.after(8, self._tick)
+            video_changed = self.index != previous_video
+            motion_changed = self.motion_index != previous_motion
+            if video_changed or motion_changed or not self.playing:
+                self.refresh(
+                    draw_mujoco=(video_changed or motion_changed),
+                    draw_video=video_changed,
+                )
+        self.root.after(1, self._tick)
 
-    def refresh(self):
+    def refresh(self, *, draw_mujoco=True, draw_video=True):
         self.scene.options.sitegroup[5] = int(self.axis_visible.get())
         self.scene.options.sitegroup[4] = int(self.imu_frame_visible.get())
         self.scene.use_imu = self.imu_orientation.get()
         self.scene.options.geomgroup[2] = int(self.skeleton_visible.get())
         self.scene.options.geomgroup[3] = int(self.markers_visible.get())
         self.scene.options.skingroup[4] = int(self.skin_visible.get())
-        self.scene.set_frame(self.index)
-        video = read_video_frame(self.capture, self.index, self.video_state)
-        self.viewport.set_video_frame(video)
+        self.scene.set_frame(self.index, motion_frame=self.motion_index)
+        if draw_video:
+            video = read_video_frame(self.capture, self.index, self.video_state)
+            self.viewport.set_video_frame(video)
         self.viewport.set_semantic_text(self._semantic_overlay_text())
-        self.viewport.draw()
+        if draw_mujoco:
+            self.viewport.draw_mujoco()
+        if draw_video:
+            self.viewport.draw_video()
         self.seeking = True
         self.slider.set(self.index)
         self.seeking = False
@@ -290,8 +325,19 @@ class RecordingPlayer:
         )
         if self.scene.use_imu:
             imu_status += f"; head/IMU residual {self.scene.imu_registration['per_frame_residual_degrees'][self.index]:.2f}°"
+        motion_source = int(self.scene.motion_source_frames[self.motion_index])
         self.status.configure(
-            text=f"{'Playing' if self.playing else 'Paused'} | {self.index+1}/{len(self.session.times)} | {self.session.times[self.index]:.3f}s | source Neon {row['neon_source_frame']}, Motive {row['mocap_source_frame']} | Motive - Neon {float(row['mocap_delta_ms']):+.3f}ms"
+            text=(
+                f"{'Playing' if self.playing else 'Paused'} | "
+                f"t={self.current_time:.3f}s | "
+                f"MuJoCo {self.motion_index+1}/{len(self.scene.motion_times)} "
+                f"(Motive source {motion_source}, "
+                f"{self.scene.motion_frame_rate_hz:.1f} Hz) | "
+                f"Neon {self.index+1}/{len(self.session.times)} "
+                f"(source {row['neon_source_frame']}, "
+                f"{1.0/np.median(np.diff(self.session.times)):.1f} Hz) | "
+                f"paired Motive - Neon {float(row['mocap_delta_ms']):+.3f}ms"
+            )
             + imu_status
         )
         self._refresh_annotation_status()

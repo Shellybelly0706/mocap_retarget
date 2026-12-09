@@ -45,5 +45,23 @@ Downloaded from the publisher's PDF source on 2026-12-01; the PDF is unchanged.
 SHA-256: `979781ebcf34104e9e328883b8666bd4fee057174fbc064a8682fe97c3401071`.
 The paper retains its original copyright and publication terms.
 
+## Automatic gap filling (Applied Sciences 2021)
+
+**A Fully-Automatic Gap Filling Approach for Motion Capture Trajectories**
+
+Diana Gomes, Vânia Guimarães and Joana Silva. Applied Sciences 11(21):9847,
+2021.
+
+- [Official publication and open-access PDF](https://doi.org/10.3390/app11219847).
+- [BibTeX citation](references.bib) — `Gomes_2021_GapFilling`.
+
+The staged hand experiment adapts its automatic auxiliary-marker,
+motion-dynamics and frame-wise optimization ideas for conservative short-gap
+candidates. The repository implementation is not a claim of exact reproduction:
+it uses bidirectional constant-acceleration Kalman initialization, refuses long
+or boundary gaps and never recycles generated candidates as observations. The
+paper validates full-body marker sets and explicitly leaves hand-scale threshold
+validation open.
+
 Name future PDFs as `FirstAuthor_Year_ShortTitle.pdf` and record their title,
 authors, venue, official source and citation here.

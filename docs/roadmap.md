@@ -34,13 +34,18 @@ establish correct anatomical correspondence or pose.
   body pose; the current optional finger path uses a basic mean-pose penalty.
 - [ ] Compare joint body/hand fitting against staged refinement, checking wrist
   continuity and compensation by body motion.
+- [ ] Validate the experimental source-anchored hand-PCA workflow with verified
+  marker identities, deliberately held-out visible samples and natural gaps;
+  calibrate gap confidence before interpreting model-only intervals.
 
 ## Head, body shape and attachments
 
 - [ ] Measure participant head geometry, hairline/marker height and Neon worn
   extrinsics. The nominal IMU mount is not a surveyed head/module calibration.
-- [ ] Investigate forehead residuals and large wrist outliers while keeping
-  verified head attachment regions and independent gravity tilt intact.
+- [ ] Validate the staged short paired wrist/elbow flip detector on additional
+  takes; isolated or long wrist outliers remain untouched. Continue investigating
+  forehead residuals while keeping verified head attachment regions and
+  independent gravity tilt intact.
 - [ ] Compare neutral mean against explicit `--fit-shape` using varied poses
   and held-out observations; validate proportions and marker offsets separately.
 - [ ] Check attachment calibration robustness, marker weights, occlusions,

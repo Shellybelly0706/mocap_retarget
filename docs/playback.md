@@ -12,8 +12,13 @@ python tests/visualize_recording.py data/1126/aligned/recording_1 \
 ```
 
 Playback opens one window containing side-by-side **MuJoCo** and **Neon video**
-views with **Player settings** below them, sharing one clock and aligned frame
-index. Left-drag over the MuJoCo panel orbits, right-drag
+views with **Player settings** below them and one shared clock. A fitted SMPL-X
+result keeps its saved native motion rate (for example 120 Hz), while the Neon
+panel keeps its native aligned-video rate (approximately 30 Hz). No pose or
+joint coordinate is interpolated: between two Neon updates, MuJoCo displays the
+saved Motive-rate result rows whose source frames fall on that same time span.
+The status line reports both current indices and source frame IDs. Left-drag
+over the MuJoCo panel orbits, right-drag
 pans, and the wheel zooms. Mouse camera movement works while paused or playing
 and does not advance the video. Space plays/pauses, Left/Right step and Home
 restarts. Closing the main window closes the player.
@@ -22,9 +27,11 @@ The SMPL-X fitted skeleton is the default. Player settings controls transport,
 speed, loop, skin, raw markers, skeleton and debug axes. Legs are hidden by
 default as a display-only cut; `--full-body` shows the saved lower body.
 `--skeleton-source motive` selects the exported Motive comparison skeleton.
-Saved fitting source IDs must cover the selected aligned motion frames; missing
-poses are reported rather than silently interpolated. C3D/CSV export worlds
-are registered from matching marker observations with residual checks.
+Saved fitting source IDs must cover the selected aligned motion interval;
+missing poses are reported rather than silently interpolated. Raw markers and
+video annotations remain on the authoritative aligned-video frames. C3D/CSV
+export worlds are registered from matching marker observations with residual
+checks.
 
 For a new fit followed immediately by playback:
 
@@ -74,6 +81,11 @@ is supplied, grasp frames stay unchanged and are reported as unresolved. Both
 retain a source-pose penalty and a strict blend bound below one. A 0.15-second
 ease-in/ease-out remains configurable. This does not validate surface sampling
 density, continuous triangle contact, anatomy, self-contact or penetration.
+
+Results from the [source-anchored hand-PCA experiment](staged_hand_reconstruction.md)
+store `staged_hand_pose_hand` without replacing the first-stage `pose_hand`.
+Playback automatically selects the staged layer. If a later semantic completion
+layer is also present, that final reversible display layer takes precedence.
 
 Validate or render without opening the player:
 

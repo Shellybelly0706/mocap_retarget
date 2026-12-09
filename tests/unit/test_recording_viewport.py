@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from utils.recording.viewport import PairedViewport
-from utils.recording.player import RecordingPlayer
+from utils.recording.player import RecordingPlayer, timeline_index
 
 
 class OverlayCanvas:
@@ -103,6 +103,20 @@ class EmbeddedCameraTests(unittest.TestCase):
             player._semantic_overlay_text(),
             "Left: unlabeled   |   Right: grasp",
         )
+
+    def test_shared_time_selects_native_motion_and_video_rows_independently(self):
+        motion_times = np.arange(9, dtype=np.float64) / 120.0
+        video_times = np.arange(3, dtype=np.float64) / 30.0
+        self.assertEqual(timeline_index(motion_times, 0.025), 3)
+        self.assertEqual(timeline_index(video_times, 0.025), 0)
+        self.assertEqual(timeline_index(motion_times, 0.034), 4)
+        self.assertEqual(timeline_index(video_times, 0.034), 1)
+
+    def test_timeline_selection_never_invents_an_intermediate_row(self):
+        times = np.array([0.0, 0.01, 0.03])
+        self.assertEqual(timeline_index(times, 0.02), 1)
+        self.assertEqual(timeline_index(times, -1.0), 0)
+        self.assertEqual(timeline_index(times, 1.0), 2)
 
 
 if __name__ == '__main__':

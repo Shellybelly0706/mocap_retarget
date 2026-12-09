@@ -59,6 +59,15 @@ restore a fitting dependency merely to read captures or initialize layouts.
   magnetic yaw and IMU position are not fitted.
 - `smplx.torch_pipeline.preflight/run_torch_fit` validate inputs and save
   provenance plus viewer-compatible NPZ. Completed outputs cannot be overwritten.
+- `markers.gap_filling.propose_short_gap_positions` produces confidence-aware
+  short-gap candidates without changing measured tracks.
+- `smplx.hand_reconstruction` preserves a first-stage body/wrist trajectory,
+  repairs only detected short paired wrist/elbow rotation flips in a separate
+  layer, and projects its hand pose into the leading 24 official SMPL-X/MANO PCA
+  components per hand, and fits a source-anchored correction layer with soft
+  anatomy/semantic/contact terms. Unchanged-label stationary-palm runs use a
+  separate fingertip-target filter and exact final-PCA hold. Raw observed,
+  filtered-target, gap-candidate and model-only evidence remain distinct.
 - `smplx.torch_runtime.verify_torch_environment` tests actual model/prior
   gradients and shared viewer imports on the requested device.
 

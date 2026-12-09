@@ -46,7 +46,14 @@ the official differentiable SMPL-X model. Default behavior is:
 - **Hands**: the 25-marker body layout excludes 14 unidentified custom tracks.
   Fingers remain at their model mean. `--optimize-fingers` requires explicit
   `finger_left`/`finger_right` mappings and currently uses only a mean-pose penalty;
-  finger anatomy, contact and penetration constraints remain unvalidated.
+  finger anatomy, contact and penetration constraints remain unvalidated. The
+  separate [staged hand experiment](staged_hand_reconstruction.md) preserves a
+  completed first-stage fit, repairs only conservatively detected short paired
+  wrist/elbow flips in a separate layer, and optimizes small corrections around
+  its 24-component-per-hand PCA pose. Reviewed unchanged-label stationary-palm
+  runs filter fingertip target jitter in a separate layer and hold final PCA
+  pose constant. It does not change this default joint fitter or validate
+  provisional marker identities.
 
 Outputs include `smplx_fit.npz`, `preflight_report.json` and `fitting_report.json`.
 They record poses, shape, translation, calibrated marker attachments, source

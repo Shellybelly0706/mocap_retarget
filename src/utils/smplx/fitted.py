@@ -30,7 +30,7 @@ from utils.smplx.neutral import (
 
 @dataclass(frozen=True)
 class FittedMotion:
-    """A shaped avatar and fitted joint motion sampled on the paired timeline."""
+    """A shaped avatar and its native-rate motion on the paired time interval."""
 
     avatar: NeutralAvatar
     positions: np.ndarray
@@ -39,6 +39,9 @@ class FittedMotion:
     quaternions: np.ndarray
     result_path: Path
     source_frame_numbers: np.ndarray
+    times: np.ndarray
+    aligned_indices: np.ndarray
+    frame_rate_hz: float
     world_rotation: np.ndarray
     world_translation: np.ndarray
     registration_median_error_m: float
@@ -68,6 +71,40 @@ def match_source_frames(
             f"{preview}{suffix} ({len(missing)} missing)"
         )
     return np.asarray([lookup[int(frame)] for frame in requested], dtype=np.int64)
+
+
+def native_rate_timeline(
+    fitted_frame_numbers: np.ndarray,
+    requested_frame_numbers: np.ndarray,
+    requested_times: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Select saved fit rows inside the paired interval and map only their times.
+
+    No pose, position or rotation is interpolated.  The authoritative paired
+    frames anchor a monotonic display clock for every saved source row between
+    the first and last paired Motive frames.
+    """
+    fitted = np.asarray(fitted_frame_numbers, dtype=np.int64)
+    requested = np.asarray(requested_frame_numbers, dtype=np.int64)
+    times = np.asarray(requested_times, dtype=np.float64)
+    if fitted.ndim != 1 or requested.ndim != 1 or times.ndim != 1:
+        raise ValueError("Frame numbers and playback times must be one-dimensional")
+    if len(requested) != len(times) or len(requested) < 2:
+        raise ValueError("Paired source frames and playback times must have equal length")
+    if np.any(np.diff(fitted) <= 0):
+        raise ValueError("Fitted SMPL-X source frame numbers must increase strictly")
+    if np.any(np.diff(requested) <= 0) or np.any(np.diff(times) <= 0):
+        raise ValueError("Paired source frames and playback times must increase strictly")
+
+    aligned = match_source_frames(fitted, requested)
+    if np.any(np.diff(aligned) <= 0):
+        raise ValueError("Paired source frames do not preserve fitted row order")
+    native_indices = np.arange(aligned[0], aligned[-1] + 1, dtype=np.int64)
+    native_frames = fitted[native_indices]
+    native_times = np.interp(native_frames, requested, times)
+    if np.any(np.diff(native_times) <= 0):
+        raise ValueError("Native fitted playback times are not strictly increasing")
+    return native_indices, native_times, aligned - aligned[0]
 
 
 def register_fitted_world(
@@ -151,9 +188,10 @@ def load_fitted_motion(
     requested_frame_numbers: np.ndarray,
     reference_markers: np.ndarray,
     reference_marker_names: list[str],
+    requested_times: np.ndarray,
     anatomical_hand_skin: bool = False,
 ) -> FittedMotion:
-    """Reconstruct fitted motion and select exact aligned Motive source frames."""
+    """Reconstruct every saved fit row within the aligned recording interval."""
     result_path, model_path = Path(result_path), Path(model_path)
     with np.load(result_path, allow_pickle=False) as result, np.load(
         model_path, allow_pickle=False
@@ -176,6 +214,9 @@ def load_fitted_motion(
                 "SMPL-X source-frame mapping and fitted motion lengths differ"
             )
         indices = match_source_frames(fitted_frames, requested_frame_numbers)
+        native_indices, native_times, aligned_indices = native_rate_timeline(
+            fitted_frames, requested_frame_numbers, requested_times
+        )
         require_keys(model, ("posedirs",), "Fitted SMPL-X model")
         skin_poses = fitted_poses
         if anatomical_hand_skin:
@@ -212,7 +253,7 @@ def load_fitted_motion(
                 SMPLX_TO_MUJOCO.T,
             )
             quaternions = matrices_to_quaternions(skin_rotations_mj)
-        pose_features = pose_blend_features(skin_poses[indices])
+        pose_features = pose_blend_features(skin_poses[native_indices])
         pose_directions = np.asarray(model["posedirs"], dtype=np.float64)
         if pose_directions.shape != (*vertices.shape, pose_features.shape[1]):
             raise ValueError("SMPL-X pose directions and fitted poses differ")
@@ -260,12 +301,15 @@ def load_fitted_motion(
     avatar = NeutralAvatar(vertices, faces, weights, joints, parents, bridge)
     return FittedMotion(
         avatar=avatar,
-        positions=positions[indices],
-        skin_positions=skin_positions[indices],
-        rotations=rotations[indices],
-        quaternions=quaternions[indices],
+        positions=positions[native_indices],
+        skin_positions=skin_positions[native_indices],
+        rotations=rotations[native_indices],
+        quaternions=quaternions[native_indices],
         result_path=result_path,
-        source_frame_numbers=fitted_frames[indices],
+        source_frame_numbers=fitted_frames[native_indices],
+        times=native_times,
+        aligned_indices=aligned_indices,
+        frame_rate_hz=float(1.0 / np.median(np.diff(native_times))),
         world_rotation=world_rotation,
         world_translation=world_translation,
         registration_median_error_m=median_error,

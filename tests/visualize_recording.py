@@ -118,6 +118,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     import cv2
+    import numpy as np
 
     from utils.recording.scene import RecordingScene
     from utils.recording.session import load_session
@@ -178,8 +179,6 @@ def main() -> int:
         anatomical_hand_skin=args.anatomical_hand_skin,
     )
     if args.imu_orientation:
-        import numpy as np
-
         from utils.neon.imu import save_imu_report
 
         save_imu_report(
@@ -230,6 +229,13 @@ def main() -> int:
                 "Avatar hand skin: anatomical display roll and bend limits; "
                 "fitted skeleton positions and NPZ unchanged"
             )
+        print(
+            "Native-rate playback: "
+            f"MuJoCo {scene.motion_frame_rate_hz:.1f} Hz "
+            f"({len(scene.motion_times)} saved fit rows); "
+            f"Neon {1.0 / np.median(np.diff(session.times)):.1f} Hz "
+            f"({len(session.times)} video frames); no motion interpolation"
+        )
     print(
         "Neon 370641 factory intrinsics; camera optical axes: X right/red, Y down/green, Z forward/blue"
     )

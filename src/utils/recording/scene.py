@@ -71,6 +71,13 @@ class RecordingScene:
         if skeleton_source == "smplx" and not model_path:
             raise ValueError("The SMPL-X skeleton requires an SMPL-X avatar")
         self.session = session
+        self.motion_times = np.asarray(session.times, dtype=np.float64)
+        self.motion_source_frames = np.asarray(
+            [int(row["mocap_source_frame"]) for row in session.mapping],
+            dtype=np.int64,
+        )
+        self.aligned_motion_indices = np.arange(len(session.times), dtype=np.int64)
+        self.motion_frame_rate_hz = float(1.0 / np.median(np.diff(session.times)))
         self.mount = load_mount(mount_path)
         self.skeleton_source = skeleton_source
         self.skeleton_label = (
@@ -160,6 +167,7 @@ class RecordingScene:
                 np.stack([bones[name][:, 4:7] for name in motive_names], axis=1),
                 np.asarray(motive_parents),
                 emphasized=fitted_result_path is not None,
+                timeline="aligned",
             )
         self.marker_geoms = []
         self.marker_legend = None
@@ -201,6 +209,7 @@ class RecordingScene:
                     source_frames,
                     session.markers,
                     session.marker_names,
+                    session.times,
                     anatomical_hand_skin=anatomical_hand_skin,
                 )
                 with np.load(fitted_result_path, allow_pickle=False) as metadata:
@@ -215,6 +224,10 @@ class RecordingScene:
                     "p95_error_m": fitted.registration_p95_error_m,
                 }
                 avatar = fitted.avatar
+                self.motion_times = fitted.times
+                self.motion_source_frames = fitted.source_frame_numbers
+                self.aligned_motion_indices = fitted.aligned_indices
+                self.motion_frame_rate_hz = fitted.frame_rate_hz
                 positions = fitted.positions
                 skin_positions = fitted.skin_positions
                 rotations = fitted.rotations
@@ -259,6 +272,7 @@ class RecordingScene:
                     positions,
                     avatar.parents,
                     emphasized=True,
+                    timeline=("motion" if fitted_result_path else "aligned"),
                 )
             joints = [
                 self._body(
@@ -266,6 +280,7 @@ class RecordingScene:
                     f"smplx_joint_{index:02d}",
                     skin_positions[:, index],
                     quats[:, index],
+                    timeline=("motion" if fitted_result_path else "aligned"),
                 )
                 for index in range(55)
             ]
@@ -296,11 +311,12 @@ class RecordingScene:
             self.head_positions = positions[:, 15]
             self.head_rotations = rotations[:, 15]
             self.bridge_from_head = (avatar.nose_bridge - avatar.joints[15]) * scale
+            reference_motion = int(self.aligned_motion_indices[self.reference])
             self.front_azimuth = front_camera_azimuth(
-                positions[self.reference, 16],
-                positions[self.reference, 17],
-                positions[self.reference, 15],
-                positions[self.reference, 0],
+                positions[reference_motion, 16],
+                positions[reference_motion, 17],
+                positions[reference_motion, 15],
+                positions[reference_motion, 0],
             )
         else:
             # Canonical bind axes: +X left, +Y backward, +Z up.
@@ -352,8 +368,11 @@ class RecordingScene:
             )
             native_dir = Path(session.report["sources"]["neon_video"]["path"]).parent
             self.imu_sampled = sample_native_imu(native_dir, stamps)
+            aligned_head_rotations = self.head_rotations[
+                self.aligned_motion_indices
+            ]
             self.imu_world_rotations, self.imu_registration = register_imu_world(
-                self.head_rotations, self.imu_sampled.rotations, session.times
+                aligned_head_rotations, self.imu_sampled.rotations, session.times
             )
             self.imu_registration["head_frame"] = {
                 "representation": self.label,
@@ -371,7 +390,9 @@ class RecordingScene:
             self.temple_fitter = TempleFitter(
                 (avatar.vertices - avatar.joints[15]) * scale, avatar.faces
             )
-            position, quaternion = self._mount_pose(self.reference)
+            position, quaternion = self._mount_pose(
+                self.reference, int(self.aligned_motion_indices[self.reference])
+            )
             self.temple_fit = self.temple_fitter.fit(
                 position, Rotation.from_quat(quaternion[[1, 2, 3, 0]]).as_matrix()
             )
@@ -381,11 +402,12 @@ class RecordingScene:
         )
         self.data = mujoco.MjData(self.model)
         self.track_ids = [
-            (self.model.body(name).mocapid[0], pos, quat)
-            for name, pos, quat in self.tracks
+            (self.model.body(name).mocapid[0], pos, quat, timeline)
+            for name, pos, quat, timeline in self.tracks
         ]
         self.segment_geoms = [
-            (self.model.geom(name).id, length) for name, length in self.segment_geoms
+            (self.model.geom(name).id, length, timeline)
+            for name, length, timeline in self.segment_geoms
         ]
         self.marker_geoms = [
             (self.model.geom(name).id, valid) for name, valid in self.marker_geoms
@@ -424,6 +446,7 @@ class RecordingScene:
         parents: np.ndarray,
         *,
         emphasized: bool,
+        timeline: str,
     ):
         """Add one selected joint hierarchy to MuJoCo visualization group 2."""
         positions = np.asarray(positions, dtype=np.float64)
@@ -445,7 +468,10 @@ class RecordingScene:
             finger = prefix == "smplx" and index >= 25
             joint_radius = 0.0045 if finger else (0.010 if emphasized else 0.009)
             body = self._body(
-                world, f"skeleton_{prefix}_node_{index:02d}", positions[:, index]
+                world,
+                f"skeleton_{prefix}_node_{index:02d}",
+                positions[:, index],
+                timeline=timeline,
             )
             joint_geom = f"skeleton_{prefix}_joint_{index:02d}"
             ET.SubElement(
@@ -474,6 +500,7 @@ class RecordingScene:
                 f"skeleton_{prefix}_segment_{index:02d}",
                 (positions[:, parent] + positions[:, index]) * 0.5,
                 quaternions_aligning_z(vector),
+                timeline=timeline,
             )
             geom_name = f"skeleton_{prefix}_link_{index:02d}"
             link_radius = 0.003 if finger else (0.006 if emphasized else 0.005)
@@ -489,12 +516,14 @@ class RecordingScene:
                 conaffinity="0",
             )
             self.skeleton_geom_names.append(geom_name)
-            self.segment_geoms.append((geom_name, lengths / 2))
+            self.segment_geoms.append((geom_name, lengths / 2, timeline))
 
-    def _body(self, world, name, positions, quats=None):
+    def _body(self, world, name, positions, quats=None, *, timeline="aligned"):
+        if timeline not in {"aligned", "motion"}:
+            raise ValueError(f"Unknown track timeline: {timeline}")
         if quats is None:
             quats = np.tile([1.0, 0, 0, 0], (len(positions), 1))
-        self.tracks.append((name, positions, quats))
+        self.tracks.append((name, positions, quats, timeline))
         return ET.SubElement(
             world,
             "body",
@@ -504,23 +533,35 @@ class RecordingScene:
             quat=values(quats[0]),
         )
 
-    def set_frame(self, frame: int):
+    def set_frame(self, frame: int, *, motion_frame: int | None = None):
+        """Set exact aligned-video and saved-motion rows on their shared clock."""
+        frame = int(frame)
+        if not 0 <= frame < len(self.session.times):
+            raise IndexError("Frame is outside the aligned recording")
+        if motion_frame is None:
+            motion_frame = int(self.aligned_motion_indices[frame])
+        motion_frame = int(motion_frame)
+        if not 0 <= motion_frame < len(self.motion_times):
+            raise IndexError("Motion frame is outside the fitted recording")
         self.frame = frame
+        self.motion_frame = motion_frame
         if self.pose_correctives is not None:
             vertices, directions, features = self.pose_correctives
             skin = self.model.skin("smplx_neutral")
             start, count = int(skin.vertadr[0]), int(skin.vertnum[0])
             self.model.skin_vert[start : start + count] = vertices + np.einsum(
-                "vcp,p->vc", directions, features[frame], optimize=True
+                "vcp,p->vc", directions, features[motion_frame], optimize=True
             )
-        for mocap_id, positions, quaternions in self.track_ids:
-            self.data.mocap_pos[mocap_id] = positions[frame]
-            self.data.mocap_quat[mocap_id] = quaternions[frame]
-        for geom_id, length in self.segment_geoms:
-            self.model.geom_size[geom_id, 1] = length[frame]
+        for mocap_id, positions, quaternions, timeline in self.track_ids:
+            index = motion_frame if timeline == "motion" else frame
+            self.data.mocap_pos[mocap_id] = positions[index]
+            self.data.mocap_quat[mocap_id] = quaternions[index]
+        for geom_id, length, timeline in self.segment_geoms:
+            index = motion_frame if timeline == "motion" else frame
+            self.model.geom_size[geom_id, 1] = length[index]
         for geom_id, valid in self.marker_geoms:
             self.model.geom_rgba[geom_id, 3] = float(valid[frame])
-        position, quaternion = self._mount_pose(frame)
+        position, quaternion = self._mount_pose(frame, motion_frame)
         glasses = self.model.body("neon_glasses")
         self.model.body_pos[glasses.id] = position
         self.model.body_quat[glasses.id] = quaternion
@@ -532,13 +573,15 @@ class RecordingScene:
                 )
         mujoco.mj_forward(self.model, self.data)
 
-    def _mount_pose(self, frame: int):
+    def _mount_pose(self, frame: int, motion_frame: int | None = None):
+        if motion_frame is None:
+            motion_frame = int(self.aligned_motion_indices[frame])
         if self.use_imu:
             rotation_delta = Rotation.from_euler(
                 "xyz", self.mount.get("rotation_deg_xyz", [0, 0, 0]), degrees=True
             ).as_matrix()
             rotation_h_a = (
-                self.head_rotations[frame].T
+                self.head_rotations[motion_frame].T
                 @ self.imu_world_rotations[frame]
                 @ self.rotation_cad_from_imu.T
                 @ rotation_delta
@@ -559,11 +602,13 @@ class RecordingScene:
         )  # validate before changing state
         self.mount = settings
         if self.temple_fitter:
-            position, quaternion = self._mount_pose(self.reference)
+            position, quaternion = self._mount_pose(
+                self.reference, int(self.aligned_motion_indices[self.reference])
+            )
             self.temple_fit = self.temple_fitter.fit(
                 position, Rotation.from_quat(quaternion[[1, 2, 3, 0]]).as_matrix()
             )
-        self.set_frame(self.frame)
+        self.set_frame(self.frame, motion_frame=self.motion_frame)
 
     def focus_head(self):
         self.camera.lookat[:] = self.data.body("neon_scene_camera_optical").xpos
@@ -588,10 +633,11 @@ class RecordingScene:
             self.xml.find("./asset/skin[@name='smplx_neutral']").set(
                 "vertex", values(self.model.skin_vert[start : start + count])
             )
-        for name, positions, quaternions in self.tracks:
+        for name, positions, quaternions, timeline in self.tracks:
+            index = self.motion_frame if timeline == "motion" else self.frame
             body = self.xml.find(f"./worldbody/body[@name='{name}']")
-            body.set("pos", values(positions[self.frame]))
-            body.set("quat", values(quaternions[self.frame]))
+            body.set("pos", values(positions[index]))
+            body.set("quat", values(quaternions[index]))
         glasses = self.xml.find(".//body[@name='neon_glasses']")
         body = self.model.body("neon_glasses")
         glasses.set("pos", values(self.model.body_pos[body.id]))

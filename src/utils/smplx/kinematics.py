@@ -94,9 +94,10 @@ def skinned_vertices_at_frame(
 def full_pose(result: np.lib.npyio.NpzFile) -> np.ndarray:
     """Assemble poses in the same 55-joint order used by BodyModel.
 
-    Semantic hand completion is stored as a reversible display layer.  The
-    source ``pose_hand`` array remains untouched; readers that use this helper
-    opt into the completed hand pose when the layer is present.
+    Staged reconstruction and semantic completion are stored as reversible
+    layers.  The source ``pose_hand`` array remains untouched.  Semantic
+    completion, when present, is the final display layer; otherwise staged hand
+    reconstruction takes precedence over the source pose.
     """
     frames = len(result["trans"])
 
@@ -110,15 +111,21 @@ def full_pose(result: np.lib.npyio.NpzFile) -> np.ndarray:
             )
         return array
 
-    hand_name = (
-        "semantic_hand_completion_pose_hand"
-        if "semantic_hand_completion_pose_hand" in result.files
-        else "pose_hand"
+    body_name = (
+        "staged_hand_pose_body"
+        if "staged_hand_pose_body" in result.files
+        else "pose_body"
     )
+    if "semantic_hand_completion_pose_hand" in result.files:
+        hand_name = "semantic_hand_completion_pose_hand"
+    elif "staged_hand_pose_hand" in result.files:
+        hand_name = "staged_hand_pose_hand"
+    else:
+        hand_name = "pose_hand"
     pose = np.concatenate(
         (
             value("root_orient", 3),
-            value("pose_body", 63),
+            value(body_name, 63),
             value("pose_jaw", 3),
             value("pose_eye", 6),
             value(hand_name, 90),

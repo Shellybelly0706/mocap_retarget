@@ -142,6 +142,63 @@ class SemanticHandTests(unittest.TestCase):
                 np.testing.assert_array_equal(result["pose_hand"], base)
             np.testing.assert_allclose(pose[:, 25:].reshape(2, 90), layer)
 
+    def test_semantic_layer_precedes_staged_hand_layer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "motion.npz"
+            base = np.zeros((1, 90), dtype=np.float64)
+            staged = np.ones((1, 90), dtype=np.float64) * 0.1
+            semantic = np.ones((1, 90), dtype=np.float64) * 0.2
+            np.savez(
+                path,
+                trans=np.zeros((1, 3)),
+                root_orient=np.zeros((1, 3)),
+                pose_body=np.zeros((1, 63)),
+                pose_hand=base,
+                staged_hand_pose_hand=staged,
+                semantic_hand_completion_pose_hand=semantic,
+            )
+            with np.load(path) as result:
+                pose = full_pose(result)
+                np.testing.assert_array_equal(result["pose_hand"], base)
+                np.testing.assert_array_equal(result["staged_hand_pose_hand"], staged)
+            np.testing.assert_allclose(pose[:, 25:].reshape(1, 90), semantic)
+
+    def test_full_pose_selects_staged_layer_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "motion.npz"
+            base = np.zeros((1, 90), dtype=np.float64)
+            staged = np.ones((1, 90), dtype=np.float64) * 0.1
+            np.savez(
+                path,
+                trans=np.zeros((1, 3)),
+                root_orient=np.zeros((1, 3)),
+                pose_body=np.zeros((1, 63)),
+                pose_hand=base,
+                staged_hand_pose_hand=staged,
+            )
+            with np.load(path) as result:
+                pose = full_pose(result)
+                np.testing.assert_array_equal(result["pose_hand"], base)
+            np.testing.assert_allclose(pose[:, 25:].reshape(1, 90), staged)
+
+    def test_full_pose_selects_repaired_body_layer_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "motion.npz"
+            source_body = np.zeros((1, 63), dtype=np.float64)
+            staged_body = np.ones((1, 63), dtype=np.float64) * 0.1
+            np.savez(
+                path,
+                trans=np.zeros((1, 3)),
+                root_orient=np.zeros((1, 3)),
+                pose_body=source_body,
+                staged_hand_pose_body=staged_body,
+                pose_hand=np.zeros((1, 90)),
+            )
+            with np.load(path) as result:
+                pose = full_pose(result)
+                np.testing.assert_array_equal(result["pose_body"], source_body)
+            np.testing.assert_allclose(pose[:, 1:22].reshape(1, 63), staged_body)
+
 
 if __name__ == "__main__":
     unittest.main()
