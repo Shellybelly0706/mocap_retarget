@@ -51,7 +51,7 @@ in the original Motive global frame:
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_hands_v17/scene \
+  --result data/1210/reconstruction/neon_3_hands_v18/scene \
   --camera-pose mocap
 ```
 
@@ -89,8 +89,12 @@ Body, head and dorsal-hand marker centres use the user-specified 10 mm outward
 surface-normal standoff. The current body shape was refitted with that offset.
 Both hands are reconstructed using the user's corrected marker identities and
 the staged fitter restored from `origin/zekun_test_hand_reconstruction`. Nominal
-surface attachments remain estimates. Measured palm/wrist markers orient the
-hands; fixed-length arm IK adjusts shoulder/elbow/wrist rotations. Torso, head,
+surface attachments remain estimates. A recorded geometric-association estimate
+resolves confident `RWristOut`/`CustomMarker7` track exchanges in 139 frames,
+including frame 312; raw labels, samples and masks remain unchanged. Measured
+palm/wrist poses initialize fixed-length arm IK, then shoulder/elbow/wrist
+rotations are fitted jointly against arm markers with soft wrist-anatomy and
+global-hand-pose priors. The player labels estimated exchanges. Torso, head,
 shape and original source poses are preserved in separate layers. Finger fitting
 uses 24 official MANO PCA components per hand, anatomical rotation limits and
 source-time motion priors. Missing observations retain their masks; short-gap
@@ -98,8 +102,9 @@ candidates and remaining model-only poses are labelled estimates. No motion lag,
 RGB correction, gaze or invented contact labels are used.
 
 This hand fit is **experimental**: median residual over observed hand markers is
-18.5 mm, p95 73.1 mm. Right index/middle/ring/little tracks still have median
-residuals of 34–54 mm. See [the hand review, snapshots and validation](report/2026-12-10_17-18-12_CET_neon3_confirmed_hands/README.md).
+18.3 mm, p95 76.4 mm. Right index/middle/ring/little tracks still have median
+residuals of 33–53 mm. The wrist/forearm correction improves anatomy without
+uniformly reducing fitted residuals. See [the wrist/forearm review and comparisons](report/2026-12-10_17-40-10_CET_neon3_wrist_forearm/README.md).
 
 The current mounted-camera table-outline comparison **fails** (median about
 53 pixels at 640-pixel width). The result is a reconstruction for inspection,

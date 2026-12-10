@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'src'))
-BODY=ROOT/'data/1210/reconstruction/neon_3_hands_v17/body'
+BODY=ROOT/'data/1210/reconstruction/neon_3_hands_v18/body'
 
 
 @unittest.skipUnless((BODY/'smplx_fit.npz').exists() and not (BODY/'INCOMPLETE').exists(),

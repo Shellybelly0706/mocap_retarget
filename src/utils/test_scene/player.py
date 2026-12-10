@@ -239,6 +239,9 @@ class Player(PlayerSettings):
             confidence+=' | Fingers: '+', '.join(side+(' fitted estimate' if enabled else ' neutral')
                 for side,enabled in zip(('left','right'),active))
             if body.get('finger_trial_review',{}).get('status')=='NOT_ACCEPTED':confidence+=' (poor marker fit)'
+            association=body.get('hand_reconstruction',{}).get('wrist_marker_association',{})
+            if any(start<=self.index<=stop for start,stop in association.get('selected_frame_ranges',[])):
+                confidence+=' | Wrist tracks: estimated label exchange'
         if self.scene.mode=='mocap mount' and 'mocap_pose_source_code' in self.scene.z and self.scene.z['mocap_pose_source_code'][self.index]!=3:
             suffix=' | HEAD-BASED ESTIMATE'
         self.root.title('Test scene | '+self.scene.mode+suffix)

@@ -100,6 +100,8 @@ def repair_glass_head(result,body_cache,output):
         'marker_error_scope':body_report.get('marker_error_scope','In-sample residuals; priorities include tracked-glasses reference and anatomical/eye constraints, not independent body accuracy')}
     report['hand_skeleton_default']='Optional fitted joints and skin fingertips at 45% opacity, enabled initially in observer and annotated simulated camera; real RGB unchanged'
     report['method']='Three-marker glasses reference + continuous raw-head-marker gap estimates; coupled neutral upper-body SMPL-X'
+    if body_report.get('hand_reconstruction',{}).get('arm_refinement'):
+        report['method']+=' + joint wrist/forearm refinement with explicit track-association estimates'
     output.mkdir(parents=True)
     np.savez_compressed(output/'poses.npz',**z)
     for name in ('detections.json','original_detections.json'):

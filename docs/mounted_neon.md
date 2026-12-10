@@ -100,7 +100,7 @@ Body marker residuals are in-sample fit errors, not independent body accuracy.
 
 ## Current coupled head/glasses reconstruction
 
-The current result is `data/1210/reconstruction/neon_3_hands_v17/scene`.
+The current result is `data/1210/reconstruction/neon_3_hands_v18/scene`.
 It uses gender-neutral SMPL-X (`SMPLX_NEUTRAL.npz`) and displays only upper-body
 faces, retaining arms/hands when they move below the waist. The model's leg
 parameters are not measured; lower-body surfaces are hidden.
@@ -126,14 +126,26 @@ outward surface-normal standoff. The staged fitter from
 PCA components per hand, bounded finger rotations, confidence-aware temporal
 priors, separate short-gap proposals (maximum four aligned frames) and overlapping
 pose windows. Semantic/contact constraints are disabled without reviewed labels.
-Palm/wrist rigid fitting plus fixed-length two-bone arm IK changes only shoulder,
-elbow and wrist rotations in a derived layer. Torso/head/shape remain fixed;
-original source poses and raw missing masks remain available unchanged.
+Palm/wrist rigid fitting plus fixed-length two-bone arm IK initializes a joint
+shoulder/elbow/wrist surface-marker refinement. Soft wrist-anatomy constraints
+distribute pronation into the forearm, while global-hand-pose priors preserve
+useful hand motion. Only shoulder/elbow/wrist rotations change in the derived
+layer. Torso/head/shape, original source poses and raw missing masks remain fixed.
 
-This is a reviewable estimate, with observed-marker residual median 18.5 mm and
-p95 73.1 mm. The right four non-thumb fingers fit poorly in parts of the take
-(34–54 mm median by track); the RGB/world camera alignment also remains uncertain.
-See the [timestamped hand review](../report/2026-12-10_17-18-12_CET_neon3_confirmed_hands/README.md).
+A separate, auditable association layer exchanges the model's `RWristOut` and
+`CustomMarker7` inputs on 139 confident rows (243–259, 268–270, 272–390). It uses
+the outer wrist's distances to raw `RWristIn` and `RElbowOut`; raw names/points and
+missing masks are never rewritten. Per-frame source-column maps are saved in
+`staged_hand_association_*` arrays. Ambiguous rows retain original source
+identities. The player marks affected frames as an estimated label exchange.
+This association is inferred from geometry, not an independently reviewed label.
+
+This is a reviewable estimate, with observed hand-marker residual median 18.3 mm
+and p95 76.4 mm. The right four non-thumb fingers fit poorly in parts of the take
+(33–53 mm median by track); the RGB/world camera alignment also remains uncertain.
+Joint arm refinement trades a small increase in median fitted arm-marker error
+for improved wrist anatomy; it is not an accuracy correction.
+See the [timestamped wrist/forearm review](../report/2026-12-10_17-40-10_CET_neon3_wrist_forearm/README.md).
 
 Per the user's later clarification, all 671 rows with three labelled mount
 markers preserve the original glasses pose exactly as the reconstruction
@@ -182,6 +194,6 @@ lever arm is used. SMPL-X is supervised by glasses, never the reverse.
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_hands_v17/scene \
+  --result data/1210/reconstruction/neon_3_hands_v18/scene \
   --camera-pose mocap
 ```

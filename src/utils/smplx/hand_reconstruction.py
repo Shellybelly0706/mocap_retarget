@@ -623,6 +623,7 @@ def prepare_hand_inputs(
     annotations_path: Path | None = None,
     object_surface_path: Path | None = None,
     align_wrist_markers: bool = False,
+    resolve_wrist_exchange: bool = False,
 ) -> HandInputData:
     """Prepare exact-frame evidence on the staged body/wrist trajectory."""
     body_result, c3d = Path(body_result), Path(c3d)
@@ -668,6 +669,21 @@ def prepare_hand_inputs(
     if any(int(frame) not in lookup for frame in source_frames):
         raise ValueError("body result contains source frame IDs absent from the C3D selection")
     rows = np.asarray([lookup[int(frame)] for frame in source_frames], dtype=np.int64)
+    association_report={'enabled':False}
+    if resolve_wrist_exchange:
+        from dataclasses import replace
+        from utils.markers.wrist_association import resolve_right_wrist_exchange
+        raw_labels=[str(label).rsplit(':',1)[-1] for label in observations.all_labels]
+        original_columns=np.asarray([raw_labels.index(label) for label in observations.labels])
+        raw=observations.all_positions[rows]
+        corrected,corrected_valid,source_columns,association_report=resolve_right_wrist_exchange(
+            raw,np.isfinite(raw).all(axis=-1),observations.all_labels)
+        positions=observations.positions.copy();valid=observations.valid.copy()
+        positions[rows]=corrected[:,original_columns];valid[rows]=corrected_valid[:,original_columns]
+        observations=replace(observations,positions=positions,valid=valid)
+        arrays['staged_hand_association_source_columns']=source_columns[:,original_columns]
+        arrays['staged_hand_association_labels']=np.asarray(observations.labels)
+        arrays['staged_hand_association_source_labels']=np.asarray(observations.all_labels)
     observed_world = observations.positions[rows][:, hand_columns]
     observed_valid = observations.valid[rows][:, hand_columns]
     times = np.asarray(arrays.get("source_relative_time_s"), dtype=np.float64)
@@ -791,6 +807,7 @@ def prepare_hand_inputs(
         "object_surface": object_report,
         "wrist_flip_repair": wrist_repair_report,
         "wrist_marker_alignment": wrist_marker_report,
+        "wrist_marker_association": association_report,
         "coordinate_policy": (
             "raw observations transformed to the staged wrist frames after "
             "short paired flip repair; stationary-palm fingertip targets are a "
