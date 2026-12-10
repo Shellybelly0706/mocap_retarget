@@ -1,0 +1,187 @@
+# 1210 three-marker mounted Neon and SMPL-X
+
+The user explicitly requested this extension to the isolated test branch on
+2026-12-10. It restores the marker fitter from `chi`, not the previous body/head
+attachment pipeline. Glasses do not attach to an estimated face or SMPL-X joint.
+
+## Source pairing
+
+| Aligned session | Neon source folder | Current mocap CSV | Original suffix | Frames |
+| --- | --- | --- | --- | --- |
+| recording_1 | 2 | 2.csv | _000 | 979 |
+| recording_2 | 3 | 3.csv | _001 | 774 |
+| recording_3 | 4 | 4.csv | _002 | 826 |
+| recording_4 | 5 | 5.csv | _003 | 1853 |
+
+Original CSV files were renamed in place at the user's request. Bytes, internal
+take names, IDs, timestamps and missing observations are unchanged. Renaming and
+pairing manifests live under `data/1210`. Alignment source paths were updated;
+original paths remain recorded. C3D filenames are unchanged. Neon 1 has no body
+mocap export in this download. The unsuffixed December 4 file contains only the
+table calibration and is now `table_calibration_1204.csv`.
+
+Every pair first runs `tests/align_recording.py`. The native Neon timestamps
+remain canonical, with nearest Motive source rows and no fitted motion lag.
+Motive-computer/Neon clock agreement is still an assumption, not a calibration.
+
+## Glasses pose
+
+The three active mount centres are CAD IDs 1, 2 and 4; the longest-rod sphere,
+ID 3, is absent. Their asymmetric triangle identifies the Motive labels as:
+
+| Motive marker | CAD marker |
+| --- | --- |
+| RigidBody_Neon:Marker1 | 4 |
+| RigidBody_Neon:Marker2 | 1 |
+| RigidBody_Neon:Marker3 | 2 |
+
+Rigid SE(3) fitting uses the predefined ball centres, including the measured
+8 mm hinge-to-clamp placement. No scale or timing adjustment is optimized.
+`mocap_glasses` is the source-global-from-original-CAD transform. Multiplying
+by the fixed CAD optical reference gives `mocap_camera` in OpenCV axes.
+The reference is the nominal CAD lens opening, not a measured worn optical centre.
+
+The primary mode explicitly uses Motive's **reconstructed Rigid Body Marker**
+positions. Directly measured **Marker** tracks produce separate
+`mocap_camera_measured`/`mocap_glasses_measured` diagnostics. Their original XYZ,
+missing masks and rejected triangle fits are preserved. Reconstructed coverage
+must not be reported as raw three-marker observation coverage.
+
+Native-IMU comparison freezes one rotation registration over the first 30 aligned
+rows and retains the native timestamp-matched quaternions. It is labelled `imu`;
+mocap rotation never becomes an IMU measurement. RGB table observations validate
+the mounted pose but do not update it.
+
+## Body fit
+
+```bash
+python tests/fit_aligned_smplx.py \
+  --session data/1210/aligned/recording_2 \
+  --c3d "data/1210/mocap/c3d/Table_Take 2026-12-04 01.48.35 PM_001.c3d" \
+  --output data/1210/reconstruction/NEW_RUN/body --device cuda
+MUJOCO_GL=egl python tests/reconstruct_mounted_neon.py \
+  --recording data/1210/Neon/3 --session data/1210/aligned/recording_2 \
+  --body-mesh data/1210/reconstruction/NEW_RUN/body/body_global.npz \
+  --target-layout assets/background/test_scene/neon3_targets.json \
+  --output data/1210/reconstruction/NEW_RUN/scene
+```
+
+Only exact C3D source rows selected by the alignment mapping are fitted. Known
+anatomical marker labels reuse surface seeds; unknown custom/finger markers are
+excluded. The previous participant's hairline/scalp constraints are not reused.
+Shape, attachments and upper-body pose are estimates with the trained VPoser
+prior. Head rotation can refine against the three head markers; fingers remain
+neutral and unobserved leg pose is fixed. One same-row, same-label C3D-to-CSV
+registration expresses the fitted mesh in the original Motive global frame.
+The body cache and glasses must have identical native frame IDs and timestamps.
+
+## Targets and validation
+
+`neon3_targets.json` records operator view FED/CBA, 15 cm spacing, and
+A=(-0.25,0.20,0) m relative to the table's lower-right origin. Labels describe
+target centres. Real decoded tag IDs establish initial occupancy: large red
+(2) at F, large blue (3) at E, small red (0) at C and small blue (1) at B.
+The targets seed the four initial cube poses only. All later motion uses the
+legacy tag/RGB fusion, world holds and contact/settling estimates without grid
+snapping. Missing handling poses retain an uncertain accepted world pose.
+Yellow cross stroke dimensions are illustrative; their centres follow the
+user specification. Later table tags do not update either primary camera source.
+
+The nominal mounted-camera result currently fails RGB table-outline validation:
+median about 53 px and p95 about 295 px on 294 available outline frames at
+640-pixel width. Low CAD triangle residuals do not establish camera accuracy.
+The source table reference is still the December 4 baseline. Worn mount
+geometry, nominal optical reference, source tracking and clock agreement remain
+possible error sources. No visual correction or lag has been silently applied.
+
+Superseded reconstruction directories were deleted at the user's request.
+Raw recordings, global alignment and timestamped comparison reports remain.
+Body marker residuals are in-sample fit errors, not independent body accuracy.
+
+## Current coupled head/glasses reconstruction
+
+The current result is `data/1210/reconstruction/neon_3_hands_v17/scene`.
+It uses gender-neutral SMPL-X (`SMPLX_NEUTRAL.npz`) and displays only upper-body
+faces, retaining arms/hands when they move below the waist. The model's leg
+parameters are not measured; lower-body surfaces are hidden.
+The independent `SMPL-X skeleton` toggle shows the cached global SMPL-X joints
+and their model parent links. It excludes legs and does not change sensor images.
+Disable `SMPL-X upper body` to inspect the skeleton without the skin.
+The fitted hand skeleton is an optional five-colour overlay at 45% opacity with
+outlined bones and joints, including skin fingertip endpoints. The `Hand skeleton`
+checkbox starts enabled and controls both rendered views independently of the
+skin and optional full skeleton. This annotation is
+present in the observer and player simulated camera; the real RGB and independent
+camera comparison renderer remain unchanged. Hand focus buttons are available
+for both sides.
+
+Both hands use the corrected capture-specific labels in
+`assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json`.
+In particular, raw `RHandOut` is the right little finger; `CustomMarker7` is the
+right outer palm, and `CustomMarker3` is the inner palm. Raw names are preserved.
+The user-confirmed thumb "end" labels seed proximal thumb attachments; exact
+per-person surface locations remain provisional. Every hand marker has 10 mm
+outward surface-normal standoff. The staged fitter from
+`origin/zekun_test_hand_reconstruction` (commit `d1dcd97`) uses 24 official MANO
+PCA components per hand, bounded finger rotations, confidence-aware temporal
+priors, separate short-gap proposals (maximum four aligned frames) and overlapping
+pose windows. Semantic/contact constraints are disabled without reviewed labels.
+Palm/wrist rigid fitting plus fixed-length two-bone arm IK changes only shoulder,
+elbow and wrist rotations in a derived layer. Torso/head/shape remain fixed;
+original source poses and raw missing masks remain available unchanged.
+
+This is a reviewable estimate, with observed-marker residual median 18.5 mm and
+p95 73.1 mm. The right four non-thumb fingers fit poorly in parts of the take
+(34–54 mm median by track); the RGB/world camera alignment also remains uncertain.
+See the [timestamped hand review](../report/2026-12-10_17-18-12_CET_neon3_confirmed_hands/README.md).
+
+Per the user's later clarification, all 671 rows with three labelled mount
+markers preserve the original glasses pose exactly as the reconstruction
+reference. Raw triangle quality warnings remain visible but do not change that
+reference. These poses supervise head orientation and the model-derived face/CAD
+bridge registration. The anatomical eyeballs are constrained behind the nominal
+CAD lens plane; no Neon gaze or eye-state measurements are used.
+
+HeadTop belongs to the crown, HeadFront to the individual's midline hairline,
+and HeadSide to the anatomical right scalp. Attachments are constrained to those
+regions as soft preferences. Scalp penetration is tolerated up to 5 mm before a
+weak penalty applies; outside-head clearance is not a hard requirement.
+Hairline height is estimated for this
+subject over an admissible band, not fixed to a universal model height.
+
+The 103 missing-marker rows are two intervals: 2.434–4.335 s and 7.602–9.069 s
+on the aligned clock. The export drops all three labelled markers together,
+and the original Motive pose freezes in 100 of those rows. This does not prove
+that all three physical balls were invisible. Three raw head markers remain
+available throughout. Their rigid motion, one initially calibrated head/glasses
+relation and smooth corrections to the two observed endpoints produce a
+continuous offline motion estimate. The body/head fit follows that estimated
+motion with lower prior weight during missing data. Original masks/timestamps
+and native IMU arrays are unchanged; no motion lag is fitted.
+
+The six table targets are now **initial-position priors only**. All subsequent
+box motion is the legacy tag/RGB fusion, world hold and contact/settling pipeline,
+with no grid snapping. F/E initialize large red/blue (tags 2/3); C/B initialize
+small red/blue (tags 0/1).
+
+The whole upper body is fitted jointly: torso, shoulders, arms, neck and head.
+A trained VPoser prior, soft local spine/neck/head limits and source-time velocity
+and acceleration priors discourage counterrotation and isolated posture spikes.
+These are reconstruction priors, not measured joint limits. Eyeball surfaces
+remain constrained behind the nominal lens plane. See the latest timestamped
+upper-body comparison report for fit errors, frame 57 and validation limits.
+
+The legacy hardcoded face/head-joint mounting and real-to-sim camera-derived
+glasses placement have been removed. The CAD glasses are an independent world
+mocap body, driven directly by `mocap_glasses` in every replay mode. A camera
+estimate cannot place or move them. Without a marker-localized result, no
+glasses mesh is created. Gap estimates use only the measured raw head-marker
+motion calibrated against fully tracked glasses poses; no fitted-head-joint
+lever arm is used. SMPL-X is supervised by glasses, never the reverse.
+
+```bash
+conda activate mocap_torch
+MUJOCO_GL=glfw python tests/visualize_test_scene.py \
+  --result data/1210/reconstruction/neon_3_hands_v17/scene \
+  --camera-pose mocap
+```

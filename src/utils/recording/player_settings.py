@@ -20,6 +20,7 @@ class PlayerSettings:
     Camera interaction always redraws, including when playback is paused.
     """
     view_columns = 2
+    poll_native_events = True
 
     def __init__(self, scene, video_path, times, *, title, description, index=0):
         self.scene = scene
@@ -37,32 +38,23 @@ class PlayerSettings:
         self.capture = cv2.VideoCapture(str(video_path))
         self.root = self.mujoco_window = self.video_window = None
         self.extra_windows = []
+        self._tick_after = None
         if not self.capture.isOpened():
             self.capture.release()
             raise ValueError(f"Cannot open front-camera video: {video_path}")
         try:
             self.root = tk.Tk()
             self.root.title("Player settings | " + title)
-            screen_width = self.root.winfo_screenwidth()
-            screen_height = self.root.winfo_screenheight()
-            columns=self.view_columns
-            view_width = min(800, max(280, (screen_width - 20*(columns+1)) // columns))
-            view_height = min(680, max(320, screen_height - 350))
-            if columns>2:view_height=min(view_height,int(view_width*.75)+110)
-            self.root.geometry(f"{min(1320, screen_width-40)}x280+20+{view_height+70}")
-            self.root.minsize(940, 260)
-            self.mujoco_window = MujocoWindow(scene, self._key, view_width, view_height)
-            self.video_window = VideoWindow(self._key, self.mujoco_window.window, view_width, view_height)
-            glfw.set_window_pos(self.mujoco_window.window, 20, 35)
-            glfw.set_window_pos(self.video_window.window, view_width + 40, 35)
-            self.build_extra_windows(view_width,view_height)
+            self.controls_parent = self.root
+            self.build_windows()
+            parent = self.controls_parent
             self.speed = tk.StringVar(value="1.0")
             self.loop = tk.BooleanVar(value=True)
-            ttk.Label(self.root, text=description).pack(anchor="w", padx=15, pady=(8, 2))
-            self.slider = ttk.Scale(self.root, from_=0, to=len(self.times)-1,
+            ttk.Label(parent, text=description).pack(anchor="w", padx=15, pady=(8, 2))
+            self.slider = ttk.Scale(parent, from_=0, to=len(self.times)-1,
                                     command=self._slider_seek)
             self.slider.pack(fill="x", padx=15, pady=6)
-            controls = ttk.LabelFrame(self.root, text="Playback")
+            controls = ttk.LabelFrame(parent, text="Playback")
             controls.pack(fill="x", padx=10)
             for label, callback in (
                 ("Restart", lambda: self.seek(0)),
@@ -79,14 +71,16 @@ class PlayerSettings:
             speed.bind("<<ComboboxSelected>>", lambda _: self._anchor())
             ttk.Checkbutton(controls, text="Loop", variable=self.loop).pack(side="left", padx=5)
             self.build_view_controls(controls)
-            debug = ttk.LabelFrame(self.root, text="Display")
+            debug = ttk.LabelFrame(parent, text="Display")
             debug.pack(fill="x", padx=12, pady=5)
             self.build_display_controls(debug)
-            self.status = ttk.Label(self.root)
-            self.status.pack(anchor="w", padx=15, pady=3)
+            self.status = ttk.Label(parent, justify="left")
+            self.status.pack(anchor="w", fill="x", padx=15, pady=3)
+            self.status.bind("<Configure>", lambda event: self.status.configure(wraplength=max(1, event.width)))
             self.build_footer()
-            ttk.Label(self.root, text="MuJoCo: left-drag orbit, right-drag pan, middle-drag/wheel zoom. Shift: horizontal axis. Space: play/pause. Left/Right: step. Home: restart.").pack(
-                anchor="w", padx=15, pady=(2, 8))
+            help_label = ttk.Label(parent, justify="left", text="MuJoCo: left-drag orbit, right-drag pan, middle-drag/wheel zoom. Shift: horizontal axis. Space: play/pause. Left/Right: step. Home: restart.")
+            help_label.pack(anchor="w", fill="x", padx=15, pady=(2, 8))
+            help_label.bind("<Configure>", lambda event: help_label.configure(wraplength=max(1, event.width)))
             self.root.bind("<space>", lambda _: self.toggle())
             self.root.bind("<Left>", lambda _: self.seek(self.index - 1))
             self.root.bind("<Right>", lambda _: self.seek(self.index + 1))
@@ -95,10 +89,26 @@ class PlayerSettings:
             self.root.protocol("WM_DELETE_WINDOW", self.close)
             self.root.update_idletasks()
             self.refresh()
-            self.root.after(16, self._tick)
+            self._tick_after = self.root.after(16, self._tick)
         except Exception:
             self.close()
             raise
+
+    def build_windows(self):
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        columns = self.view_columns
+        width = min(800, max(280, (screen_width - 20*(columns+1)) // columns))
+        height = min(680, max(320, screen_height - 350))
+        if columns > 2:
+            height = min(height, int(width*.75)+110)
+        self.root.geometry(f"{min(1320, screen_width-40)}x280+20+{height+70}")
+        self.root.minsize(940, 260)
+        self.mujoco_window = MujocoWindow(self.scene, self._key, width, height)
+        self.video_window = VideoWindow(self._key, self.mujoco_window.window, width, height)
+        glfw.set_window_pos(self.mujoco_window.window, 20, 35)
+        glfw.set_window_pos(self.video_window.window, width + 40, 35)
+        self.build_extra_windows(width, height)
 
     def build_extra_windows(self,width,height):
         pass
@@ -147,9 +157,11 @@ class PlayerSettings:
             self.seek(0)
 
     def _tick(self):
+        self._tick_after = None
         if self.closed:
             return
-        glfw.poll_events()
+        if self.poll_native_events:
+            glfw.poll_events()
         if self.mujoco_window.should_close or self.video_window.should_close or any(w.should_close for w in getattr(self,"extra_windows",[])):
             self.close()
             return
@@ -170,7 +182,7 @@ class PlayerSettings:
         self.mujoco_window.draw()
         self.video_window.draw()
         for window in getattr(self,"extra_windows",[]):window.draw()
-        self.root.after(8, self._tick)
+        self._tick_after = self.root.after(8, self._tick)
 
     def read_video(self, source_index):
         return read_video_frame(self.capture, int(source_index), self.video_state)
@@ -189,6 +201,10 @@ class PlayerSettings:
     def close(self):
         if not self.closed:
             self.closed = True
+            if self.root is not None and getattr(self,'_tick_after',None) is not None:
+                try:self.root.after_cancel(self._tick_after)
+                except tk.TclError:pass
+                self._tick_after=None
             self.capture.release()
             self.close_extra_resources()
             for window in getattr(self,"extra_windows",[]):window.close()

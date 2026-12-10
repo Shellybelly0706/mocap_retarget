@@ -1,8 +1,9 @@
 # chi_testing — table, cubes and Neon camera reconstruction
 
 The full project is preserved on `chi` (pushed through `c4a627c`). This branch
-isolates the table scene and camera experiment; body fitting and avatar pipelines
-are removed. Original recordings and local licensed assets are preserved.
+isolates the table scene and camera experiment. The explicitly requested 1210
+extension restores the SMPL-X marker fitter and adds a separate three-marker
+mounted-glasses pose source. Original recordings and local licensed assets are preserved.
 
 Use the existing `mocap_torch` environment. AprilTag 3 with tagStandard52h13 must be
 available at `data/dependencies/apriltag/libapriltag.so` or on the library path.
@@ -25,13 +26,84 @@ Its full camera rotation is explicit and never substitutes into the native-IMU
 path. Later table tags do not update either path's camera pose; RGB table outline
 and texture are the visual diagnostic inputs.
 
-The player shares one source-frame clock across the observer, real camera,
-simulated camera and Player settings. Raw head markers start visible. Select
+The player opens one resizable window: the observer, real camera and simulated
+camera share three equal panels in the upper half, with the timeline and player
+controls in the lower half. All views share one source-frame clock. Drag or zoom
+inside the observer panel to move its inspection camera. Raw head markers start visible. Select
 `imu` or `visual diagnostic` explicitly; first-person pixels use the recording's
 rational distortion. Observer orbit changes only the observer view. The Neon
-CAD glasses mesh is visible by default in the observer view and follows the
-selected camera pose through the fixed CAD optical reference. Toggle `Glasses
-mesh` to hide it; it does not appear in the simulated sensor image.
+CAD glasses mesh is available only for marker-localized results and follows its
+own CAD world pose, independently of the selected camera. Legacy hardcoded face
+mounting and camera-estimated glasses placement have been removed. Toggle
+`Glasses mesh` to hide it; it does not appear in the simulated sensor image.
+
+## 1210 mounted-glasses and body reconstruction
+
+Neon folders 2/3/4/5 match the original mocap exports `_000`/`_001`/`_002`/`_003`
+by global timestamps. Their CSVs are now named `2.csv`–`5.csv` in place; original
+names and unchanged content hashes are recorded in `data/1210/mocap/csv/renaming_manifest.json`.
+The aligned sessions `recording_1`–`recording_4` correspond to those four pairs,
+respectively. Neon 1 is unpaired; `table_calibration_1204.csv` is the old table baseline.
+
+Neon 3's current result combines marker-fitted SMPL-X and the CAD-mounted glasses
+in the original Motive global frame:
+
+```bash
+conda activate mocap_torch
+MUJOCO_GL=glfw python tests/visualize_test_scene.py \
+  --result data/1210/reconstruction/neon_3_hands_v17/scene \
+  --camera-pose mocap
+```
+
+`mocap mount` uses Motive's reconstructed rigid-body marker positions with the
+predefined CAD mount. Raw measured marker poses and their gaps remain separate.
+Smoothing is off by default for these results. The native-IMU mode uses its own
+fixed initial mocap registration and unchanged timestamp-matched quaternions.
+It is a distinct baseline; this result has no visual camera mode.
+The six tabletop targets follow the user-defined FED/CBA layout at 15 cm spacing,
+with A=(-25,20) cm from the lower-right table origin.
+The grid initializes large red/blue at F/E and small red/blue at C/B, verified
+by decoded tag IDs. It is used only for the initial poses. Subsequent motion
+uses the legacy tag/RGB fusion, world holds and contact replay without grid snapping.
+The fitted SMPL-X skin is an observer reference and is excluded from sensor
+comparison pixels so its approximate face fit cannot occlude the table.
+The model is explicitly **gender-neutral SMPL-X, upper body only**. The independent
+`SMPL-X skeleton` checkbox shows the fitted upper-body joints and bones. The
+five-colour hand skeleton is drawn at 45% opacity over the skin in the observer and
+annotated simulated camera, including fingertip endpoints. Toggle `Hand skeleton`
+to show or hide it in both views; it starts enabled. Real RGB is unchanged.
+Turn off `SMPL-X upper body` for a skeleton-only view. `Focus left hand` and
+`Focus right hand` give close-ups. All-three-
+present glasses poses are preserved as the user's reference. They constrain
+the fitted head/face; raw head-marker motion bridges missing glasses intervals
+with one calibrated head/glasses attachment and smooth endpoint corrections.
+Those 103 frames are labelled head-motion estimates. Original missing masks,
+timestamps and native IMU arrays are unchanged. No gaze data is used.
+All model eyeball surfaces must remain behind the nominal lens plane. Scalp
+marker locations are soft anatomical preferences, with subject-specific midline
+hairline height. Joint torso/shoulder/neck/head fitting uses learned pose,
+soft joint-limit and source-time motion priors to discourage counterrotation.
+Glasses gap estimates use measured head-marker motion only; a fitted SMPL-X
+head joint cannot position the glasses.
+Body, head and dorsal-hand marker centres use the user-specified 10 mm outward
+surface-normal standoff. The current body shape was refitted with that offset.
+Both hands are reconstructed using the user's corrected marker identities and
+the staged fitter restored from `origin/zekun_test_hand_reconstruction`. Nominal
+surface attachments remain estimates. Measured palm/wrist markers orient the
+hands; fixed-length arm IK adjusts shoulder/elbow/wrist rotations. Torso, head,
+shape and original source poses are preserved in separate layers. Finger fitting
+uses 24 official MANO PCA components per hand, anatomical rotation limits and
+source-time motion priors. Missing observations retain their masks; short-gap
+candidates and remaining model-only poses are labelled estimates. No motion lag,
+RGB correction, gaze or invented contact labels are used.
+
+This hand fit is **experimental**: median residual over observed hand markers is
+18.5 mm, p95 73.1 mm. Right index/middle/ring/little tracks still have median
+residuals of 34–54 mm. See [the hand review, snapshots and validation](report/2026-12-10_17-18-12_CET_neon3_confirmed_hands/README.md).
+
+The current mounted-camera table-outline comparison **fails** (median about
+53 pixels at 640-pixel width). The result is a reconstruction for inspection,
+not an independently accurate camera calibration. [Workflow and scope](docs/mounted_neon.md).
 
 The table is fixed at the recorded baseline world pose. Cube edges are 5/5/7/7cm; all four prints are nominal 5cm.
 Large-cube prints are centred on the 7cm white tops. Independent perspective-

@@ -1,0 +1,17 @@
+{
+  "recording": "1210/Neon/3",
+  "source": "User placement specification, 2026-12-10: operator view FED/CBA, adjacent centres 15 cm; A=(-25,20) cm from the lower-right table origin, +X right, +Y away across the tabletop.",
+  "coordinate_system": "Table reference frame, metres; lower-right tabletop corner is (0,0,0)",
+  "rows_operator_far_to_near": [["F", "E", "D"], ["C", "B", "A"]],
+  "spacing_m": 0.15,
+  "positions_table_m": {
+    "A": [-0.25, 0.20, 0.0],
+    "B": [-0.40, 0.20, 0.0],
+    "C": [-0.55, 0.20, 0.0],
+    "D": [-0.25, 0.35, 0.0],
+    "E": [-0.40, 0.35, 0.0],
+    "F": [-0.55, 0.35, 0.0]
+  },
+  "rendering": {"cross_width_m": 0.03, "stroke_width_m": 0.004, "cross_dimensions_measured": false},
+  "usage": "Fixed target centres and visual annotations; no automatic cube occupancy, camera pose update or mount recalibration. Rendered cross stroke dimensions are illustrative."
+}

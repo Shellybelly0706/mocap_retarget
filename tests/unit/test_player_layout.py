@@ -1,0 +1,114 @@
+"""Opt-in single-window checks against the actual take-2 recording.
+
+Run with MOCAP_GUI_TESTS=1 MUJOCO_GL=glfw under a display or xvfb-run.
+"""
+import os
+from pathlib import Path
+import sys
+import unittest
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'src'))
+RESULT = ROOT / 'data/1204/chi_testing/contact_v5/take_2'
+
+
+@unittest.skipUnless(os.environ.get('MOCAP_GUI_TESTS') == '1' and RESULT.exists(),
+                     'requires GUI opt-in and the local take-2 recording')
+class UnifiedPlayerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from utils.test_scene.player import Player
+        cls.player = Player(RESULT, 400, 'visual')
+        cls.addClassCleanup(cls.player.close)
+
+    def draw(self):
+        p = self.player
+        p.root.update()
+        for view in (p.mujoco_window, p.video_window, p.sim_window):
+            view.draw()
+        p.root.update_idletasks()
+
+    def test_one_window_has_three_equal_views_above_controls_and_resizes(self):
+        p = self.player
+        for width, height in ((1800, 980), (1100, 700), (1501, 850)):
+            p.root.geometry(f'{width}x{height}')
+            self.draw()
+            self.assertLessEqual(abs(p.views.winfo_height()-p.controls_parent.winfo_height()), 1)
+            self.assertGreaterEqual(p.controls_parent.winfo_y(), p.views.winfo_height())
+            canvases = [v.canvas for v in (p.mujoco_window, p.video_window, p.sim_window)]
+            for canvas in canvases:
+                self.assertIs(canvas.winfo_toplevel(), p.root)
+            self.assertLessEqual(max(c.winfo_width() for c in canvases)-min(c.winfo_width() for c in canvases), 1)
+            self.assertEqual(p.video_window.display_size, p.sim_window.display_size)
+            self.assertLess(p.status.winfo_y()+p.status.winfo_height(), p.controls_parent.winfo_height())
+
+    def test_seek_modes_and_overlay_keep_identical_source_frames(self):
+        p = self.player
+        self.assertIsNone(p.scene.renderer.glasses_id)
+        for mode, index in (('visual diagnostic', 0), ('visual diagnostic', 747),
+                            ('visual diagnostic', len(p.times)-1), ('imu', 400)):
+            p.mode.set(mode)
+            p.overlay.set(False)
+            p.seek(index)
+            self.draw()
+            self.assertEqual(p.scene.frame, index)
+            np.testing.assert_array_equal(p.video_window.frame,
+                cv2.resize(p.read_video(int(p.scene.z['source_video_frames'][index])), (640, 480)))
+            np.testing.assert_array_equal(p.sim_window.frame, p.scene.sim)
+            self.assertEqual(p.video_window.frame.shape, p.sim_window.frame.shape)
+            self.assertIn(mode, p.root.title())
+        p.overlay.set(True)
+        p.refresh()
+        np.testing.assert_array_equal(p.sim_window.frame,
+            cv2.addWeighted(p.video_window.frame, .5, p.scene.sim, .5, 0))
+        p.overlay.set(False)
+        p.mode.set('visual diagnostic')
+        p.refresh()
+
+    def test_observer_mouse_does_not_change_camera_frames_or_playback(self):
+        p = self.player
+        p.seek(400)
+        self.draw()
+        canvas = p.mujoco_window.canvas
+        camera_before = (p.scene.camera.azimuth, p.scene.camera.elevation)
+        source_before = p.scene.z['visual_camera'].copy()
+        image_before = p.sim_window.frame.copy()
+        observer_before = p.mujoco_window.frame.copy()
+        canvas.event_generate('<ButtonPress-1>', x=100, y=100)
+        canvas.event_generate('<B1-Motion>', x=180, y=140)
+        canvas.event_generate('<ButtonRelease-1>', x=180, y=140)
+        self.draw()
+        self.assertNotEqual(camera_before, (p.scene.camera.azimuth, p.scene.camera.elevation))
+        self.assertFalse(np.array_equal(observer_before, p.mujoco_window.frame))
+        self.assertEqual(p.index, 400)
+        np.testing.assert_array_equal(source_before, p.scene.z['visual_camera'])
+        np.testing.assert_array_equal(image_before, p.sim_window.frame)
+        distance = p.scene.camera.distance
+        canvas.event_generate('<Button-4>', x=100, y=100)
+        self.assertNotEqual(distance, p.scene.camera.distance)
+        p.mujoco_window.reset_camera()
+
+    def test_keyboard_transport_from_embedded_panel(self):
+        p = self.player
+        p.seek(400)
+        self.draw()
+        canvas = p.mujoco_window.canvas
+        canvas.focus_force()
+        p.root.update()
+        canvas.event_generate('<Right>')
+        self.assertEqual(p.index, 401)
+        canvas.event_generate('<Left>')
+        self.assertEqual(p.index, 400)
+        canvas.event_generate('<Home>')
+        self.assertEqual(p.index, 0)
+        canvas.event_generate('<space>')
+        self.assertTrue(p.playing)
+        canvas.event_generate('<space>')
+        self.assertFalse(p.playing)
+
+
+if __name__ == '__main__':
+    unittest.main()

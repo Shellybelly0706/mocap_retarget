@@ -54,6 +54,18 @@ results failed badly (about 46 degrees orientation discrepancy at take1 row194).
 This branch reruns the experiment from raw video/IMU, preserves global timing,
 and investigates rather than hides that disagreement.
 
+## 1210 mounted-glasses extension (explicitly requested)
+> Keep mounted-mocap, native-IMU and visual pose sources distinct.
+
+The user requested SMPL-X and glasses together on 2026-12-10. Fit the glasses
+from active CAD mount IDs 1/2/4, using the recorded three-marker tracking and
+fixed mounting coordinates. Do not attach them to a fitted face. Motive's
+reconstructed Rigid Body Marker positions are not direct Marker observations;
+preserve both arrays, missing masks and geometry rejections. Body fitting uses
+exact globally aligned source rows, with one measured C3D-to-CSV world transform.
+Do not transfer another participant's hairline/scalp constraint automatically.
+See docs/mounted_neon.md for source pairing, the FED/CBA target grid and limits.
+
 ## Replay motion filtering
 > Keep missing cubes fixed in world coordinates; never attach a held cube to the camera.
 

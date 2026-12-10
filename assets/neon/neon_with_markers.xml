@@ -11,7 +11,7 @@
     <numeric name="neon_rotation_imu_from_camera" data="1 -0 0 0 -0.207911690818 0.978147600734 -0 -0.978147600734 -0.207911690818" />
     <numeric name="neon_translation_imu_from_camera_m" data="0 -0.0013 -0.00662" />
     <text name="neon_imu_reference_quality" data="Manufacturer nominal transform; CAD origin inherits approximate lens-opening reference" />
-    <text name="neon_marker_reference" data="Four original CAD mounting base faces; offsets follow outward face normals in the unchanged CAD coordinate system" />
+    <text name="neon_marker_reference" data="Markers 1, 2 and 4 use original CAD mounting base faces; marker 3 on the longest outward rod was deliberately removed for testing; offsets follow outward face normals in the unchanged CAD coordinate system" />
     <numeric name="neon_marker_diameter_m" data="0.010" />
     <numeric name="neon_marker_center_height_m" data="0.0085" />
     <text name="neon_mount_placement_reference" data="Temple hinge pin centerline to leading red clamp face, 8 mm rearward along CAD -Z" />
@@ -67,10 +67,7 @@
         <geom name="neon_marker_2_bolt_shank" type="cylinder" fromto="0.082 0.02 -0.042 0.094 0.02 -0.042" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
         <geom name="neon_marker_2_bolt_head" type="cylinder" fromto="0.078 0.02 -0.042 0.082 0.02 -0.042" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
         <geom name="neon_marker_2_nut" type="mesh" mesh="marker_m4_nut" pos="0.086 0.02 -0.042" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />
-        <body name="neon_marker_3" pos="0.1065 0.057 -0.056">
-          <geom name="neon_marker_3_ball" type="sphere" size="0.005" rgba="0.92 0.94 0.97 1" contype="0" conaffinity="0" density="0" group="1" />
-          <site name="neon_marker_3_center" pos="0 0 0" size="0.0007" rgba="1 0.15 0.65 1" group="4" />
-        </body>
+        <!-- Marker 3 ball and tracking site deliberately absent during testing; rod and hardware retained. -->
         <geom name="neon_marker_3_bolt_shank" type="cylinder" fromto="0.094 0.057 -0.056 0.106 0.057 -0.056" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
         <geom name="neon_marker_3_bolt_head" type="cylinder" fromto="0.09 0.057 -0.056 0.094 0.057 -0.056" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
         <geom name="neon_marker_3_nut" type="mesh" mesh="marker_m4_nut" pos="0.098 0.057 -0.056" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />

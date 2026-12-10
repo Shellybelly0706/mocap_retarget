@@ -13,6 +13,7 @@
   "mounts": [
     {
       "marker": 1,
+      "marker_present": true,
       "base_center_source_cad_m": [
         0.08600000000000001,
         0.048,
@@ -51,6 +52,7 @@
     },
     {
       "marker": 2,
+      "marker_present": true,
       "base_center_source_cad_m": [
         0.08600000000000001,
         0.02,
@@ -89,6 +91,8 @@
     },
     {
       "marker": 3,
+      "marker_present": false,
+      "absence_reason": "Deliberately removed during testing: longest outward rod, 12 mm farther out than the other mounting bases. Ball and tracking site omitted; rod, bolt and nut retained. Coordinates below preserve the original CAD reference position, not an active marker.",
       "base_center_source_cad_m": [
         0.098,
         0.057,
@@ -127,6 +131,7 @@
     },
     {
       "marker": 4,
+      "marker_present": true,
       "base_center_source_cad_m": [
         0.08600000000000001,
         0.04,
