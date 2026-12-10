@@ -1,0 +1,99 @@
+{
+  "scope": "Generic neutral mean SMPL-X check only; same approximate brow anchor and 9 degree left-temple opening as baseline. Markers shown as 9.5 mm spheres; socket geometry/depth unverified.",
+  "cases": {
+    "m3": {
+      "carrier": {
+        "sampled_skin_clearance_mm": 16.725326008544442,
+        "ear_neighbourhood_distance_mm": 16.725326008544442,
+        "skin_intersection_segments": 0
+      },
+      "bolt_1": {
+        "sampled_skin_clearance_mm": 27.850227943133216,
+        "ear_neighbourhood_distance_mm": 48.4340258360223,
+        "skin_intersection_segments": 0
+      },
+      "marker_1": {
+        "sampled_skin_clearance_mm": 35.177406520810514,
+        "ear_neighbourhood_distance_mm": 51.66692679664341,
+        "skin_intersection_segments": 0
+      },
+      "bolt_2": {
+        "sampled_skin_clearance_mm": 19.339890483273,
+        "ear_neighbourhood_distance_mm": 24.25333035912245,
+        "skin_intersection_segments": 0
+      },
+      "marker_2": {
+        "sampled_skin_clearance_mm": 26.646589503978408,
+        "ear_neighbourhood_distance_mm": 30.51311727105482,
+        "skin_intersection_segments": 0
+      },
+      "bolt_3": {
+        "sampled_skin_clearance_mm": 17.26273405515345,
+        "ear_neighbourhood_distance_mm": 17.26273405515345,
+        "skin_intersection_segments": 0
+      },
+      "marker_3": {
+        "sampled_skin_clearance_mm": 24.56620160303569,
+        "ear_neighbourhood_distance_mm": 24.56620160303569,
+        "skin_intersection_segments": 0
+      },
+      "bolt_4": {
+        "sampled_skin_clearance_mm": 31.402815921873763,
+        "ear_neighbourhood_distance_mm": 31.79869712713508,
+        "skin_intersection_segments": 0
+      },
+      "marker_4": {
+        "sampled_skin_clearance_mm": 38.731208998163616,
+        "ear_neighbourhood_distance_mm": 39.050768441168486,
+        "skin_intersection_segments": 0
+      }
+    },
+    "m4": {
+      "carrier": {
+        "sampled_skin_clearance_mm": 16.725326008544442,
+        "ear_neighbourhood_distance_mm": 16.725326008544442,
+        "skin_intersection_segments": 0
+      },
+      "bolt_1": {
+        "sampled_skin_clearance_mm": 26.710463433316725,
+        "ear_neighbourhood_distance_mm": 47.35703746798718,
+        "skin_intersection_segments": 0
+      },
+      "marker_1": {
+        "sampled_skin_clearance_mm": 35.177406520810514,
+        "ear_neighbourhood_distance_mm": 51.66692679664341,
+        "skin_intersection_segments": 0
+      },
+      "bolt_2": {
+        "sampled_skin_clearance_mm": 18.227889638927937,
+        "ear_neighbourhood_distance_mm": 23.01039928361902,
+        "skin_intersection_segments": 0
+      },
+      "marker_2": {
+        "sampled_skin_clearance_mm": 26.646589503978408,
+        "ear_neighbourhood_distance_mm": 30.51311727105482,
+        "skin_intersection_segments": 0
+      },
+      "bolt_3": {
+        "sampled_skin_clearance_mm": 16.145431889023833,
+        "ear_neighbourhood_distance_mm": 16.145431889023833,
+        "skin_intersection_segments": 0
+      },
+      "marker_3": {
+        "sampled_skin_clearance_mm": 24.56620160303569,
+        "ear_neighbourhood_distance_mm": 24.56620160303569,
+        "skin_intersection_segments": 0
+      },
+      "bolt_4": {
+        "sampled_skin_clearance_mm": 30.26400143026204,
+        "ear_neighbourhood_distance_mm": 30.602495129402335,
+        "skin_intersection_segments": 0
+      },
+      "marker_4": {
+        "sampled_skin_clearance_mm": 38.731208998163616,
+        "ear_neighbourhood_distance_mm": 39.050768441168486,
+        "skin_intersection_segments": 0
+      }
+    }
+  }
+}

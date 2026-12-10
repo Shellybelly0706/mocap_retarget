@@ -1,0 +1,36 @@
+{
+  "design_date": "2026-12-08",
+  "coordinate_units": "mm",
+  "wearer_left_axis": "+CAD X",
+  "reference_step": "assets/neon/cad/Neon_reference.STEP",
+  "reference_step_sha256": "b7d56357b94bee990ac9e3050119f395a2567ca16581b207d92f2b57b9308d4f",
+  "reference_temple_solid_index": 37,
+  "profile_measurement": "15 planar source sections, CAD Z=-60 to -20 mm; mount spans -58 to -22 mm",
+  "marker_products": {
+    "m3": {
+      "part_number": "MKR095M3",
+      "sphere_diameter_mm": 9.5,
+      "thread_designation": "M3",
+      "interface_observation": "Female socket visible in official product photo",
+      "url": "https://www.optitrack.com/accessories/95-mm-38-m3-markers",
+      "socket_pitch_published": false,
+      "socket_depth_published": false
+    },
+    "m4": {
+      "part_number": "MKR095M4",
+      "sphere_diameter_mm": 9.5,
+      "thread_designation": "M4",
+      "interface_observation": "Female socket visible in official product photo",
+      "url": "https://www.optitrack.com/accessories/95-mm-38-m4-markers",
+      "socket_pitch_published": false,
+      "socket_depth_published": false
+    }
+  },
+  "hardware_assumptions": {
+    "marker_screw_length_mm": 6.0,
+    "marker_screw_projection_mm": 2.0,
+    "marker_seat_to_optical_centre": "Illustrated as sphere radius above pad; actual truncated base/socket geometry unmeasured",
+    "metal_screw_heads": "M3 5.5 mm diameter x 3 mm; M4 7 mm diameter x 4 mm; confirm actual hardware"
+  },
+  "physical_validation": false
+}
