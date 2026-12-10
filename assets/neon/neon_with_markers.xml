@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="neon_with_markers">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <option gravity="0 0 0" />
+  <custom>
+    <text name="neon_module_serial" data="370641" />
+    <text name="neon_camera_pose_source" data="CAD lens-opening centre; not a calibrated optical-centre transform" />
+    <text name="neon_camera_projection" data="Factory pinhole intrinsics; lens distortion stored but not rendered" />
+    <numeric name="neon_camera_matrix" data="883.379628806 0 801.970848834 0 883.038257515 598.65375191 0 0 1" />
+    <numeric name="neon_distortion_opencv" data="-0.129084929815 0.108352679045 0.000776083714678 -0.000669603933383 0.000957739278319 0.168684055947 0.0524174847297 0.0265842020865" />
+    <numeric name="neon_rotation_imu_from_camera" data="1 -0 0 0 -0.207911690818 0.978147600734 -0 -0.978147600734 -0.207911690818" />
+    <numeric name="neon_translation_imu_from_camera_m" data="0 -0.0013 -0.00662" />
+    <text name="neon_imu_reference_quality" data="Manufacturer nominal transform; CAD origin inherits approximate lens-opening reference" />
+    <text name="neon_marker_reference" data="Four original CAD mounting base faces; offsets follow outward face normals in the unchanged CAD coordinate system" />
+    <numeric name="neon_marker_diameter_m" data="0.010" />
+    <numeric name="neon_marker_center_height_m" data="0.0085" />
+    <text name="neon_mount_placement_reference" data="Temple hinge pin centerline to leading red clamp face, 8 mm rearward along CAD -Z" />
+    <numeric name="neon_hinge_to_clamp_gap_m" data="0.008" />
+    <numeric name="neon_hinge_axis_point_cad_m" data="0.0678111458774065 0.0471119573979217 0.00153650497963973" />
+    <numeric name="neon_hinge_axis_direction_cad" data="-7.77115364988602e-16 1 5.97812397875094e-13" />
+    <text name="neon_marker_bolts" data="M4x12 simplified visual cylinders, 7 mm diameter x 4 mm socket-head envelope; threads and drive sockets omitted; marker internal thread geometry not specified" />
+  </custom>
+  <asset>
+    <mesh name="neon_frame_0" file="meshes/frame_0.stl" maxhullvert="64" />
+    <mesh name="neon_frame_1" file="meshes/frame_1.stl" maxhullvert="64" />
+    <mesh name="neon_module" file="meshes/module.stl" maxhullvert="64" />
+    <mesh name="neon_hardware" file="meshes/hardware.stl" maxhullvert="64" />
+    <mesh name="marker_mount_carrier" file="meshes/marker_mount_carrier.stl" maxhullvert="64" />
+    <mesh name="marker_mount_saddle" file="meshes/marker_mount_saddle.stl" maxhullvert="64" />
+    <mesh name="marker_mount_outside_jaw" file="meshes/marker_mount_outside_jaw.stl" maxhullvert="64" />
+    <mesh name="marker_m4_nut" file="meshes/marker_m4_nut.stl" />
+  </asset>
+  <worldbody>
+    <body name="neon_glasses" quat="0.707106781186548 0.707106781186548 0 0">
+      <geom name="neon_frame_0_visual" type="mesh" mesh="neon_frame_0" rgba="0.09 0.11 0.14 1" contype="0" conaffinity="0" density="0" group="1" />
+      <geom name="neon_frame_1_visual" type="mesh" mesh="neon_frame_1" rgba="0.09 0.11 0.14 1" contype="0" conaffinity="0" density="0" group="1" />
+      <geom name="neon_module_visual" type="mesh" mesh="neon_module" rgba="0.17 0.19 0.22 1" contype="0" conaffinity="0" density="0" group="1" />
+      <geom name="neon_hardware_visual" type="mesh" mesh="neon_hardware" rgba="0.42 0.46 0.5 1" contype="0" conaffinity="0" density="0" group="1" />
+      <body name="neon_imu" pos="-7.11454891861e-35 0.0587850169862 0.0161096489865" xyaxes="-1 0 0 0 -4.89868442367e-13 1">
+        <site name="neon_imu_origin" size="0.0015" rgba="1 0.1 0.8 1" group="4" />
+        <site name="neon_imu_x" type="capsule" fromto="0 0 0 0.018 0 0" size="0.0005" rgba="1 0.1 0.1 1" group="4" />
+        <site name="neon_imu_y" type="capsule" fromto="0 0 0 0 0.018 0" size="0.0005" rgba="0.1 0.9 0.1 1" group="4" />
+        <site name="neon_imu_z" type="capsule" fromto="0 0 0 0 0 0.022" size="0.0005" rgba="0.1 0.3 1 1" group="4" />
+      </body>
+      <body name="neon_scene_camera_optical" pos="-7.11454891861e-35 0.0521650169862 0.0148096489865" xyaxes="-1 0 0 -0 -0.978147600734 -0.207911690818">
+        <camera name="neon_scene_camera" quat="0 1 0 0" resolution="1600 1200" sensorsize="1 1" focalpixel="883.379628806 883.038257515" principalpixel="-1.97084883392 1.34624809001" />
+        <site name="neon_scene_camera_origin" size="0.001" rgba="1 0.8 0.1 1" group="5" />
+        <site name="neon_camera_x" type="capsule" fromto="0 0 0 0.025 0 0" size="0.00045" rgba="1 0.1 0.1 1" group="5" />
+        <site name="neon_camera_y" type="capsule" fromto="0 0 0 0 0.025 0" size="0.00045" rgba="0.1 0.9 0.1 1" group="5" />
+        <site name="neon_camera_z" type="capsule" fromto="0 0 0 0 0 0.035" size="0.00045" rgba="0.1 0.3 1 1" group="5" />
+      </body>
+      <body name="neon_marker_mount" pos="0 0 0.0155365049796397">
+        <geom name="marker_mount_carrier_visual" type="mesh" mesh="marker_mount_carrier" rgba="0.07 0.08 0.09 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="marker_mount_saddle_visual" type="mesh" mesh="marker_mount_saddle" rgba="0.75 0.025 0.035 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="marker_mount_outside_jaw_visual" type="mesh" mesh="marker_mount_outside_jaw" rgba="0.75 0.025 0.035 1" contype="0" conaffinity="0" density="0" group="1" />
+        <body name="neon_marker_1" pos="0.0945 0.048 -0.018">
+          <geom name="neon_marker_1_ball" type="sphere" size="0.005" rgba="0.92 0.94 0.97 1" contype="0" conaffinity="0" density="0" group="1" />
+          <site name="neon_marker_1_center" pos="0 0 0" size="0.0007" rgba="1 0.15 0.65 1" group="4" />
+        </body>
+        <geom name="neon_marker_1_bolt_shank" type="cylinder" fromto="0.082 0.048 -0.018 0.094 0.048 -0.018" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_1_bolt_head" type="cylinder" fromto="0.078 0.048 -0.018 0.082 0.048 -0.018" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_1_nut" type="mesh" mesh="marker_m4_nut" pos="0.086 0.048 -0.018" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />
+        <body name="neon_marker_2" pos="0.0945 0.02 -0.042">
+          <geom name="neon_marker_2_ball" type="sphere" size="0.005" rgba="0.92 0.94 0.97 1" contype="0" conaffinity="0" density="0" group="1" />
+          <site name="neon_marker_2_center" pos="0 0 0" size="0.0007" rgba="1 0.15 0.65 1" group="4" />
+        </body>
+        <geom name="neon_marker_2_bolt_shank" type="cylinder" fromto="0.082 0.02 -0.042 0.094 0.02 -0.042" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_2_bolt_head" type="cylinder" fromto="0.078 0.02 -0.042 0.082 0.02 -0.042" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_2_nut" type="mesh" mesh="marker_m4_nut" pos="0.086 0.02 -0.042" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />
+        <body name="neon_marker_3" pos="0.1065 0.057 -0.056">
+          <geom name="neon_marker_3_ball" type="sphere" size="0.005" rgba="0.92 0.94 0.97 1" contype="0" conaffinity="0" density="0" group="1" />
+          <site name="neon_marker_3_center" pos="0 0 0" size="0.0007" rgba="1 0.15 0.65 1" group="4" />
+        </body>
+        <geom name="neon_marker_3_bolt_shank" type="cylinder" fromto="0.094 0.057 -0.056 0.106 0.057 -0.056" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_3_bolt_head" type="cylinder" fromto="0.09 0.057 -0.056 0.094 0.057 -0.056" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_3_nut" type="mesh" mesh="marker_m4_nut" pos="0.098 0.057 -0.056" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />
+        <body name="neon_marker_4" pos="0.0945 0.04 -0.081">
+          <geom name="neon_marker_4_ball" type="sphere" size="0.005" rgba="0.92 0.94 0.97 1" contype="0" conaffinity="0" density="0" group="1" />
+          <site name="neon_marker_4_center" pos="0 0 0" size="0.0007" rgba="1 0.15 0.65 1" group="4" />
+        </body>
+        <geom name="neon_marker_4_bolt_shank" type="cylinder" fromto="0.082 0.04 -0.081 0.094 0.04 -0.081" size="0.002" rgba="0.50 0.53 0.57 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_4_bolt_head" type="cylinder" fromto="0.078 0.04 -0.081 0.082 0.04 -0.081" size="0.0035" rgba="0.34 0.37 0.42 1" contype="0" conaffinity="0" density="0" group="1" />
+        <geom name="neon_marker_4_nut" type="mesh" mesh="marker_m4_nut" pos="0.086 0.04 -0.081" rgba="0.65 0.68 0.72 1" contype="0" conaffinity="0" density="0" group="1" />
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

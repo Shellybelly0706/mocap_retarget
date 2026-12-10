@@ -1,0 +1,27 @@
+{
+  "compiled": true,
+  "bodies": 9,
+  "geoms": 27,
+  "meshes": 8,
+  "marker_count": 4,
+  "ball_diameter_mm": 10.0,
+  "base_to_ball_center_mm": [
+    8.5,
+    8.5,
+    8.5,
+    8.5
+  ],
+  "ball_bottom_gap_mm": [
+    3.5,
+    3.5,
+    3.5,
+    3.5
+  ],
+  "hinge_axis_to_clamp_front_longitudinal_gap_mm": 8.0,
+  "hinge_datum_z_mm": 1.5365049796397299,
+  "clamp_front_z_mm": -6.46349502036027,
+  "camera_imu_transforms_unchanged": true,
+  "marker_sites_match_ball_centers": true,
+  "mount_meshes_watertight": true,
+  "scope": "Visual asset and numerical geometry checks; no physical calibration or dynamics validation."
+}

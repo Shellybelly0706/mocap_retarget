@@ -1,0 +1,246 @@
+{
+  "source_onshape": "https://cad.onshape.com/documents/7564e786443fdfc7b2b00b42/w/1f28c7e95068166f1fa94696/e/8b4ed5e3ce1e45256a021786",
+  "source_cad": "cad/neon_holder_m4.step",
+  "source_cad_sha256": "6494ce1861dab74c4695140eb36eeefd72032d4b89039dbe2273b5504e994396",
+  "base_neon_xml_sha256": "4cdb761a94d3ee2923cfc0fc07b4869efb65540e44d1e0d49f947e0cf89f1c5c",
+  "ball_diameter_m": 0.01,
+  "ball_center_from_base_m": 0.0085,
+  "ball_bottom_gap_m": 0.0035,
+  "bolt_nominal": "M4x12",
+  "bolt_model": "Visual envelope only: 4 mm shank, 7 mm head diameter, 4 mm head height; no threads or drive sockets. Assumed female M4 attachment in ball; exact internal thread depth not supplied.",
+  "coordinate_system": "Meshes and marker positions retain original CAD axes in metres; entire mount body is shifted longitudinally by placement.mount_translation_cad_m to implement the measured 8 mm hinge-axis-to-clamp gap. Inherits existing neon_glasses +90 degree X rotation.",
+  "physics": "Visual and tracking references only; preserves original no-collision, no-mass convention.",
+  "mounts": [
+    {
+      "marker": 1,
+      "base_center_source_cad_m": [
+        0.08600000000000001,
+        0.048,
+        -0.018000000000000002
+      ],
+      "outward_normal_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "ball_center_mount_local_m": [
+        0.0945,
+        0.048,
+        -0.018000000000000002
+      ],
+      "base_center_neon_local_m": [
+        0.08600000000000001,
+        0.048,
+        -0.002463495020360272
+      ],
+      "ball_center_neon_local_m": [
+        0.0945,
+        0.048,
+        -0.002463495020360272
+      ],
+      "bolt_under_head_seat_mount_local_m": [
+        0.082,
+        0.048,
+        -0.018000000000000002
+      ],
+      "bolt_tip_mount_local_m": [
+        0.094,
+        0.048,
+        -0.018000000000000002
+      ]
+    },
+    {
+      "marker": 2,
+      "base_center_source_cad_m": [
+        0.08600000000000001,
+        0.02,
+        -0.042
+      ],
+      "outward_normal_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "ball_center_mount_local_m": [
+        0.0945,
+        0.02,
+        -0.042
+      ],
+      "base_center_neon_local_m": [
+        0.08600000000000001,
+        0.02,
+        -0.026463495020360273
+      ],
+      "ball_center_neon_local_m": [
+        0.0945,
+        0.02,
+        -0.026463495020360273
+      ],
+      "bolt_under_head_seat_mount_local_m": [
+        0.082,
+        0.02,
+        -0.042
+      ],
+      "bolt_tip_mount_local_m": [
+        0.094,
+        0.02,
+        -0.042
+      ]
+    },
+    {
+      "marker": 3,
+      "base_center_source_cad_m": [
+        0.098,
+        0.057,
+        -0.056
+      ],
+      "outward_normal_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "ball_center_mount_local_m": [
+        0.10650000000000001,
+        0.057,
+        -0.056
+      ],
+      "base_center_neon_local_m": [
+        0.098,
+        0.057,
+        -0.04046349502036027
+      ],
+      "ball_center_neon_local_m": [
+        0.10650000000000001,
+        0.057,
+        -0.04046349502036027
+      ],
+      "bolt_under_head_seat_mount_local_m": [
+        0.094,
+        0.057,
+        -0.056
+      ],
+      "bolt_tip_mount_local_m": [
+        0.106,
+        0.057,
+        -0.056
+      ]
+    },
+    {
+      "marker": 4,
+      "base_center_source_cad_m": [
+        0.08600000000000001,
+        0.04,
+        -0.081
+      ],
+      "outward_normal_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "ball_center_mount_local_m": [
+        0.0945,
+        0.04,
+        -0.081
+      ],
+      "base_center_neon_local_m": [
+        0.08600000000000001,
+        0.04,
+        -0.06546349502036028
+      ],
+      "ball_center_neon_local_m": [
+        0.0945,
+        0.04,
+        -0.06546349502036028
+      ],
+      "bolt_under_head_seat_mount_local_m": [
+        0.082,
+        0.04,
+        -0.081
+      ],
+      "bolt_tip_mount_local_m": [
+        0.094,
+        0.04,
+        -0.081
+      ]
+    }
+  ],
+  "meshes": {
+    "marker_mount_carrier": {
+      "triangles": 7870,
+      "bounds_m": [
+        [
+          0.079,
+          0.014000251069349235,
+          -0.08700000000000001
+        ],
+        [
+          0.098,
+          0.06299999994629066,
+          -0.01200001430138263
+        ]
+      ]
+    },
+    "marker_mount_saddle": {
+      "triangles": 1916,
+      "bounds_m": [
+        [
+          0.0619053053145744,
+          0.035100002598060086,
+          -0.0580000029864357
+        ],
+        [
+          0.0758,
+          0.05969999989949228,
+          -0.022
+        ]
+      ]
+    },
+    "marker_mount_outside_jaw": {
+      "triangles": 3312,
+      "bounds_m": [
+        [
+          0.07190466353965841,
+          0.03510000005444293,
+          -0.058
+        ],
+        [
+          0.07900000000001867,
+          0.05969999527873424,
+          -0.022
+        ]
+      ]
+    }
+  },
+  "placement": {
+    "reference": "temple_hinge_pin_axis",
+    "source_front_rim_solid_index": 35,
+    "hinge_axis_point_cad_m": [
+      0.0678111458774065,
+      0.0471119573979217,
+      0.00153650497963973
+    ],
+    "hinge_axis_direction_cad": [
+      -7.77115364988602e-16,
+      1.0,
+      5.97812397875094e-13
+    ],
+    "hinge_bearing_radius_mm": 0.6499999999999898,
+    "source_bearing_faces": [
+      28,
+      29,
+      443,
+      444
+    ],
+    "datum_description": "Temple-folding hinge pin centerline, identified by four coaxial 0.65 mm radius bearing faces on the mounted positive-X side of the front frame. The 8 mm gap runs rearward along original CAD -Z from the pin axis to the leading face of the red clamp.",
+    "hinge_datum_z_mm": 1.5365049796397299,
+    "clamp_front_original_z_mm": -22.0,
+    "clamp_front_target_z_mm": -6.46349502036027,
+    "mount_translation_cad_m": [
+      0,
+      0,
+      0.01553650497963973
+    ],
+    "hinge_to_clamp_gap_m": 0.008
+  },
+  "nut_model": "Visual M4 hex nut envelope, 7 mm across flats and 3.2 mm tall. Nut details inferred from supplied photograph; no threads."
+}
