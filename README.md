@@ -37,7 +37,7 @@ conda env create -f environment.yml
 conda activate mocap_torch
 ```
 
-- **AprilTag detection** requires AprilTag 3 with the `tagStandard52h13` family. If you received `mocap_retarget-dependencies-linux-x86_64.zip`, extract it at the repository root. The library goes at `data/dependencies/apriltag/libapriltag.so`. You can also use an installed AprilTag 3 library on the system library path.
+- **AprilTag detection** requires AprilTag 3 with the `tagStandard52h13` family. Download `mocap_retarget-dependencies-linux-x86_64.zip` and extract it at the repository root. The library goes at `data/dependencies/apriltag/libapriltag.so`. You can also use an installed AprilTag 3 library on the system library path. [Dependency ZIP on Google Drive](https://drive.google.com/drive/folders/1y_P61GfEolmVSwkqgJVFjz3eEyD6uy57?usp=sharing)
 - **SMPL-X fitting** requires the neutral SMPL-X NPZ model and VPoser v2.0 (`V02_05`). Place the neutral model at `assets/avatar/smplx/SMPLX_NEUTRAL.npz` and extract the VPoser config and checkpoints under `data/priors/vposer/V02_05/`. Get both from the [official SMPL-X download portal](https://smpl-x.is.tue.mpg.de/download.php).
 
 Raw recordings, generated results, and local dependencies under `data/` are ignored by Git. To reproduce a run on another computer, copy the paired raw inputs and any dependencies under `data/` used by that run. Bring the matching C3D for a fresh fit or the aligned mesh cache to reuse an existing fit.
