@@ -4,6 +4,48 @@ The user explicitly requested this extension to the isolated test branch on
 2026-12-10. It restores the marker fitter from `chi`, not the previous body/head
 attachment pipeline. Glasses do not attach to an estimated face or SMPL-X joint.
 
+## Required files on another computer
+
+The neutral model (Git LFS), initial body layout and reviewed Wen hand layout are
+now tracked on this branch. Their paths are:
+
+```text
+assets/avatar/smplx/SMPLX_NEUTRAL.npz
+assets/avatar/smplx/marker_layout/Zixuan_upper_25/marker_layout.json
+assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json
+```
+
+After cloning `chi_testing`, run `git lfs pull`, then create/update `mocap_torch`
+from root `environment.yml`. It includes the full fitting/hand dependencies as
+well as replay. The declared PyTorch wheel targets CUDA 12.8 on NVIDIA Linux/
+Windows hosts. CPU-only or macOS installations need the corresponding official
+PyTorch 2.7.1 wheel in place of `torch==2.7.1+cu128`; use `--device cpu` for fitting.
+No capture-specific layout needs to be recovered manually from a result folder.
+
+Private inputs remain separate from Git. Copy `data/1210/` (raw recordings,
+aligned sessions and the desired reconstruction) and
+`data/priors/vposer/V02_05/` (YAML config plus `snapshots/*.ckpt`) to the new
+checkout. The provided `neon_3_hands_v18` body/scene caches reproduce saved replay;
+they do not include every historical warm-start needed to repeat its exact
+optimization history. Fresh fitting can use the body and hand entrypoints with
+new output directories.
+
+Rebuild/install official AprilTag 3 for the destination OS and place the shared
+library at `data/dependencies/apriltag/libapriltag.so` on Linux, or on its library
+search path. Do not copy a Linux binary to another OS.
+
+Historical result and alignment JSON files contain absolute paths. If the new
+checkout root differs, replace **only the old checkout prefix in path strings and
+source-hash dictionary keys** in copied JSON reports with the new root before
+running. Preserve original reports alongside the copies. Do not change any hash
+values or NPZ/CSV/video bytes. `recording`, `video`, `session`, `body_mesh` and
+`target_layout` in the scene report must resolve to the copied inputs. This is a
+file-copy workflow, without an additional export/import system.
+
+The restored v18 layout hash is documented beside the layout; verify it and the
+source hashes before comparing results. Existing table-camera validation failures
+and experimental hand accuracy remain unchanged by transferring the files.
+
 ## Source pairing
 
 | Aligned session | Neon source folder | Current mocap CSV | Original suffix | Frames |

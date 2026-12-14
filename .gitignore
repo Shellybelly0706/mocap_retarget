@@ -235,5 +235,19 @@ mix_data/
 # IDE settings
 .vscode/
 
-# Body assets preserved locally; isolated test-scene branch does not use them.
-/assets/avatar/
+# Only the model and layouts required by the 1210 pipeline are versioned.
+/assets/avatar/*
+!/assets/avatar/smplx/
+/assets/avatar/smplx/*
+!/assets/avatar/smplx/README.md
+!/assets/avatar/smplx/SMPLX_NEUTRAL.npz
+!/assets/avatar/smplx/marker_layout/
+/assets/avatar/smplx/marker_layout/*
+!/assets/avatar/smplx/marker_layout/Wen_1210_hand_review/
+!/assets/avatar/smplx/marker_layout/Zixuan_upper_25/
+/assets/avatar/smplx/marker_layout/Wen_1210_hand_review/*
+!/assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json
+!/assets/avatar/smplx/marker_layout/Wen_1210_hand_review/README.md
+/assets/avatar/smplx/marker_layout/Zixuan_upper_25/*
+!/assets/avatar/smplx/marker_layout/Zixuan_upper_25/marker_layout.json
+!/assets/avatar/smplx/marker_layout/Zixuan_upper_25/README.md

@@ -1,0 +1,176 @@
+{
+  "surface_model_type": "smplx",
+  "markersets": [
+    {
+      "type": "finger_left",
+      "distance_from_skin": 0.01,
+      "indices": {
+        "HandIn": 4764,
+        "CustomMarker11": 4700,
+        "CustomMarker16": 5367,
+        "CustomMarker15": 4929,
+        "CustomMarker14": 5041,
+        "CustomMarker13": 5151,
+        "CustomMarker10": 5266
+      }
+    },
+    {
+      "type": "finger_right",
+      "distance_from_skin": 0.01,
+      "indices": {
+        "CustomMarker3": 7500,
+        "CustomMarker1": 7436,
+        "CustomMarker2": 8101,
+        "CustomMarker4": 7665,
+        "CustomMarker5": 7777,
+        "CustomMarker6": 7887,
+        "RHandOut": 8002
+      }
+    },
+    {
+      "type": "body",
+      "distance_from_skin": 0.01,
+      "indices": {
+        "CustomMarker8": 4799,
+        "LWristOut": 4810,
+        "HandOut": 4807,
+        "RWristIn": 7584,
+        "RWristOut": 7409,
+        "CustomMarker7": 7523
+      }
+    }
+  ],
+  "marker_sources": {
+    "HandIn": {
+      "semantic_label": "LHandIn",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker11": {
+      "semantic_label": "LThumbRoot",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker16": {
+      "semantic_label": "LThumb",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker15": {
+      "semantic_label": "LIndex",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker14": {
+      "semantic_label": "LMiddle",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker13": {
+      "semantic_label": "LRing",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker10": {
+      "semantic_label": "LPinky",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker3": {
+      "semantic_label": "RHandIn",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker1": {
+      "semantic_label": "RThumbRoot",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker2": {
+      "semantic_label": "RThumb",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker4": {
+      "semantic_label": "RIndex",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker5": {
+      "semantic_label": "RMiddle",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker6": {
+      "semantic_label": "RRing",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "RHandOut": {
+      "semantic_label": "RPinky",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker8": {
+      "semantic_label": "LWristIn",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "LWristOut": {
+      "semantic_label": "LWristOut",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "HandOut": {
+      "semantic_label": "LHandOut",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "RWristIn": {
+      "semantic_label": "RWristIn",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "RWristOut": {
+      "semantic_label": "RWristOut",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    },
+    "CustomMarker7": {
+      "semantic_label": "RHandOut",
+      "method": "user-confirmed anatomical identity plus nominal legacy anatomical surface seed",
+      "attachment_status": "nominal model seed; per-person surface location is estimated"
+    }
+  },
+  "layout_metadata": {
+    "semantic_label_map": {
+      "HandIn": "LHandIn",
+      "CustomMarker11": "LThumbRoot",
+      "CustomMarker16": "LThumb",
+      "CustomMarker15": "LIndex",
+      "CustomMarker14": "LMiddle",
+      "CustomMarker13": "LRing",
+      "CustomMarker10": "LPinky",
+      "CustomMarker3": "RHandIn",
+      "CustomMarker1": "RThumbRoot",
+      "CustomMarker2": "RThumb",
+      "CustomMarker4": "RIndex",
+      "CustomMarker5": "RMiddle",
+      "CustomMarker6": "RRing",
+      "RHandOut": "RPinky",
+      "CustomMarker8": "LWristIn",
+      "LWristOut": "LWristOut",
+      "HandOut": "LHandOut",
+      "RWristIn": "RWristIn",
+      "RWristOut": "RWristOut",
+      "CustomMarker7": "RHandOut"
+    },
+    "status": "user-confirmed identities; provisional nominal surface attachments",
+    "identity_review": "assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_identity_review.json",
+    "source_recording": "1210 Neon 3 / Skeleton_Wen",
+    "thumb_end_interpretation": "User thumb end uses the proximal thumb model seed; thumb tip has its separate distal seed.",
+    "left_named_palm_scope": "Existing HandIn/HandOut raw labels retained as left-hand palm references; no custom label is guessed.",
+    "raw_labels_modified": false,
+    "marker_centre_offset_m": 0.01
+  }
+}
