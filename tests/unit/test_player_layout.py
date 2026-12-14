@@ -36,7 +36,7 @@ class UnifiedPlayerTests(unittest.TestCase):
         for width, height in ((1800, 980), (1100, 700), (1501, 850)):
             p.root.geometry(f'{width}x{height}')
             self.draw()
-            self.assertLessEqual(abs(p.views.winfo_height()-p.controls_parent.winfo_height()), 1)
+            self.assertLessEqual(p.controls_parent.winfo_height(), p.controls_parent.winfo_reqheight() + 2)
             self.assertGreaterEqual(p.controls_parent.winfo_y(), p.views.winfo_height())
             canvases = [v.canvas for v in (p.mujoco_window, p.video_window, p.sim_window)]
             for canvas in canvases:

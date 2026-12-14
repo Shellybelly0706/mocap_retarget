@@ -1,4 +1,4 @@
-"""One window with three synchronized views above the shared player controls."""
+"""Three synchronized views with compact controls in a windowed desktop player."""
 from pathlib import Path
 import json, tkinter as tk
 from tkinter import ttk
@@ -105,29 +105,36 @@ class Player(PlayerSettings):
         key=scene.pose_keys()[0]
         initial_pose=scene.z[key][int(np.clip(index,0,len(times)-1))]
         if np.isfinite(initial_pose).all():scene.camera.lookat[:]=(scene.camera.lookat+initial_pose[:3,3])/2
-        description='Table / cubes / SMPL-X / mounted glasses | estimated poses and tracking gaps labelled' if 'mocap_camera' in scene.z else 'Table / cubes / original head markers | independent visual diagnostic available'
+        description='Body, hands & mounted glasses — synchronized recording review' if 'mocap_camera' in scene.z else 'Table & cubes — synchronized recording review'
         super().__init__(scene,scene.report['video'],times,title='chi_testing',description=description,index=index)
+        self.root.update_idletasks()
+        width = self._startup_width
+        views_height = round((width - 24) / 3 * .75) + 38
+        height = min(round(self.root.winfo_screenheight() * .85),
+                     views_height + self.controls_parent.winfo_reqheight())
+        self.root.geometry(f'{width}x{height}+40+40')
     def build_windows(self):
         self.root.title('Test scene | '+self.scene.mode)
-        width = min(1800, self.root.winfo_screenwidth()-40)
-        height = min(1000, self.root.winfo_screenheight()-100)
-        self.root.geometry(f'{width}x{height}+20+35')
-        self.root.minsize(min(1100, width), min(650, height))
+        width = min(1440, round(self.root.winfo_screenwidth() * .82))
+        height = min(round(self.root.winfo_screenheight() * .85), round(width / 4) + 380)
+        self._startup_width = width
+        self.root.geometry(f'{width}x{height}+40+40')
+        self.root.minsize(min(1100, width), min(600, height))
         self.root.columnconfigure(0, weight=1)
-        for row in (0, 1):
-            self.root.rowconfigure(row, weight=1, uniform='halves')
-        self.views = ttk.Frame(self.root)
+        self.root.rowconfigure(0, weight=1)
+        self.root.rowconfigure(1, weight=0)
+        self.views = ttk.Frame(self.root, style='App.TFrame')
         self.views.grid(row=0, column=0, sticky='nsew')
         self.views.rowconfigure(0, weight=1)
-        self.controls_parent = ttk.Frame(self.root)
-        self.controls_parent.grid(row=1, column=0, sticky='nsew')
+        self.controls_parent = ttk.Frame(self.root, style="App.TFrame", padding=(4, 0, 4, 4))
+        self.controls_parent.grid(row=1, column=0, sticky='ew')
         panels = []
         sim_title='Simulated Neon camera'
         for column, title in enumerate(('MuJoCo observer', 'Neon | Front camera', sim_title)):
             self.views.columnconfigure(column, weight=1, uniform='views')
             panel = ttk.Frame(self.views)
-            panel.grid(row=0, column=column, sticky='nsew', padx=2, pady=2)
-            ttk.Label(panel, text=title, anchor='center').pack(fill='x', pady=4)
+            panel.grid(row=0, column=column, sticky='nsew', padx=5, pady=(8, 5))
+            ttk.Label(panel, text=title, anchor='w', style='PanelTitle.TLabel').pack(fill='x')
             panels.append(panel)
         self.mujoco_window = ObserverViewport(panels[0], self.scene)
         self.video_window = ImageViewport(panels[1])
@@ -174,8 +181,6 @@ class Player(PlayerSettings):
         if self.scene.renderer.body_mesh is not None and self.scene.renderer.body_mesh.joints is not None:
             ttk.Checkbutton(controls,text='SMPL-X skeleton',variable=self.skeleton,command=self.refresh).pack(side='left')
             ttk.Checkbutton(controls,text='Hand skeleton',variable=self.hand_skeleton,command=self.refresh).pack(side='left')
-            ttk.Button(controls,text='Focus left hand',command=self.focus_left_hand).pack(side='left',padx=3)
-            ttk.Button(controls,text='Focus right hand',command=self.focus_right_hand).pack(side='left',padx=3)
         controls=ttk.Frame(parent);controls.pack(fill='x')
         self.physics=tk.BooleanVar(value=self.scene.contact_physics);ttk.Checkbutton(controls,text='Contact physics',variable=self.physics,command=self.refresh,state='normal' if self.scene.contact_physics else 'disabled').pack(side='left')
         self.layout=tk.BooleanVar(value=self.scene.known_layout)
@@ -185,7 +190,11 @@ class Player(PlayerSettings):
         self.overlay=tk.BooleanVar(value=False);ttk.Checkbutton(controls,text='Real/sim overlay',variable=self.overlay,command=self.refresh).pack(side='left')
         labels={'imu':'imu','visual':'visual diagnostic','mocap':'mocap mount'}
         modes=[labels[m] for m in self.scene.report.get('available_camera_modes',['imu','visual'])]
+        ttk.Label(controls,text='Camera').pack(side='left',padx=(12,5))
         self.mode=tk.StringVar(value=self.scene.mode);box=ttk.Combobox(controls,textvariable=self.mode,values=modes,state='readonly');box.pack(side='left');box.bind('<<ComboboxSelected>>',lambda _:self.refresh())
+        if self.scene.renderer.body_mesh is not None and self.scene.renderer.body_mesh.joints is not None:
+            ttk.Button(controls,text='Focus left hand',command=self.focus_left_hand).pack(side='left',padx=(12,3))
+            ttk.Button(controls,text='Focus right hand',command=self.focus_right_hand).pack(side='left',padx=3)
     def refresh(self):
         self.scene.show_raw=self.raw.get();self.scene.options.geomgroup[3]=int(self.glasses.get());self.scene.mode=self.mode.get();self.scene.smooth=self.smoothing.get();self.scene.contact_physics=self.physics.get()
         self.scene.known_layout=self.layout.get()
@@ -196,56 +205,74 @@ class Player(PlayerSettings):
         self.scene.set_frame(self.index)
         image=cv2.resize(self.read_video(int(self.scene.z['source_video_frames'][self.index])),(640,480));sim=self.scene.sim
         self.video_window.set_frame(image);self.sim_window.set_frame(cv2.addWeighted(image,.5,sim,.5,0) if self.overlay.get() else sim)
-        if self.scene.mode=='mocap mount':
-            count=int(self.scene.z['mocap_raw_marker_valid'][self.index].sum())
-            confidence=f'Motive rigid-body reconstruction + fixed CAD mount | measured mount markers {count}/3'
+        rows = [f"Playback:  {'Playing' if self.playing else 'Paused'}    ·    "
+                f"{self.times[self.index]:.1f} / {self.times[-1]:.1f} s    ·    "
+                f"Frame {self.index + 1} of {len(self.times)}  (source {self.scene.z['source_video_frames'][self.index]})"]
+        suffix = ''
+        cube_details = []
+        if self.scene.mode == 'mocap mount':
+            count = int(self.scene.z['mocap_raw_marker_valid'][self.index].sum())
+            tracking = f'Mounted markers — {count}/3 observed'
             if 'mocap_pose_source_code' in self.scene.z:
-                source=int(self.scene.z['mocap_pose_source_code'][self.index])
-                confidence={3:'Three-marker glasses reference pose',2:'ESTIMATE: two mount markers + head-marker motion',1:'ESTIMATE: one mount marker + head-marker motion',4:'ESTIMATE: continuous head-marker motion',0:'Glasses pose missing'}[source]+f' | raw mount markers {count}/3'
-            if count==3 and not self.scene.z['mocap_measured_pose_valid'][self.index]:confidence+='; raw triangle geometry warning'
-            if self.scene.known_layout:
-                confidence+=' | Initial-position seed; legacy observation updates and world holds'
+                source = int(self.scene.z['mocap_pose_source_code'][self.index])
+                tracking = {3: 'Tracked glasses pose', 2: 'Estimated from 2 markers and head motion',
+                            1: 'Estimated from 1 marker and head motion',
+                            4: 'Estimated from head motion — glasses markers missing',
+                            0: 'Glasses pose missing'}[source]
+                tracking += f'    ·    Markers: {count}/3'
+                if source != 3:
+                    suffix = ' | HEAD-BASED ESTIMATE'
+            if count == 3 and not self.scene.z['mocap_measured_pose_valid'][self.index]:
+                tracking += '    ·    Marker geometry warning'
+            rows.append('Glasses:  ' + tracking)
             if 'mocap_cube_rgb_sources' in self.scene.z:
-                sources=self.scene.z['mocap_cube_rgb_sources'][self.index]
-                confidence+=f' | TAG {np.sum(sources==1)}, RGB {np.sum(sources==2)}, missing {np.sum(sources==0)}'
-            if self.scene.contact_physics and 'mocap_cube_contact_state_raw' in self.scene.z:
-                states=self.scene.z['mocap_cube_contact_state_'+('smoothed' if self.scene.smooth else 'raw')][self.index]
-                confidence+=f' | Legacy contact: rest {np.sum(states==1)}, handling {np.sum(states==2)}, settling {np.sum(states==3)}, uncertain {np.sum(states==4)}'
-            if not self.scene.z['mocap_pose_valid'][self.index]:confidence+=' | source pose missing'
-        elif self.scene.mode=='imu':
-            confidence='Native IMU validation: '+self.scene.report['validation_status']
-        elif not np.isfinite(self.scene.z['visual_camera'][self.index]).all():
-            confidence='Camera held: source pose missing' if self.scene.smooth else 'Visual camera pose missing'
-        elif 'visual_outline_anchor' in self.scene.z and self.scene.z['visual_outline_anchor'][self.index]:
-            confidence='RGB table-outline fit (not independent ground truth)'
+                sources = self.scene.z['mocap_cube_rgb_sources'][self.index]
+                cube_details.append(f'Tag detections: {np.sum(sources == 1)}    ·    Image tracks: {np.sum(sources == 2)}    ·    Missing: {np.sum(sources == 0)}')
+            if self.scene.known_layout:
+                cube_details.append('Initial-position prior enabled')
+            contact_key = 'mocap_cube_contact_state_'
         else:
-            source=int(self.scene.z['visual_source'][self.index])
-            confidence={1:'Initial visual anchor',2:'Visual tracking; uncertain between anchors',3:'Visual relocalization; uncertain between anchors'}.get(source,'Visual estimate')
-        if self.scene.mode=='visual diagnostic' and 'cube_rgb_sources' in self.scene.z:
-            sources=self.scene.z['cube_rgb_sources'][self.index]
-            confidence+=f' | Cube observations: TAG {np.sum(sources==1)}, RGB {np.sum(sources==2)}, missing {np.sum(sources==0)}'
-        if self.scene.smooth:
-            camera_key,key=self.scene.pose_keys()
-            held=int(np.sum(self.scene.filter_states[key][self.index]>=2))
-            camera_note='; camera jump held' if self.scene.filter_states[camera_key][self.index]==3 else ''
-            confidence+=f' | Smoothed (small motion lag); held cubes {held}/4'+camera_note
-        if self.scene.mode=='visual diagnostic' and self.scene.contact_physics:
-            states=self.scene.z['cube_contact_state_'+('smoothed' if self.scene.smooth else 'raw')][self.index]
-            confidence+=f' | Rest {np.sum(states==1)}, hand {np.sum(states==2)}, settling {np.sum(states==3)}, uncertain {np.sum(states==4)}'
-        suffix=''
-        body=self.scene.report.get('body_fit_summary',{})
+            if self.scene.mode == 'imu':
+                tracking = 'Native IMU    ·    Camera validation: ' + self.scene.report['validation_status'].replace('_', ' ').lower()
+            elif not np.isfinite(self.scene.z['visual_camera'][self.index]).all():
+                tracking = 'Image-based estimate — camera held during missing tracking' if self.scene.smooth else 'Image-based estimate — camera tracking missing'
+            elif 'visual_outline_anchor' in self.scene.z and self.scene.z['visual_outline_anchor'][self.index]:
+                tracking = 'Image-based table-outline fit — not independently validated'
+            else:
+                source = int(self.scene.z['visual_source'][self.index])
+                tracking = {1: 'Initial image-based estimate',
+                            2: 'Image tracking — uncertain between anchors',
+                            3: 'Image relocalization — uncertain between anchors'}.get(source, 'Image-based camera estimate')
+            rows.append('Camera:  ' + tracking)
+            if self.scene.mode == 'visual diagnostic' and 'cube_rgb_sources' in self.scene.z:
+                sources = self.scene.z['cube_rgb_sources'][self.index]
+                cube_details.append(f'Tag detections: {np.sum(sources == 1)}    ·    Image tracks: {np.sum(sources == 2)}    ·    Missing: {np.sum(sources == 0)}')
+            contact_key = 'cube_contact_state_'
+        rows.append('Cubes:  ' + ('    ·    '.join(cube_details) if cube_details else 'Saved object poses; gaps retain their recorded state'))
+        if self.scene.contact_physics and contact_key + 'raw' in self.scene.z:
+            states = self.scene.z[contact_key + ('smoothed' if self.scene.smooth else 'raw')][self.index]
+            rows.append(f'Contact estimate:  {np.sum(states == 1)} resting    ·    {np.sum(states == 2)} handled    ·    {np.sum(states == 3)} settling    ·    {np.sum(states == 4)} uncertain')
+        body = self.scene.report.get('body_fit_summary', {})
         if body.get('finger_mapping'):
-            active=body.get('finger_optimization_active',[False,False])
-            confidence+=' | Fingers: '+', '.join(side+(' fitted estimate' if enabled else ' neutral')
-                for side,enabled in zip(('left','right'),active))
-            if body.get('finger_trial_review',{}).get('status')=='NOT_ACCEPTED':confidence+=' (poor marker fit)'
-            association=body.get('hand_reconstruction',{}).get('wrist_marker_association',{})
-            if any(start<=self.index<=stop for start,stop in association.get('selected_frame_ranges',[])):
-                confidence+=' | Wrist tracks: estimated label exchange'
-        if self.scene.mode=='mocap mount' and 'mocap_pose_source_code' in self.scene.z and self.scene.z['mocap_pose_source_code'][self.index]!=3:
-            suffix=' | HEAD-BASED ESTIMATE'
-        self.root.title('Test scene | '+self.scene.mode+suffix)
-        self.update_status(f'Frame {self.index} | native {self.scene.z["source_video_frames"][self.index]} | {self.mode.get()} | '+confidence);self.mujoco_window.draw()
+            active = body.get('finger_optimization_active', [False, False])
+            hands = ', '.join(side + (' fitted estimate' if enabled else ' neutral pose')
+                              for side, enabled in zip(('left', 'right'), active))
+            if body.get('finger_trial_review', {}).get('status') == 'NOT_ACCEPTED':
+                hands += '    ·    Poor marker fit'
+            association = body.get('hand_reconstruction', {}).get('wrist_marker_association', {})
+            if any(start <= self.index <= stop for start, stop in association.get('selected_frame_ranges', [])):
+                hands += '    ·    Estimated wrist-marker label exchange'
+            rows.append('Hands:  ' + hands)
+        if self.scene.smooth:
+            camera_key, key = self.scene.pose_keys()
+            held = int(np.sum(self.scene.filter_states[key][self.index] >= 2))
+            note = '    ·    Camera jump held' if self.scene.filter_states[camera_key][self.index] == 3 else ''
+            rows.append(f'Smoothing:  On (adds a small delay)    ·    {held}/4 cubes held at their last accepted pose' + note)
+        else:
+            rows.append('Smoothing:  Off — original saved motion')
+        self.root.title('Test scene | ' + self.scene.mode + suffix)
+        self.update_status('\n'.join(rows))
+        self.mujoco_window.draw()
     def close_extra_resources(self):self.scene.renderer.close()
 
 def play(result,index=0,camera_pose="imu"):

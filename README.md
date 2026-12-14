@@ -27,8 +27,9 @@ path. Later table tags do not update either path's camera pose; RGB table outlin
 and texture are the visual diagnostic inputs.
 
 The player opens one resizable window: the observer, real camera and simulated
-camera share three equal panels in the upper half, with the timeline and player
-controls in the lower half. All views share one source-frame clock. Drag or zoom
+camera share three equal panels above a compact timeline, controls and labelled tracking
+status. It opens in a normal desktop window; resizing gives extra space to the views.
+All views share one source-frame clock. Drag or zoom
 inside the observer panel to move its inspection camera. Raw head markers start visible. Select
 `imu` or `visual diagnostic` explicitly; first-person pixels use the recording's
 rational distortion. Observer orbit changes only the observer view. The Neon

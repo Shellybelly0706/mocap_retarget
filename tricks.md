@@ -112,3 +112,12 @@ the camera. Keep source arrays untouched and provide a contact-prior toggle.
 Check actual real/sim frames and the ending: gravity alone can freeze bad XY or
 make noisy rotations topple cubes incorrectly. Report remaining camera mismatch
 separately. Physical plausibility is not independent geometric accuracy.
+
+## Player layout and readability (2026-12-14)
+
+Open in a normal window smaller than the desktop. Keep controls at their natural
+height and give extra resize space to the three equal camera panels. Use readable
+fonts, a consistent visual theme and short labelled status rows for playback,
+glasses/camera tracking, cubes, hands and smoothing. Separate mouse controls from
+keyboard shortcuts. Preserve uncertainty and gap labels without a dense diagnostic
+line or a large empty area below the controls.
