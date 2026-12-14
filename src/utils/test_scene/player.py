@@ -10,9 +10,19 @@ from utils.neon.real2sim.projection import RectifiedView
 from utils.neon.real2sim.rendering import CameraMatchedRenderer
 from utils.avatars.table_scene import inspection_camera,add_table_frame,load_table_reference
 
+CAMERA_LABELS = {'imu': 'imu', 'visual': 'visual diagnostic', 'mocap': 'mocap mount', 'kalman': 'Kalman fusion'}
+
+
 class Scene:
     def __init__(self,result,camera_pose="imu"):
         self.result=Path(result);self.report=json.loads((self.result/'report.json').read_text());self.z=np.load(self.result/'poses.npz');self.frame=0
+        self.camera_modes = [mode for mode in self.report.get('available_camera_modes', ['imu', 'visual']) if mode != 'kalman']
+        if {'kalman_camera', 'kalman_glasses', 'mocap_cube'}.issubset(self.z.files):
+            self.camera_modes.append('kalman')
+        if camera_pose not in self.camera_modes:
+            self.z.close()
+            hint = '; process the scene with --kalman-fusion' if camera_pose == 'kalman' else ''
+            raise ValueError(f'Requested camera mode is not available in this result{hint}')
         factory=load_recording_camera_calibration(Path(self.report['recording']))
         self.view=RectifiedView(factory)
         from utils.test_scene.smoothing import smooth_replay
@@ -31,44 +41,44 @@ class Scene:
             if 'glass_head_reconstruction' in self.report or 'object_tracking' in self.report:
                 self.filtered['mocap_camera']=self.z['mocap_camera']
                 self.filter_states['mocap_camera']=np.zeros(len(self.z['timestamp_ns']),np.uint8)
+        if 'kalman' in self.camera_modes:
+            self.filtered['kalman_camera'] = self.z['kalman_camera']
+            self.filter_states['kalman_camera'] = np.zeros(len(self.z['timestamp_ns']), np.uint8)
         self.smooth='mocap_camera' not in self.z
         self.visual_cube_tracking='mocap_cube_tracking' in self.z
         self.contact_physics=not self.visual_cube_tracking and ('visual_cube_contact_smoothed' in self.z or 'mocap_cube_contact_smoothed' in self.z)
         self.known_layout='mocap_cube_layout' in self.z
-        if self.known_layout:
-            from utils.test_scene.cube_layout import seed_legacy_tracks
-            self.initialized_cubes=seed_legacy_tracks(self.z['mocap_cube'],self.z['mocap_cube_valid'],self.z['mocap_cube_layout'][0])
         self.renderer=CameraMatchedRenderer(self.view.matrix,self.view.size,marker_glasses='mocap_glasses' in self.z,body_mesh=self.report.get('body_mesh'),target_layout=self.report.get('target_layout'));self.model=self.renderer.model;self.data=self.renderer.data
         if self.renderer.body_mesh is not None:
             if not np.array_equal(self.renderer.body_mesh.timestamps,self.z['timestamp_ns']) or not np.array_equal(self.renderer.body_mesh.source_frames,self.z['source_video_frames']):
                 self.renderer.close()
                 raise ValueError('SMPL-X and glasses do not use identical aligned source frames')
         self.renderer.set_cube_print_widths(self.report['cube_printed_widths_m'])
-        mujoco.mj_forward(self.model,self.data);self.camera=inspection_camera(self.model,self.data);self.options=mujoco.MjvOption();self.options.geomgroup[3]=1;self.options.skingroup[4]=1;self.mode={'visual':'visual diagnostic','imu':'imu','mocap':'mocap mount'}[camera_pose];self.label='Test scene | '+self.mode;self.show_raw=True;self.show_axes=True;self.show_skeleton=False
+        mujoco.mj_forward(self.model,self.data);self.camera=inspection_camera(self.model,self.data);self.options=mujoco.MjvOption();self.options.geomgroup[3]=1;self.options.skingroup[4]=1;self.mode=CAMERA_LABELS[camera_pose];self.label='Test scene | '+self.mode;self.show_raw=True;self.show_axes=True;self.show_skeleton=False
         self.show_hand_skeleton=True
     def pose_keys(self):
-        prefix={'imu':'world','visual diagnostic':'visual','mocap mount':'mocap'}[self.mode]
-        return prefix+'_camera',prefix+'_cube'
+        prefix = {'imu': 'world', 'visual diagnostic': 'visual', 'mocap mount': 'mocap', 'Kalman fusion': 'kalman'}[self.mode]
+        cube_prefix = 'mocap' if prefix == 'kalman' else prefix
+        return prefix + '_camera', cube_prefix + '_cube'
+    def glasses_pose(self, frame):
+        key = 'kalman_glasses' if self.mode == CAMERA_LABELS['kalman'] else 'mocap_glasses'
+        return self.z[key][frame] if key in self.z else None
     def display_poses(self):
         source=self.filtered if self.smooth else self.z
         camera,cube=self.pose_keys()
         cubes=source[cube]
-        if self.mode=='mocap mount' and self.known_layout:
-            cubes=self.initialized_cubes
         if self.mode=='visual diagnostic' and self.contact_physics:
             cubes=self.z['visual_cube_contact_'+('smoothed' if self.smooth else 'raw')]
-        if self.mode=='mocap mount' and self.contact_physics and 'mocap_cube_contact_raw' in self.z:
-            cubes=self.z['mocap_cube_contact_'+('smoothed' if self.smooth else 'raw')]
-        if self.mode=='mocap mount':
+        if cube == 'mocap_cube':
             from utils.test_scene.cube_processing import mocap_cube_layer
             cubes,_=mocap_cube_layer(self.z,tracking=self.visual_cube_tracking,contact=self.contact_physics,
                 layout=self.known_layout,smooth=self.smooth,filtered=source)
         return source[camera],cubes
     def set_frame(self,i):
-        self.frame=i;key='world_camera' if self.mode=='imu' else 'visual_camera';cube='world_cube' if self.mode=='imu' else 'visual_cube'
+        self.frame=i
         camera_poses,cube_poses=self.display_poses()
         self.renderer.set_body_frame(i)
-        self.renderer.set_marker_glasses(self.z['mocap_glasses'][i] if 'mocap_glasses' in self.z else None)
+        self.renderer.set_marker_glasses(self.glasses_pose(i))
         pose=camera_poses[i]
         if np.isfinite(pose).all():
             rgb,_=self.renderer.render(pose,cube_poses[i],hold=False,segmentation=False)
@@ -84,8 +94,6 @@ class Scene:
         if self.show_skeleton and self.renderer.body_mesh is not None and self.renderer.body_mesh.joints is not None:
             from utils.smplx.skeleton import add_upper_body_skeleton
             add_upper_body_skeleton(scene,self.renderer.body_mesh.joints[self.frame])
-        key='world_cube' if self.mode=='imu' else 'visual_cube'
-        camera_key='world_camera' if self.mode=='imu' else 'visual_camera'
         camera_poses,cube_poses=self.display_poses()
         for pose in [*cube_poses[self.frame],camera_poses[self.frame]]:
             if not np.isfinite(pose).all():continue
@@ -105,10 +113,8 @@ class Player(PlayerSettings):
     def __init__(self,result,index=0,camera_pose=None):
         if camera_pose is None:
             camera_pose=json.loads((Path(result)/'report.json').read_text()).get('default_camera_pose','imu')
-        if camera_pose not in ("imu", "visual", "mocap"):raise ValueError("Unknown camera pose source")
+        if camera_pose not in CAMERA_LABELS:raise ValueError("Unknown camera pose source")
         scene=Scene(result,camera_pose);times=(scene.z['timestamp_ns']-scene.z['timestamp_ns'][0])/1e9
-        if camera_pose not in scene.report.get('available_camera_modes',['imu','visual']):
-            scene.renderer.close();raise ValueError('Requested camera mode is not available in this result')
         key=scene.pose_keys()[0]
         initial_pose=scene.z[key][int(np.clip(index,0,len(times)-1))]
         if np.isfinite(initial_pose).all():scene.camera.lookat[:]=(scene.camera.lookat+initial_pose[:3,3])/2
@@ -156,9 +162,8 @@ class Player(PlayerSettings):
             ttk.Button(controls,text='Focus glasses',command=self.focus_glasses).pack(side='left',padx=3)
         ttk.Button(controls,text='Focus table',command=self.focus_table).pack(side='left',padx=3)
     def focus_glasses(self):
-        if 'mocap_glasses' not in self.scene.z:return
-        pose=self.scene.z['mocap_glasses'][self.index]
-        if np.isfinite(pose).all():
+        pose = self.scene.glasses_pose(self.index)
+        if pose is not None and np.isfinite(pose).all():
             self.scene.camera.lookat[:]=pose[:3,3];self.scene.camera.distance=.6
             self.mujoco_window.draw()
     def focus_right_hand(self):
@@ -201,8 +206,7 @@ class Player(PlayerSettings):
         if 'mocap_cube_tracking' not in self.scene.z:
             ttk.Checkbutton(controls,text='Smooth motion',variable=self.smoothing,command=self.refresh).pack(side='left')
         self.overlay=tk.BooleanVar(value=False);ttk.Checkbutton(controls,text='Real/sim overlay',variable=self.overlay,command=self.refresh).pack(side='left')
-        labels={'imu':'imu','visual':'visual diagnostic','mocap':'mocap mount'}
-        modes=[labels[m] for m in self.scene.report.get('available_camera_modes',['imu','visual'])]
+        modes = [CAMERA_LABELS[mode] for mode in self.scene.camera_modes]
         ttk.Label(controls,text='Camera').pack(side='left',padx=(12,5))
         self.mode=tk.StringVar(value=self.scene.mode);box=ttk.Combobox(controls,textvariable=self.mode,values=modes,state='readonly');box.pack(side='left');box.bind('<<ComboboxSelected>>',lambda _:self.refresh())
         if self.scene.renderer.body_mesh is not None and self.scene.renderer.body_mesh.joints is not None:
@@ -224,7 +228,9 @@ class Player(PlayerSettings):
                 f"Frame {self.index + 1} of {len(self.times)}  (source {self.scene.z['source_video_frames'][self.index]})"]
         suffix = ''
         cube_details = []
-        if self.scene.mode == 'mocap mount':
+        kalman_view = self.scene.mode == CAMERA_LABELS['kalman']
+        mounted_view = kalman_view or self.scene.mode == CAMERA_LABELS['mocap']
+        if mounted_view:
             count = int(self.scene.z['mocap_raw_marker_valid'][self.index].sum())
             geometry_failed = count == 3 and not self.scene.z['mocap_measured_pose_valid'][self.index]
             tracking = f'Mounted markers — {count}/3 observed'
@@ -242,6 +248,12 @@ class Player(PlayerSettings):
                     suffix = ' | HEAD-BASED ESTIMATE'
             if geometry_failed:
                 tracking += '    ·    Mount geometry rejected' if source in (0, 4) else '    ·    Marker geometry warning'
+            if kalman_view:
+                if np.isfinite(self.scene.z['kalman_glasses'][self.index]).all():
+                    tracking = 'Kalman fusion    ·    ' + tracking
+                else:
+                    tracking = 'Kalman glasses pose missing'
+                    suffix = ' | GLASSES POSE MISSING'
             rows.append('Glasses:  ' + tracking)
             if 'mocap_cube_rgb_sources' in self.scene.z:
                 sources = self.scene.z['mocap_cube_rgb_sources'][self.index]
@@ -281,10 +293,10 @@ class Player(PlayerSettings):
             if any(start <= self.index <= stop for start, stop in association.get('selected_frame_ranges', [])):
                 hands += '    ·    Estimated wrist-marker label exchange'
             rows.append('Hands:  ' + hands)
-        if self.scene.mode == 'mocap mount' and self.scene.visual_cube_tracking:
+        if mounted_view and self.scene.visual_cube_tracking:
             states = self.scene.z['mocap_cube_tracking_state'][self.index]
             rows.append(f'Object tracking:  {np.sum(states == 2)} moving estimates    ·    {np.sum(np.isin(states,[1,3,7]))} fixed estimates    ·    {np.sum(np.isin(states,[4,5]))} held / uncertain    ·    {np.sum(states == 6)} placement estimates')
-            rows.append('Object filtering:  Image-motion confirmation + 60 ms pose filter; mocap camera unchanged')
+            rows.append('Object filtering:  Image-motion confirmation + 60 ms pose filter')
         elif self.scene.smooth:
             camera_key, key = self.scene.pose_keys()
             held = int(np.sum(self.scene.filter_states[key][self.index] >= 2))

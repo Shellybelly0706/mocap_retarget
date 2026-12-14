@@ -46,6 +46,8 @@ Use `--kalman-fusion` to export `kalman_glasses` and `kalman_camera`. The filter
 uses the existing OptiTrack + head solution as its pose measurement. The Neon
 gyro predicts orientation between frames, and the measured camera pose provides
 position. The report records the assumed sensor noise and table-outline error.
+Select **Kalman fusion** in the player's **Camera** menu, or launch with
+`--camera-pose kalman`, to view the fused glasses mesh and simulated camera.
 
 ## Historical 1204 native-IMU experiment
 
