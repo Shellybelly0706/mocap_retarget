@@ -8,6 +8,7 @@ from postprocessing.player.embedded_viewport import ImageViewport, ObserverViewp
 from common.camera.calibration import load_recording_camera_calibration
 from common.camera.projection import RectifiedView
 from postprocessing.rendering.camera import CameraMatchedRenderer
+from postprocessing.rendering.fingertip_overlay import add_fingertip_standoff, load_fingertip_standoff
 from postprocessing.rendering.table_scene import inspection_camera,add_table_frame,load_table_reference
 
 CAMERA_LABELS = {'imu': 'imu', 'visual': 'visual diagnostic', 'mocap': 'mocap mount', 'kalman': 'Kalman fusion'}
@@ -56,6 +57,8 @@ class Scene:
         self.renderer.set_cube_print_widths(self.report['cube_printed_widths_m'])
         mujoco.mj_forward(self.model,self.data);self.camera=inspection_camera(self.model,self.data);self.options=mujoco.MjvOption();self.options.geomgroup[3]=1;self.options.skingroup[4]=1;self.mode=CAMERA_LABELS[camera_pose];self.label='Test scene | '+self.mode;self.show_raw=True;self.show_axes=True;self.show_skeleton=False
         self.show_hand_skeleton=True
+        self.fingertip_standoff = load_fingertip_standoff(self.report.get('body_mesh'), self.renderer.body_mesh)
+        self.show_fingertip_standoff = False
     def pose_keys(self):
         prefix = {'imu': 'world', 'visual diagnostic': 'visual', 'mocap mount': 'mocap', 'Kalman fusion': 'kalman'}[self.mode]
         cube_prefix = 'mocap' if prefix == 'kalman' else prefix
@@ -102,6 +105,9 @@ class Scene:
                 geom=scene.geoms[scene.ngeom]
                 mujoco.mjv_initGeom(geom,mujoco.mjtGeom.mjGEOM_ARROW,np.zeros(3),np.zeros(3),np.eye(3).ravel(),np.array(colour))
                 mujoco.mjv_connector(geom,mujoco.mjtGeom.mjGEOM_ARROW,.002,pose[:3,3],pose[:3,3]+.045*pose[:3,axis]);scene.ngeom+=1
+        if self.show_fingertip_standoff and self.fingertip_standoff is not None:
+            skin, centers = self.fingertip_standoff
+            add_fingertip_standoff(scene, skin[self.frame], centers[self.frame])
         if self.show_raw:
             for point in self.z['raw_markers'][self.frame]:
                 if np.isfinite(point).all() and scene.ngeom<scene.maxgeom:
@@ -192,6 +198,9 @@ class Player(PlayerSettings):
         if self.scene.renderer.body_mesh is not None and self.scene.renderer.body_mesh.joints is not None:
             ttk.Checkbutton(controls,text='SMPL-X skeleton',variable=self.skeleton,command=self.refresh).pack(side='left')
             ttk.Checkbutton(controls,text='Hand skeleton',variable=self.hand_skeleton,command=self.refresh).pack(side='left')
+        self.fingertip_standoff = tk.BooleanVar(value=False)
+        if self.scene.fingertip_standoff is not None:
+            ttk.Checkbutton(controls, text='Fingertip standoff', variable=self.fingertip_standoff, command=self.refresh).pack(side='left')
         controls=ttk.Frame(parent);controls.pack(fill='x')
         self.physics=tk.BooleanVar(value=self.scene.contact_physics)
         if 'mocap_cube_tracking' in self.scene.z:
@@ -218,6 +227,7 @@ class Player(PlayerSettings):
         self.scene.options.skingroup[4]=int(self.body.get())
         self.scene.show_skeleton=self.skeleton.get()
         self.scene.show_hand_skeleton=self.hand_skeleton.get()
+        self.scene.show_fingertip_standoff = self.fingertip_standoff.get()
         self.scene.renderer.option.skingroup[4]=0
         self.scene.set_frame(self.index)
         image=cv2.resize(self.read_video(int(self.scene.z['source_video_frames'][self.index])),(640,480));sim=self.scene.sim
@@ -292,6 +302,20 @@ class Player(PlayerSettings):
             if any(start <= self.index <= stop for start, stop in association.get('selected_frame_ranges', [])):
                 hands += '    ·    Estimated wrist-marker label exchange'
             rows.append('Hands:  ' + hands)
+        if self.scene.show_fingertip_standoff:
+            skin, centers = self.scene.fingertip_standoff
+            lengths_mm = np.linalg.norm(centers[self.index] - skin[self.index], axis=-1) * 1000
+            finite = lengths_mm[np.isfinite(lengths_mm)]
+            standoff = 'Green lines connect skin to the modeled marker centers'
+            if finite.size:
+                distance = f'{finite.min():.1f}'
+                maximum = f'{finite.max():.1f}'
+                if distance != maximum:
+                    distance += f'–{maximum}'
+                standoff += f' ({distance} mm)'
+            if self.scene.show_raw:
+                standoff += '    ·    Yellow dots show the raw markers'
+            rows.append('Fingertip standoff:  ' + standoff)
         if mounted_view and self.scene.visual_cube_tracking:
             states = self.scene.z['mocap_cube_tracking_state'][self.index]
             rows.append(f'Object tracking:  {np.sum(states == 2)} moving estimates    ·    {np.sum(np.isin(states,[1,3,7]))} fixed estimates    ·    {np.sum(np.isin(states,[4,5]))} held / uncertain    ·    {np.sum(states == 6)} placement estimates')

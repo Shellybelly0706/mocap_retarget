@@ -125,6 +125,7 @@ class ObserverViewport(ImageViewport):
         scene, camera = self.scene, self.scene.camera
         signature = (scene.frame, scene.mode, scene.smooth, scene.contact_physics,scene.known_layout,
                      scene.show_raw, getattr(scene,'show_skeleton',False), getattr(scene,'show_hand_skeleton',True), bytes(scene.options.geomgroup), bytes(scene.options.skingroup),
+                     getattr(scene, 'show_fingertip_standoff', False),
                      *camera.lookat, camera.distance, camera.azimuth, camera.elevation)
         if signature != self._signature:
             self.renderer.update_scene(scene.data, camera=camera, scene_option=scene.options)
