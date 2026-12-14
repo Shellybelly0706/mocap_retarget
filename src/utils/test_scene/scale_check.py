@@ -31,7 +31,7 @@ def compare(directory,output):
         for name,widths in [('legacy_full_face_5_7cm',edges),('rgb_supported_all_5cm',np.full(4,.05))]:
             for j,cube in enumerate(renderer.names):
                 geom=renderer.model.geom(f'{cube}_apriltag_{j}').id;renderer.model.geom_size[geom,:2]=widths[j]/2
-            rgb,_=renderer.render(z['visual_camera'][row],models[name][row],hold=False,segmentation=False);sim=view.raw_image(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR));overlay=cv2.addWeighted(real,.5,sim,.5,0)
+            rgb,_=renderer.render(z['visual_camera'][row],models[name][row],hold=False,segmentation=False);sim=view.raw_image(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),source_matrix=renderer.pixel_matrix);overlay=cv2.addWeighted(real,.5,sim,.5,0)
             tile=np.pad(overlay,((50,0),(0,0),(0,0)),constant_values=20);cv2.putText(tile,name+' | SAME visual camera',(8,18),0,.43,(255,255,255),1);cv2.putText(tile,'5cm supported by RGB face ratios; 7cm is the old assumption',(8,38),0,.39,(0,210,255),1);tiles.append(tile)
         cv2.imwrite(str(output/f'comparison_{row:04d}.jpg'),np.hstack(tiles))
     renderer.close();cap.release();write_json(output/'scale_comparison.json',results)

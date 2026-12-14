@@ -29,7 +29,7 @@ def project_view(points,scene,width,height):
     plane_height=camera.frustum_top-camera.frustum_bottom;plane_width=plane_height*width/height
     u=((delta@right)*camera.frustum_near/safe-camera.frustum_center)/plane_width*width+width/2
     v=(camera.frustum_top-(delta@up)*camera.frustum_near/safe)/plane_height*height
-    pixels=np.stack((u,v),axis=-1);pixels[~valid]=np.nan
+    pixels=np.stack((u-.5,v-.5),axis=-1);pixels[~valid]=np.nan
     return pixels
 
 

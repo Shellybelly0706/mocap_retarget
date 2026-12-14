@@ -47,4 +47,20 @@ class CameraPixelModelTests(unittest.TestCase):
         np.testing.assert_array_equal(cameras,source)
 
 
+    @unittest.skipUnless(os.environ.get('MOCAP_RENDER_TESTS')=='1','requires explicit offscreen-render check')
+    def test_actual_rasterized_points_after_lens_warp(self):
+        from utils.test_scene.camera_audit import rasterized_projection_checks
+        calibration=load_scene_camera_calibration(ROOT/'assets/neon/scene_camera_370641.json')
+        camera=np.eye(4)[None]
+        camera[0,:3,:3]=Rotation.from_euler('xyz',[30,-15,20],degrees=True).as_matrix()
+        camera[0,:3,3]=[.2,-.8,1.4]
+        before=camera.copy()
+        result,rows=rasterized_projection_checks({'mocap_camera':camera},RectifiedView(calibration),[0])
+        self.assertEqual(result['count'],105)
+        self.assertEqual(result['missing'],0)
+        self.assertLess(result['corrected_error_px']['maximum'],1.)
+        self.assertLess(result['corrected_error_px']['maximum'],result['previous_error_px']['maximum'])
+        np.testing.assert_array_equal(camera,before)
+
+
 if __name__=='__main__':unittest.main()

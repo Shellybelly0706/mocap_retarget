@@ -193,6 +193,7 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
           'IMU is an explicitly separate fixed-registration baseline, never replaced by mocap rotation.',
           'No motion lag is fitted; capture-computer clock agreement is not independently verified.',
           'Body fitting and supported/held cubes are estimates; unobserved fingers and legs are not reconstructed.'])
+    report['rendering_projection']=dict(version=2,method='Actual MuJoCo raster K and pixel centres -> unchanged native rational8 lens model',camera_pose_changed=False,native_intrinsics_changed=False)
     report['processing_pipeline']=dict(
         version=2,from_raw_recording=True,
         stages=['global_timestamp_alignment','mounted_marker_camera_and_existing_raw_head_gap_policy',

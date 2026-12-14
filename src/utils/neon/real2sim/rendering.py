@@ -54,6 +54,7 @@ class CameraMatchedRenderer:
         # must not occlude the calibrated table/cube comparison sensor image.
         self.option.skingroup[4]=0
         self.last_cube=np.full((4,4,4),np.nan)
+        self.pixel_matrix=np.asarray(matrix,dtype=float).copy()
 
     def set_body_frame(self, frame):
         if self.body_mesh is not None:
@@ -93,6 +94,8 @@ class CameraMatchedRenderer:
             else:self.model.geom_rgba[self.cube_geoms[j],3]=0
         mujoco.mj_forward(self.model,self.data)
         self.renderer.update_scene(self.data,camera='real2sim_camera',scene_option=self.option)
+        from utils.neon.real2sim.projection import raster_camera_matrix
+        self.pixel_matrix=raster_camera_matrix(self.renderer.scene,self.renderer.width,self.renderer.height)
         rgb=self.renderer.render().copy()
         if not segmentation:return rgb,None
         self.renderer.enable_segmentation_rendering()

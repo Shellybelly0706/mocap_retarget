@@ -33,7 +33,7 @@ def main():
             rgb,_=renderer.render(s.z['mocap_camera'][a.frame],s.display_poses()[1][a.frame],hold=False,segmentation=False)
             from utils.smplx.skeleton import draw_hand_skeleton
             pixels=draw_hand_skeleton(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),s.renderer.body_mesh,a.frame,renderer.renderer.scene,legend=False)
-            sim=s.view.raw_image(pixels)
+            sim=s.view.raw_image(pixels,source_matrix=renderer.pixel_matrix)
         finally:renderer.close()
     s.renderer.close();a.output.mkdir(parents=True,exist_ok=True)
     full=np.full((555,1280,3),24,np.uint8);full[45:525,:640]=cv2.resize(real,(640,480));full[45:525,640:]=sim

@@ -255,7 +255,7 @@ def render_comparison(output,visual_mode=False,mocap_mode=False):
             real=cv2.resize(im,view.size);pose=z['world_camera'][i]
             sim=np.zeros_like(real)
             renderer.set_body_frame(i)
-            if np.isfinite(pose).all():rgb,_=renderer.render(pose,z['world_cube'][i],hold=False,segmentation=False);sim=view.raw_image(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR))
+            if np.isfinite(pose).all():rgb,_=renderer.render(pose,z['world_cube'][i],hold=False,segmentation=False);sim=view.raw_image(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),source_matrix=renderer.pixel_matrix)
             overlay=cv2.addWeighted(real,.5,sim,.5,0)
             if np.isfinite(pose).all():
                 xy=project(sample_polygon_edges(corners),pose,view.raw_matrix,factory.distortion)

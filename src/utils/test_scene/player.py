@@ -76,7 +76,7 @@ class Scene:
             pixels=cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
             if self.show_hand_skeleton:
                 pixels=draw_hand_skeleton(pixels,self.renderer.body_mesh,i,self.renderer.renderer.scene,legend=False)
-            self.sim=self.view.raw_image(pixels)
+            self.sim=self.view.raw_image(pixels,source_matrix=self.renderer.pixel_matrix)
         else:
             self.sim=np.zeros((480,640,3),np.uint8)
     def add_overlay(self,scene):

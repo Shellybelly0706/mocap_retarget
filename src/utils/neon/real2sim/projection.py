@@ -67,6 +67,8 @@ class RectifiedView:
         inverse=cv2.undistortPointsIter(raw,self.raw_matrix,self.distortion,None,self.matrix,
             (cv2.TERM_CRITERIA_COUNT|cv2.TERM_CRITERIA_EPS,50,1e-9)).reshape(size[1],size[0],2)
         self.inverse_maps=(inverse[:,:,0].astype(np.float32),inverse[:,:,1].astype(np.float32))
+        self._raw_pixel_grid=raw
+        self._raster_inverse_cache={}
 
     def image(self,bgr):
         import cv2
@@ -83,7 +85,37 @@ class RectifiedView:
         points=np.c_[rectified_pixels,np.ones(len(rectified_pixels))]@np.linalg.inv(self.matrix).T
         return cv2.projectPoints(points,np.zeros(3),np.zeros(3),self.raw_matrix,self.distortion)[0].reshape(-1,2)
 
-    def raw_image(self,rectified):
-        """Warp a pinhole render into the original distorted Neon pixel grid."""
+    def raw_image(self,rectified,*,source_matrix=None):
+        """Warp a pinhole image into native pixels using its actual raster K.
+
+        MuJoCo's classic rasterizer uses square pixels and pixel-edge camera
+        coordinates. Its effective image matrix can differ slightly from the
+        requested OpenCV K. Passing the compiled raster K accounts for that
+        difference without editing recording intrinsics or any camera pose.
+        """
         import cv2
-        return cv2.remap(rectified,*self.inverse_maps,cv2.INTER_LINEAR)
+        maps=self.inverse_maps
+        if source_matrix is not None:
+            matrix=np.asarray(source_matrix,dtype=float)
+            if matrix.shape!=(3,3) or not np.isfinite(matrix).all() or min(matrix[0,0],matrix[1,1])<=0:
+                raise ValueError('Expected a finite positive-focal source image matrix')
+            key=tuple(matrix.ravel())
+            if key not in self._raster_inverse_cache:
+                inverse=cv2.undistortPointsIter(self._raw_pixel_grid,self.raw_matrix,self.distortion,None,matrix,
+                    (cv2.TERM_CRITERIA_COUNT|cv2.TERM_CRITERIA_EPS,50,1e-9)).reshape(self.size[1],self.size[0],2)
+                inverse[~np.isfinite(inverse)]=-1
+                self._raster_inverse_cache[key]=(inverse[:,:,0].astype(np.float32),inverse[:,:,1].astype(np.float32))
+            maps=self._raster_inverse_cache[key]
+        return cv2.remap(rectified,*maps,cv2.INTER_LINEAR)
+
+
+def raster_camera_matrix(scene,width,height):
+    """OpenCV pixel-centre K of a compiled classic MuJoCo perspective view."""
+    import mujoco
+    camera=mujoco.mjv_averageCamera(scene.camera[0],scene.camera[1])
+    if camera.orthographic:raise ValueError('A perspective sensor camera is required')
+    plane_height=camera.frustum_top-camera.frustum_bottom
+    plane_width=plane_height*width/height
+    return np.array([[camera.frustum_near*width/plane_width,0.,width/2-camera.frustum_center*width/plane_width-.5],
+                     [0.,camera.frustum_near*height/plane_height,camera.frustum_top*height/plane_height-.5],
+                     [0.,0.,1.]])

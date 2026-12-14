@@ -33,7 +33,7 @@ The player and exported comparison use the same processed cube layer. There is n
 object-tracking switch in the player; mocap is the saved result's default camera.
 Original detections, source identities and raw PnP remain available for analysis.
 See the [camera-view audit](docs/camera_view_audit.md) for the remaining world/image
-disagreement and the nominal mount-to-optical reference.
+disagreement, the lens-model checks and the corrected render pixel mapping.
 
 ## Historical 1204 native-IMU experiment
 
@@ -81,7 +81,7 @@ in the original Motive global frame:
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_pipeline_v20_verified/scene \
+  --result data/1210/reconstruction/neon_3_pipeline_v21_raster/scene \
   --camera-pose mocap
 ```
 
@@ -101,7 +101,7 @@ The six tabletop targets follow the user-defined FED/CBA layout at 15 cm spacing
 with A=(-25,20) cm from the lower-right table origin.
 The grid initializes large red/blue at F/E and small red/blue at C/B, verified
 by decoded tag IDs. It is used only for the initial poses. Subsequent motion
-uses the legacy tag/RGB fusion, world holds and contact replay without grid snapping.
+uses processed tag/RGB image evidence and explicit holds, without grid snapping or a hand-contact mask.
 The fitted SMPL-X skin is an observer reference and is excluded from sensor
 comparison pixels so its approximate face fit cannot occlude the table.
 The model is explicitly **gender-neutral SMPL-X, upper body only**. The independent
