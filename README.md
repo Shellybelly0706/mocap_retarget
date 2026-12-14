@@ -32,6 +32,8 @@ body/hand fitting remains a separate workflow. Use `--no-render` to omit the mov
 The player and exported comparison use the same processed cube layer. There is no
 object-tracking switch in the player; mocap is the saved result's default camera.
 Original detections, source identities and raw PnP remain available for analysis.
+See the [camera-view audit](docs/camera_view_audit.md) for the remaining world/image
+disagreement and the nominal mount-to-optical reference.
 
 ## Historical 1204 native-IMU experiment
 
