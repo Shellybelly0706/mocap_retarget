@@ -1,0 +1,123 @@
+"""Select recordings for the reconstruction and visualization entrypoints."""
+
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import re
+from zoneinfo import ZoneInfo
+
+from common.paths import ASSETS_DIR, DATA_DIR
+
+
+def recording_paths(recording_id, data=DATA_DIR):
+    match = re.fullmatch(r'([0-9]{4}|[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})/([1-9][0-9]*)', recording_id)
+    if match is None:
+        raise ValueError('Use a recording ID like 1210/3 (capture date and take)')
+    day, take = match.groups()
+    root = data / day
+    recording = root / 'Neon' / take
+    motive = root / 'mocap' / 'csv' / f'{take}.csv'
+    if not recording.is_dir():
+        raise ValueError(f'No Neon recording at {recording}')
+    return recording.resolve(), motive.resolve(), root / 'reconstruction'
+
+
+def select_result(recording, folder, requested=None, camera_pose=None):
+    from zipfile import ZipFile
+
+    def matching(scene):
+        if ((scene/'INCOMPLETE').exists() or (scene.parent/'INCOMPLETE').exists()
+                or not (scene/'poses.npz').is_file() or not (scene/'report.json').is_file()):
+            return False
+        report = json.loads((scene/'report.json').read_text())
+        if Path(report['recording']).resolve() != recording:
+            return False
+        if camera_pose == 'kalman':
+            with ZipFile(scene/'poses.npz') as arrays:
+                return {'kalman_camera.npy', 'kalman_glasses.npy'}.issubset(arrays.namelist())
+        return camera_pose is None or camera_pose in report.get('available_camera_modes', ['imu', 'visual'])
+
+    if requested is not None:
+        scene = requested / 'scene' if (requested/'scene').is_dir() else requested
+        if not matching(scene):
+            raise ValueError(f'{requested} has no completed scene for this recording and camera mode')
+        return scene.resolve()
+    candidates = [p.parent for pattern in ('*/scene/report.json', '*/report.json') for p in folder.glob(pattern)]
+    matches = [scene for scene in candidates if matching(scene)]
+    if not matches:
+        suffix = f' with camera mode {camera_pose}' if camera_pose else ''
+        raise ValueError(f'No completed result{suffix} for {recording}')
+    return max(matches, key=lambda p: ((p/'report.json').stat().st_mtime_ns, p.name)).resolve()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    reconstruct = commands.add_parser('reconstruct', help='run all three pipeline stages')
+    visualize = commands.add_parser('visualize', help='open a completed scene')
+    for cmd in (reconstruct, visualize):
+        cmd.add_argument('recording', nargs='?', help='recording ID such as 1210/3')
+        cmd.add_argument('--list', action='store_true', help='list available recording IDs')
+    reconstruct.add_argument('--target-layout', type=Path, help='declared initial cube layout')
+    reconstruct.add_argument('--output', type=Path, help='fresh output folder')
+    reconstruct.add_argument('--kalman-fusion', action='store_true', help='save the Kalman camera and glasses trajectory')
+    reconstruct.add_argument('--no-render', action='store_true', help='skip comparison movie export')
+    reconstruct.add_argument('--timezone', default='Europe/Berlin')
+    body = reconstruct.add_mutually_exclusive_group()
+    body.add_argument('--body-mesh', type=Path, help='reuse an aligned fitted body mesh')
+    body.add_argument('--c3d', type=Path, help='fit the body from this C3D')
+    reconstruct.add_argument('--hand-layout', type=Path, help='fit the hands using this layout after the C3D body fit')
+    reconstruct.add_argument('--device', default='auto', help='SMPL-X device, such as auto, cpu or cuda')
+    visualize.add_argument('--result', type=Path, help='pick an explicit run or scene folder for the recording')
+    visualize.add_argument('--camera-pose', choices=('mocap', 'kalman', 'imu', 'visual'))
+    visualize.add_argument('--frame', type=int, default=0)
+    args = parser.parse_args()
+
+    if args.list:
+        for path in sorted(DATA_DIR.glob('*/Neon/*')):
+            if path.is_dir() and path.name.isdigit():
+                day = path.parent.parent
+                paired = (day/'mocap'/'csv'/f'{path.name}.csv').is_file()
+                if args.command == 'visualize' or paired:
+                    print(f'{day.name}/{path.name}')
+        return
+    if args.recording is None:
+        parser.error('specify a recording ID such as 1210/3 or use --list')
+    try:
+        recording, motive, folder = recording_paths(args.recording)
+        if args.command == 'visualize':
+            scene = select_result(recording, folder, args.result, args.camera_pose)
+        else:
+            if not motive.is_file():
+                raise ValueError(f'The selected take has no paired Motive CSV at {motive}')
+            layout = args.target_layout
+            if layout is None and args.recording == '1210/3':
+                layout = ASSETS_DIR/'background/test_scene/neon3_targets.json'
+            if layout is None:
+                raise ValueError('Supply --target-layout for this take')
+            if args.hand_layout and not args.c3d:
+                raise ValueError('--hand-layout requires --c3d')
+            for path in (layout, args.c3d, args.hand_layout, args.body_mesh):
+                if path is not None and not path.is_file():
+                    raise ValueError(f'Input file does not exist: {path}')
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    if args.command == 'visualize':
+        from postprocessing.player.scene import play
+        print(f'Opening {scene}', flush=True)
+        play(scene, args.frame, args.camera_pose)
+    else:
+        from pipeline.scene import run_raw_scene
+        stamp = datetime.now(ZoneInfo(args.timezone)).strftime('%Y-%m-%d_%H-%M-%S_%Z')
+        output = args.output or folder / f'neon_{recording.name}_{stamp}'
+        print(f'Reconstructing {args.recording} in {output}', flush=True)
+        summary = run_raw_scene(motive, recording, output, layout, timezone=args.timezone,
+            kalman_fusion=args.kalman_fusion, render=not args.no_render, body_mesh=args.body_mesh,
+            c3d=args.c3d, hand_layout=args.hand_layout, device=args.device)
+        print(json.dumps(summary, indent=2), flush=True)
+
+
+if __name__ == '__main__':
+    main()

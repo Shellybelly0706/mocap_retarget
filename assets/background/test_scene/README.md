@@ -22,20 +22,18 @@ Assumed density is 500 kg/m³ (62.5 g for 5 cm and 171.5 g for 7 cm); sliding
 friction is 0.8. These are illustrative physics settings, not measured materials.
 No recordings, avatars or licensed weights are required.
 
-From the repository root in `mocap_torch`:
+Run the table checks and open a reconstructed take from the repository root in
+`mocap_torch`.
 
 ```bash
-python tests/visualize_test_scene.py --result data/1204/chi_testing/initial_tag_v1/take_2
-python -m unittest discover -s tests/unit -v
-MUJOCO_GL=egl python tests/real2sim.py --take all --output data/1204/chi_testing/new_run
+python -m unittest discover -s tests/unit -p 'test_initial_registration.py'
+./reconstruct.sh 1210/3 --kalman-fusion
+./visualize.sh 1210/3 --camera-pose kalman
 ```
 
-The native viewer supports mouse orbit/pan/zoom; Esc closes it. The viewer advances
-physics with a 2 ms timestep. The headless check compiles the MJCF, verifies
-table/cube dimensions, colours, free joints, gravity and initial placement, then
-simulates two seconds to verify that all cubes remain supported by the tabletop. `--render` saves a
-1200 × 900 PNG without opening a window. Use EGL only for headless rendering
-on a supported host, not for the interactive viewer.
+The table checks compile the MJCF and verify tabletop and cube dimensions, free
+joints, gravity, and support. The reconstruction viewer provides an observer
+camera alongside the synchronized simulated and recorded views.
 
 To reuse the table, include `apriltags.xml` at the MJCF root for its sticker
 material, then include `table.xml` inside another MJCF world's `worldbody`
@@ -111,7 +109,7 @@ The native viewer and PNG entrypoint draw 18 cm arrows: **X red, Y green, Z
 blue**, labelled +X/+Y/+Z, with a white origin labelled Table O. These are debug
 visuals and contribute no mass or collisions. They follow the calibration site's
 pose. Consumers rendering the MJCF directly can use the site's transform and
-`utils.avatars.table_scene.add_table_frame` to draw the same frame.
+`postprocessing.rendering.table_scene.add_table_frame` to draw the same frame.
 
 Relative to this corner frame the tabletop spans X=[−0.90, 0] m and
 Y=[0, +0.60] m, with its surface at Z=0. The corner origin is at the sticker's

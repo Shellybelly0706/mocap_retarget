@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.smplx.anatomy import upper_body_faces
-from utils.test_scene.cube_layout import seed_legacy_tracks
+from reconstruction.smplx.anatomy import upper_body_faces
+from reconstruction.objects.initial_layout import seed_world_holds
 
 
 class UpperBodyAndInitialPriorTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class UpperBodyAndInitialPriorTests(unittest.TestCase):
         measurements[:,:,:3,3]=np.arange(5)[:,None,None]+np.array([.123,.234,.345])
         valid=np.ones((5,4),bool);valid[2]=False
         initial=np.tile(np.eye(4),(4,1,1));initial[:,:3,3]=[-.55,.2,.025]
-        result=seed_legacy_tracks(measurements,valid,initial)
+        result=seed_world_holds(measurements,valid,initial)
         np.testing.assert_array_equal(result[0],initial)
         np.testing.assert_array_equal(result[1],measurements[1])
         np.testing.assert_array_equal(result[2],measurements[1])

@@ -3,8 +3,8 @@
 from pathlib import Path
 import argparse,json,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
-from utils.paths import DATA_DIR
-from utils.neon.marker_holder import generate
+from common.paths import DATA_DIR
+from common.neon.marker_holder import generate
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from utils.recording.player_settings import PlayerSettings
-from utils.test_scene.player import Player
+from postprocessing.player.player_settings import PlayerSettings
+from postprocessing.player.scene import Player
 
 
 class PlayerTransportTests(unittest.TestCase):
@@ -32,8 +32,7 @@ class PlayerTransportTests(unittest.TestCase):
         return player
 
     def tick(self, player, elapsed):
-        with patch('utils.recording.player_settings.glfw.poll_events'), patch(
-                'utils.recording.player_settings.time.monotonic', return_value=10. + elapsed):
+        with patch('postprocessing.player.player_settings.time.monotonic', return_value=10. + elapsed):
             player._tick()
 
     def test_scene_player_uses_shared_transport(self):

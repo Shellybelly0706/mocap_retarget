@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.smplx.marker_offsets import with_marker_standoff
-from utils.smplx.torch_data import fit_triangle_attachment
+from reconstruction.smplx.marker_offsets import with_marker_standoff
+from reconstruction.smplx.torch_data import fit_triangle_attachment
 
 class MarkerStandoffTests(unittest.TestCase):
     def test_body_head_and_dorsal_hand_groups_receive_centimetre_without_mutating_reference(self):

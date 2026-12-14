@@ -145,6 +145,6 @@ python tests/build_neon_marker_holder.py --variant m4 --output data/holder_trial
 
 The shared environment already supplies OCP, NumPy and trimesh. Default
 outputs go to ignored `data/neon_marker_holder/{glue,m3,m4}/`. The utility lives
-in `src/utils/neon/marker_holder.py`; asset-specific source hashes and shop
+in `src/common/neon/marker_holder.py`; asset-specific source hashes and shop
 links are recorded beside the approved CAD. The original Neon geometry and
 its camera/IMU relationships are unchanged.

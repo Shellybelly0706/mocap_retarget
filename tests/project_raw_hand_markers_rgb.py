@@ -9,8 +9,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--result',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
  import cv2
- from utils.neon.camera import load_recording_camera_calibration
- from utils.neon.real2sim.projection import project
+ from common.camera.calibration import load_recording_camera_calibration
+ from common.camera.projection import project
  report=json.loads((a.result/'report.json').read_text());z=np.load(a.result/'poses.npz');names=list(z['raw_marker_names']);c=load_recording_camera_calibration(Path(report['recording']))
  a.output.mkdir(parents=True,exist_ok=True);cap=cv2.VideoCapture(report['video']);summary={}
  cases=[('left',351,[8,10,11,13,14,15,16],['HandIn','HandOut','LWristOut'],[290,675,720,1050]),

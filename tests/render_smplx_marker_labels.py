@@ -22,7 +22,7 @@ def project(points,scene,width,height):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--result',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--frame',type=int,default=10);p.add_argument('--top-down',action='store_true',help='Look normally onto the dorsal hand surface, with fingers pointing up');a=p.parse_args()
     import cv2,mujoco
-    from utils.test_scene.player import Scene
+    from postprocessing.player.scene import Scene
     s=Scene(a.result,'mocap');s.set_frame(a.frame)
     names=list(s.z['raw_marker_names']);points=s.z['raw_markers'][a.frame]
     candidates=[i for i,n in enumerate(names) if n.startswith('Skeleton_Wen:') and ('CustomMarker' in n or n.rsplit(':',1)[-1] in ('HandIn','HandOut','RHandOut','LWristOut','RWristIn','RWristOut'))]
@@ -66,7 +66,7 @@ def main():
                     mujoco.mjv_initGeom(geom,mujoco.mjtGeom.mjGEOM_SPHERE,np.full(3,.0035),points[i],np.eye(3).ravel(),np.r_[rgb,1.]);r.scene.ngeom+=1
                 pixels=project(points[selected],r.scene,width,height)
                 im=cv2.cvtColor(r.render(),cv2.COLOR_RGB2BGR)
-                from utils.smplx.skeleton import draw_hand_skeleton
+                from postprocessing.rendering.skeleton import draw_hand_skeleton
                 im=draw_hand_skeleton(im,s.renderer.body_mesh,a.frame,r.scene)
                 canvas=np.full((height+header+55,width+2*pad,3),(30,28,25),np.uint8)
                 canvas[header:header+height,pad:pad+width]=im

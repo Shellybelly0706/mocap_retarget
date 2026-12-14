@@ -40,9 +40,9 @@ python tests/build_neon_marker_holder.py --variant m3 --output data/holder_trial
 ```
 
 Defaults write to ignored `data/neon_marker_holder/`; they do not overwrite
-these approved assets. The CAD module uses `utils.paths`, the reference STEP
+these approved assets. The CAD module uses `common.paths`, the reference STEP
 and `temple_profile.json`. Its source-hash guard rejects another reference CAD.
-The common generator is `src/utils/neon/marker_holder.py`.
+The common generator is `src/common/neon/marker_holder.py`.
 
 ## Provenance and limits
 

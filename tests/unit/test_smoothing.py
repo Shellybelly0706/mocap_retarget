@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.test_scene.smoothing import smooth_track,CUBE_FILTER,CAMERA_FILTER
+from postprocessing.player.smoothing import smooth_track,CUBE_FILTER,CAMERA_FILTER
 
 class SmoothingTests(unittest.TestCase):
     def poses(self,n):return np.tile(np.eye(4),(n,1,1))

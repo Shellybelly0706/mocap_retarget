@@ -9,5 +9,5 @@ p.add_argument('--camera-pose', choices=('imu', 'visual', 'mocap', 'kalman'),
                help='Select a saved camera mode. Kalman uses the fused glasses pose and simulated camera.')
 a = p.parse_args()
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from utils.test_scene.player import play
+from postprocessing.player.scene import play
 play(a.result,a.frame,a.camera_pose)

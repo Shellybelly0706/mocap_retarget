@@ -3,14 +3,14 @@ from pathlib import Path
 import numpy as np
 import cv2
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.test_scene.geometry import cube_tag_references
-from utils.neon.cube_reconstruction import reconstruct_cubes
-from utils.neon.real2sim.projection import project
-from utils.paths import REPOSITORY_ROOT
+from common.scene.geometry import cube_tag_references
+from reconstruction.objects.cube_pose import reconstruct_cubes
+from common.camera.projection import project
+from common.paths import REPOSITORY_ROOT
 
 class CubeTagScaleTests(unittest.TestCase):
     def test_detector_boundary_on_official_full_print(self):
-        from utils.neon.apriltag import AprilTag52Detector
+        from preprocessing.neon.apriltag import AprilTag52Detector
         with AprilTag52Detector() as detector:
             for tag in [0,1,2,3,4]:
                 path=REPOSITORY_ROOT/f'assets/background/test_scene/apriltags/tag52_13_{tag:05d}.png'

@@ -7,8 +7,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from utils.markers.gap_filling import GapFillSettings, propose_short_gap_positions
-from utils.smplx.hand_reconstruction import (
+from preprocessing.markers.gap_filling import GapFillSettings, propose_short_gap_positions
+from reconstruction.smplx.hand_reconstruction import (
     HandFitSettings,
     _anatomy_soft_loss,
     _bounded_anatomical_pose,

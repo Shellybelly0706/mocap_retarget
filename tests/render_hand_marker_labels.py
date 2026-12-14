@@ -11,7 +11,7 @@ def main():
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    from utils.optitrack.csv import load_csv_export
+    from preprocessing.optitrack.csv import load_csv_export
     report=json.loads((a.result/'report.json').read_text());m=load_csv_export(Path(report['session'])/'mocap_aligned.csv')
     with np.load(a.result/'poses.npz') as z:
         names=list(z['raw_marker_names']);points=z['raw_markers'][a.frame].copy();native=int(z['source_video_frames'][a.frame]);stamp=int(z['timestamp_ns'][a.frame])

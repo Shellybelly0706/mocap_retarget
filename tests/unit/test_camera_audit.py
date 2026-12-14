@@ -5,8 +5,8 @@ from scipy.spatial.transform import Rotation
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
-from utils.neon.camera import load_scene_camera_calibration
-from utils.neon.real2sim.projection import RectifiedView
+from common.camera.calibration import load_scene_camera_calibration
+from common.camera.projection import RectifiedView
 
 
 class CameraPixelModelTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class CameraPixelModelTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('MOCAP_RENDER_TESTS')=='1','requires explicit offscreen-render check')
     def test_compiled_camera_projection_matches_opencv_without_editing_pose(self):
-        from utils.test_scene.camera_audit import renderer_projection_checks
+        from postprocessing.analysis.camera import renderer_projection_checks
         calibration=load_scene_camera_calibration(ROOT/'assets/neon/scene_camera_370641.json')
         cameras=np.tile(np.eye(4),(3,1,1))
         cameras[:,:3,:3]=Rotation.from_euler('xyz',[[30,-15,20],[-75,25,-40],[110,20,90]],degrees=True).as_matrix()
@@ -49,7 +49,7 @@ class CameraPixelModelTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('MOCAP_RENDER_TESTS')=='1','requires explicit offscreen-render check')
     def test_actual_rasterized_points_after_lens_warp(self):
-        from utils.test_scene.camera_audit import rasterized_projection_checks
+        from postprocessing.analysis.camera import rasterized_projection_checks
         calibration=load_scene_camera_calibration(ROOT/'assets/neon/scene_camera_370641.json')
         camera=np.eye(4)[None]
         camera[0,:3,:3]=Rotation.from_euler('xyz',[30,-15,20],degrees=True).as_matrix()

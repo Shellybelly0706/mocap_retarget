@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from utils.neon.attitude_filter import AttitudeNoise, filter_mounted_attitude
+from reconstruction.camera.attitude_filter import AttitudeNoise, filter_mounted_attitude
 
 
 class MountedAttitudeTests(unittest.TestCase):

@@ -7,7 +7,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from utils.neon.marker_pose import mount_reference, reconstruct_marker_poses
+from common.camera.mount import mount_reference
+from preprocessing.markers.mount import reconstruct_marker_poses
 
 
 class MarkerPoseTests(unittest.TestCase):

@@ -3,7 +3,7 @@ import sys,unittest
 from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.markers.wrist_association import resolve_right_wrist_exchange
+from preprocessing.markers.wrist_association import resolve_right_wrist_exchange
 
 
 class WristAssociationTests(unittest.TestCase):

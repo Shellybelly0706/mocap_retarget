@@ -11,8 +11,8 @@ def main():
     for arg in ('before','after','output'):p.add_argument('--'+arg,type=Path,required=True)
     p.add_argument('--frames',type=int,nargs='+',default=[300,312,320,351,400,600,728]);a=p.parse_args()
     import cv2,mujoco
-    from utils.test_scene.player import Scene
-    from utils.smplx.skeleton import draw_hand_skeleton
+    from postprocessing.player.scene import Scene
+    from postprocessing.rendering.skeleton import draw_hand_skeleton
     a.output.mkdir(parents=True,exist_ok=False)
     scenes=[Scene(path,'mocap') for path in (a.before,a.after)]
     renderers=[mujoco.Renderer(scene.model,height=480,width=640) for scene in scenes]

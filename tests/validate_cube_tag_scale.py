@@ -9,7 +9,7 @@ def main():
     p.add_argument('--result',type=Path,action='append',required=True)
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
-    from utils.test_scene.tag_scale_validation import validate
+    from postprocessing.analysis.tag_scale import validate
     result=validate(args.result,args.output)
     for row in result['summary']:print(row)
 if __name__=='__main__':main()

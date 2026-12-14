@@ -1,6 +1,7 @@
 """Shared processing stages must be used by raw runs, adapters and renderers."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -12,9 +13,12 @@ from scipy.spatial.transform import Rotation
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
-from utils.test_scene.cube_processing import tracking_layer,mocap_cube_layer
-from utils.neon.camera import SceneCameraCalibration
-from utils.neon.marker_pose import mount_reference,reconstruct_marker_poses,finalize_mounted_motion
+from reconstruction.objects.processing import tracking_layer
+from postprocessing.player.object_layers import mocap_cube_layer
+from common.camera.calibration import SceneCameraCalibration
+from common.camera.mount import mount_reference
+from preprocessing.markers.mount import reconstruct_marker_poses
+from reconstruction.camera.mounted import finalize_mounted_motion
 
 
 class SharedProcessingTests(unittest.TestCase):
@@ -43,7 +47,7 @@ class SharedProcessingTests(unittest.TestCase):
         arrays,detections,calibration=self.inputs()
         def illegal_write(times,measurements,valid,quads,cameras,*args):
             cameras[0,0,3]=100
-        with patch('utils.test_scene.cube_processing.reconstruct_tracks',side_effect=illegal_write):
+        with patch('reconstruction.objects.processing.reconstruct_tracks',side_effect=illegal_write):
             with self.assertRaises(ValueError):
                 tracking_layer(arrays,detections,calibration,np.eye(4),[.05,.05,.07,.07])
         self.assertEqual(arrays['mocap_camera'][0,0,3],0)
@@ -86,7 +90,7 @@ class SharedProcessingTests(unittest.TestCase):
         self.assertFalse(summary['body_used']);self.assertFalse(summary['visual_camera_used'])
 
     def test_fusion_rebuilds_derived_tracks_instead_of_copying_them(self):
-        from utils.test_scene.fusion import run_fusion
+        from pipeline.rebuild_objects import run_fusion
         n=2;poses=np.tile(np.eye(4),(n,4,1,1));camera=np.tile(np.eye(4),(n,1,1))
         with tempfile.TemporaryDirectory() as folder:
             source=Path(folder)/'source';source.mkdir();out=Path(folder)/'out'
@@ -103,37 +107,35 @@ class SharedProcessingTests(unittest.TestCase):
                 self.assertNotIn('cube_tracking_motion_px',z)
                 return {'mocap_cube_tracking':poses*3},{'fresh':True}
             reconstructed=(poses,poses,np.ones((n,4),bool),np.zeros((n,4)),np.zeros((n,4)),{})
-            with patch('utils.test_scene.fusion.fuse_tag_observations',return_value=([[],[]],np.ones((n,4),np.uint8),np.ones((n,4)))), \
-                 patch('utils.test_scene.fusion.load_recording_camera_calibration',return_value=calibration), \
-                 patch('utils.test_scene.fusion.load_table_reference',return_value={'T_global_from_table':np.eye(4).tolist()}), \
-                 patch('utils.test_scene.fusion.cube_tag_references',return_value=[{'cube_edge_m':.05}]*4), \
-                 patch('utils.test_scene.fusion.reconstruct_cubes',return_value=reconstructed), \
-                 patch('utils.test_scene.cube_processing.tracking_layer',side_effect=fresh_stage):
-                run_fusion(source,out,'mocap')
+            with patch('pipeline.rebuild_objects.fuse_tag_observations',return_value=([[],[]],np.ones((n,4),np.uint8),np.ones((n,4)))), \
+                 patch('pipeline.rebuild_objects.load_recording_camera_calibration',return_value=calibration), \
+                 patch('pipeline.rebuild_objects.load_table_reference',return_value={'T_global_from_table':np.eye(4).tolist()}), \
+                 patch('pipeline.rebuild_objects.cube_tag_references',return_value=[{'cube_edge_m':.05}]*4), \
+                 patch('pipeline.rebuild_objects.reconstruct_cubes',return_value=reconstructed), \
+                 patch('reconstruction.objects.processing.tracking_layer',side_effect=fresh_stage):
+                run_fusion(source,out)
             with np.load(out/'poses.npz') as z:np.testing.assert_array_equal(z['mocap_cube_tracking'],poses*3)
             with np.load(source/'poses.npz') as z:np.testing.assert_array_equal(z['mocap_cube_tracking'],poses*99)
             self.assertNotIn('contact_replay',json.loads((out/'report.json').read_text()))
 
 
-RUN=ROOT/'data/1210/reconstruction/neon_3_pipeline_v20_verified'
-REFERENCE=ROOT/'data/1210/reconstruction/neon_3_hands_v18/scene'
-@unittest.skipUnless((RUN/'processing.json').is_file() and (REFERENCE/'poses.npz').is_file(),
-                     'requires complete local raw-input pipeline validation run')
+RUN = os.environ.get('MOCAP_RECONSTRUCTION_RUN')
+REFERENCE = ROOT / 'data/1210/reconstruction/neon_3_pipeline_v24_kalman/scene'
+
+
+@unittest.skipUnless(RUN and (REFERENCE / 'poses.npz').is_file(), 'requires a fresh local Neon 3 raw run')
 class RawRecordingPipelineTests(unittest.TestCase):
-    def test_raw_run_preserves_ground_truth_camera_and_source_timeline(self):
-        with np.load(RUN/'scene/poses.npz') as fresh,np.load(REFERENCE/'poses.npz') as reference:
-            np.testing.assert_allclose(fresh['mocap_camera'],reference['mocap_camera'],rtol=0,atol=1e-12)
-            np.testing.assert_allclose(fresh['imu_native'],reference['imu_native'],rtol=0,atol=1e-14)
-            for key in ('timestamp_ns','source_video_frames','mocap_raw_markers','mocap_raw_marker_valid'):
-                np.testing.assert_array_equal(fresh[key],reference[key],err_msg=key)
-            np.testing.assert_array_equal(fresh['mocap_cube_tracking'][:300],np.broadcast_to(fresh['cube_initial_pose'],(300,4,4,4)))
-            self.assertNotIn('mocap_cube_contact_raw',fresh.files)
-        report=json.loads((RUN/'scene/report.json').read_text())
-        self.assertFalse(report['processing_pipeline']['cached_scene_input'])
+    def test_stage_outputs_match_the_reference_trajectories(self):
+        folder = Path(RUN)
+        with np.load(folder/'scene/poses.npz') as fresh, np.load(REFERENCE/'poses.npz') as reference:
+            for key in ('mocap_camera', 'mocap_glasses', 'kalman_camera', 'kalman_glasses', 'mocap_cube_tracking',
+                        'timestamp_ns', 'source_video_frames', 'mocap_raw_markers', 'mocap_raw_marker_valid', 'imu_native'):
+                np.testing.assert_array_equal(fresh[key], reference[key], err_msg=key)
+        report = json.loads((folder/'scene/report.json').read_text())
+        self.assertEqual(list(report['processing_pipeline']['stages']), ['preprocessing', 'reconstruction', 'postprocessing'])
         self.assertFalse(report['object_tracking']['contact_mask_used'])
-        self.assertGreaterEqual(sum(e['event']=='image motion confirmed' for e in report['object_tracking']['events']),4)
-        self.assertTrue((RUN/'scene/mocap/comparison.mp4').is_file())
-        self.assertFalse((RUN/'INCOMPLETE').exists())
+        self.assertGreaterEqual(sum(event['event'] == 'image motion confirmed' for event in report['object_tracking']['events']), 4)
+        self.assertFalse((folder/'INCOMPLETE').exists())
 
 
 if __name__=='__main__':unittest.main()

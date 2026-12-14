@@ -11,9 +11,9 @@ def main():
     p.add_argument('--frame',type=int,required=True);p.add_argument('--hand',choices=('right','left'),required=True);p.add_argument('--labels',type=Path,required=True)
     p.add_argument('--crop',type=int,nargs=4,required=True,metavar=('X0','Y0','X1','Y1'));a=p.parse_args()
     import cv2
-    from utils.test_scene.player import Scene
-    from utils.neon.real2sim.rendering import CameraMatchedRenderer
-    from utils.paths import SMPLX_ASSETS_DIR
+    from postprocessing.player.scene import Scene
+    from postprocessing.rendering.camera import CameraMatchedRenderer
+    from common.paths import SMPLX_ASSETS_DIR
     s=Scene(a.result,'mocap');s.set_frame(a.frame);native=int(s.z['source_video_frames'][a.frame]);stamp=int(s.z['timestamp_ns'][a.frame])
     capture=cv2.VideoCapture(s.report['video']);capture.set(cv2.CAP_PROP_POS_FRAMES,native);ok,real=capture.read();capture.release()
     if not ok:raise RuntimeError('Cannot decode exact source frame')
@@ -31,7 +31,7 @@ def main():
             renderer.set_body_frame(0);renderer.option.skingroup[4]=1;renderer.model.skin_rgba[:,3]=1
             renderer.set_cube_print_widths(s.report['cube_printed_widths_m'])
             rgb,_=renderer.render(s.z['mocap_camera'][a.frame],s.display_poses()[1][a.frame],hold=False,segmentation=False)
-            from utils.smplx.skeleton import draw_hand_skeleton
+            from postprocessing.rendering.skeleton import draw_hand_skeleton
             pixels=draw_hand_skeleton(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),s.renderer.body_mesh,a.frame,renderer.renderer.scene,legend=False)
             sim=s.view.raw_image(pixels,source_matrix=renderer.pixel_matrix)
         finally:renderer.close()

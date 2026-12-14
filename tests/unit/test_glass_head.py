@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.smplx.glass_head import marker_supported_gap_poses,continuous_head_marker_bridge
+from reconstruction.camera.head_motion import marker_supported_gap_poses, continuous_head_marker_bridge
 
 
 class GlassHeadTests(unittest.TestCase):

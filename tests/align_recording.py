@@ -23,7 +23,7 @@ def main():
     )
     args = parser.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from utils.synchronization.preprocessing import align_recording
+    from preprocessing.alignment.recording import align_recording
 
     report = align_recording(
         args.motive, args.neon, args.output, timezone=args.timezone

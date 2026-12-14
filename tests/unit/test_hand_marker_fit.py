@@ -11,12 +11,12 @@ BODY=ROOT/'data/1210/reconstruction/neon_3_hands_v18/body'
                      'requires completed local confirmed-hands reconstruction')
 class HandMarkerFitTests(unittest.TestCase):
     def test_wrong_capture_is_rejected_before_output_or_fitting(self):
-        from utils.smplx.aligned_hands import reconstruct_aligned_hands
+        from reconstruction.smplx.aligned_hands import reconstruct_aligned_hands
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);wrong=path/'wrong.c3d';wrong.write_bytes(b'wrong capture')
             output=path/'output'
             with self.assertRaisesRegex(ValueError,'C3D does not match'):
-                reconstruct_aligned_hands(ROOT/'data/1210/reconstruction/neon_3_coupled_v14/body',wrong,
+                reconstruct_aligned_hands(BODY,wrong,
                     BODY/'marker_layout.json',output,device='cpu')
             self.assertFalse(output.exists())
 
@@ -43,7 +43,7 @@ class HandMarkerFitTests(unittest.TestCase):
             self.assertTrue(np.isfinite(z['staged_hand_model_marker_positions']).all())
 
     def test_exported_skin_matches_fitted_marker_surface_plus_one_cm(self):
-        from utils.smplx.models import SMPLX_TO_MUJOCO
+        from reconstruction.smplx.models import SMPLX_TO_MUJOCO
         layout=json.loads((BODY/'marker_layout.json').read_text())
         ids={k:v for g in layout['markersets'] for k,v in g['indices'].items()}
         with np.load(ROOT/'assets/avatar/smplx/SMPLX_NEUTRAL.npz') as model:faces=model['f']
@@ -61,8 +61,8 @@ class HandMarkerFitTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('MOCAP_GUI_TESTS')=='1','requires GUI opt-in')
     def test_translucent_hand_skeleton_toggle_controls_both_views(self):
-        from utils.test_scene.player import Player
-        from utils.smplx.skeleton import draw_hand_skeleton
+        from postprocessing.player.scene import Player
+        from postprocessing.rendering.skeleton import draw_hand_skeleton
         p=Player(BODY.parent/'scene',351,'mocap')
         try:
             for frame,focus,wrist in ((351,p.focus_left_hand,20),(728,p.focus_right_hand,21)):
@@ -77,7 +77,7 @@ class HandMarkerFitTests(unittest.TestCase):
                     base=[p.mujoco_window.frame.copy(),p.sim_window.frame.copy()];real=p.video_window.frame.copy()
                     p.hand_skeleton.set(True);p.refresh();p.mujoco_window.draw()
                     translucent=[p.mujoco_window.frame.copy(),p.sim_window.frame.copy()]
-                    with patch('utils.smplx.skeleton.draw_hand_skeleton',side_effect=lambda image,*a,**k:draw_hand_skeleton(image,*a,**k,opacity=1.)):
+                    with patch('postprocessing.rendering.skeleton.draw_hand_skeleton',side_effect=lambda image,*a,**k:draw_hand_skeleton(image,*a,**k,opacity=1.)):
                         p.mujoco_window._signature=None;p.refresh();p.mujoco_window.draw()
                         for background,soft,opaque in zip(base,translucent,(p.mujoco_window.frame,p.sim_window.frame)):
                             soft_change=np.abs(soft.astype(float)-background).sum()

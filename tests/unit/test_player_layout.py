@@ -1,4 +1,4 @@
-"""Opt-in single-window checks against the actual take-2 recording.
+"""Opt-in single-window checks against the current Neon 3 reconstruction.
 
 Run with MOCAP_GUI_TESTS=1 MUJOCO_GL=glfw under a display or xvfb-run.
 """
@@ -12,16 +12,16 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-RESULT = ROOT / 'data/1204/chi_testing/contact_v5/take_2'
+RESULT = Path(os.environ.get('MOCAP_GUI_SCENE', ROOT / 'data/1210/reconstruction/neon_3_pipeline_v24_kalman/scene'))
 
 
 @unittest.skipUnless(os.environ.get('MOCAP_GUI_TESTS') == '1' and RESULT.exists(),
-                     'requires GUI opt-in and the local take-2 recording')
+                     'requires GUI opt-in and a local Kalman reconstruction')
 class UnifiedPlayerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from utils.test_scene.player import Player
-        cls.player = Player(RESULT, 400, 'visual')
+        from postprocessing.player.scene import Player
+        cls.player = Player(RESULT, 400, 'kalman')
         cls.addClassCleanup(cls.player.close)
 
     def draw(self):
@@ -47,9 +47,9 @@ class UnifiedPlayerTests(unittest.TestCase):
 
     def test_seek_modes_and_overlay_keep_identical_source_frames(self):
         p = self.player
-        self.assertIsNone(p.scene.renderer.glasses_id)
-        for mode, index in (('visual diagnostic', 0), ('visual diagnostic', 747),
-                            ('visual diagnostic', len(p.times)-1), ('imu', 400)):
+        self.assertIsNotNone(p.scene.renderer.glasses_id)
+        for mode, index in (('mocap mount', 0), ('Kalman fusion', 131),
+                            ('Kalman fusion', len(p.times)-1), ('imu', 400)):
             p.mode.set(mode)
             p.overlay.set(False)
             p.seek(index)
@@ -60,12 +60,19 @@ class UnifiedPlayerTests(unittest.TestCase):
             np.testing.assert_array_equal(p.sim_window.frame, p.scene.sim)
             self.assertEqual(p.video_window.frame.shape, p.sim_window.frame.shape)
             self.assertIn(mode, p.root.title())
+            if mode == 'Kalman fusion':
+                np.testing.assert_array_equal(p.scene.display_poses()[0], p.scene.z['kalman_camera'])
+                np.testing.assert_array_equal(p.scene.display_poses()[1], p.scene.z['mocap_cube_tracking'])
+                body = p.scene.model.body('neon_glasses').id
+                expected = p.scene.z['kalman_glasses'][index]
+                np.testing.assert_allclose(p.scene.data.xpos[body], expected[:3, 3], atol=1e-10)
+                np.testing.assert_allclose(p.scene.data.xmat[body].reshape(3, 3), expected[:3, :3], atol=1e-10)
         p.overlay.set(True)
         p.refresh()
         np.testing.assert_array_equal(p.sim_window.frame,
             cv2.addWeighted(p.video_window.frame, .5, p.scene.sim, .5, 0))
         p.overlay.set(False)
-        p.mode.set('visual diagnostic')
+        p.mode.set('Kalman fusion')
         p.refresh()
 
     def test_observer_mouse_does_not_change_camera_frames_or_playback(self):
@@ -74,7 +81,7 @@ class UnifiedPlayerTests(unittest.TestCase):
         self.draw()
         canvas = p.mujoco_window.canvas
         camera_before = (p.scene.camera.azimuth, p.scene.camera.elevation)
-        source_before = p.scene.z['visual_camera'].copy()
+        source_before = p.scene.z['kalman_camera'].copy()
         image_before = p.sim_window.frame.copy()
         observer_before = p.mujoco_window.frame.copy()
         canvas.event_generate('<ButtonPress-1>', x=100, y=100)
@@ -84,7 +91,7 @@ class UnifiedPlayerTests(unittest.TestCase):
         self.assertNotEqual(camera_before, (p.scene.camera.azimuth, p.scene.camera.elevation))
         self.assertFalse(np.array_equal(observer_before, p.mujoco_window.frame))
         self.assertEqual(p.index, 400)
-        np.testing.assert_array_equal(source_before, p.scene.z['visual_camera'])
+        np.testing.assert_array_equal(source_before, p.scene.z['kalman_camera'])
         np.testing.assert_array_equal(image_before, p.sim_window.frame)
         distance = p.scene.camera.distance
         canvas.event_generate('<Button-4>', x=100, y=100)

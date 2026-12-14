@@ -3,9 +3,9 @@ import sys,tempfile,unittest
 from pathlib import Path
 import cv2,numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.test_scene.rgb_tag_tracking import fuse_tag_observations
-from utils.neon.apriltag import AprilTag52Detector
-from utils.paths import REPOSITORY_ROOT
+from preprocessing.neon.rgb_tag_tracking import fuse_tag_observations
+from preprocessing.neon.apriltag import AprilTag52Detector
+from common.paths import REPOSITORY_ROOT
 
 class RGBTrackingTests(unittest.TestCase):
     def test_known_id_tracks_motion_without_decode_and_stops_on_occlusion(self):

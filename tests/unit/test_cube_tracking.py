@@ -7,8 +7,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.test_scene.cube_tracking import relative_motion,reconstruct_tracks,CubeTrackingSettings
-from utils.neon.real2sim.projection import project
+from reconstruction.objects.tracking import relative_motion,reconstruct_tracks,CubeTrackingSettings
+from common.camera.projection import project
 
 
 class ImageMotionTests(unittest.TestCase):

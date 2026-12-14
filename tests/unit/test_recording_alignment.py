@@ -13,8 +13,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from utils.synchronization.motive_motion import parse_motive_start_time
-from utils.synchronization.preprocessing import align_recording, nearest_samples
+from preprocessing.alignment.motive import parse_motive_start_time
+from preprocessing.alignment.recording import align_recording, nearest_samples
 
 
 class RecordingAlignmentTests(unittest.TestCase):

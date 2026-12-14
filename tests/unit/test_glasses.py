@@ -6,7 +6,7 @@ import numpy as np
 import mujoco
 from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.test_scene.glasses import add_marker_glasses
+from postprocessing.rendering.glasses import add_marker_glasses
 
 class GlassesTests(unittest.TestCase):
     def test_marker_world_pose_is_independent_of_camera_and_head(self):

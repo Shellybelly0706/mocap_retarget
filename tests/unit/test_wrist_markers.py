@@ -3,7 +3,7 @@ import sys,unittest
 from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.smplx.wrist_markers import two_bone_target
+from reconstruction.smplx.wrist_markers import two_bone_target
 
 
 class ArmIKTests(unittest.TestCase):

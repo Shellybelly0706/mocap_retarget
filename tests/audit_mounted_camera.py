@@ -3,7 +3,7 @@
 import argparse,json,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from utils.test_scene.camera_audit import audit_mounted_camera
+from postprocessing.analysis.camera import audit_mounted_camera
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

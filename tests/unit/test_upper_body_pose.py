@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from utils.smplx.torch_fitting import upper_body_joint_limit_loss,acceleration_loss,SurfaceMarkerModel,FitSettings
+from reconstruction.smplx.torch_fitting import upper_body_joint_limit_loss,acceleration_loss,SurfaceMarkerModel,FitSettings
 
 class UpperBodyPoseTests(unittest.TestCase):
     def test_counterrotated_neck_head_costs_more_than_shared_rotation(self):
