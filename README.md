@@ -8,6 +8,33 @@ mounted-glasses pose source. Original recordings and local licensed assets are p
 Use the existing `mocap_torch` environment. AprilTag 3 with tagStandard52h13 must be
 available at `data/dependencies/apriltag/libapriltag.so` or on the library path.
 
+## Process the current mounted-camera test scene
+
+Run the complete scene pipeline from a raw CSV and native Neon recording:
+
+```bash
+conda activate mocap_torch
+MUJOCO_GL=egl python tests/process_test_scene.py \
+  --motive data/1210/mocap/csv/3.csv \
+  --recording data/1210/Neon/3 \
+  --target-layout assets/background/test_scene/neon3_targets.json \
+  --body-mesh data/1210/reconstruction/neon_3_hands_v18/body/body_global.npz \
+  --output data/1210/reconstruction/NEW_PIPELINE_RUN
+python tests/visualize_test_scene.py \
+  --result data/1210/reconstruction/NEW_PIPELINE_RUN/scene
+```
+
+This runs fresh timestamp alignment, mounted-marker camera construction with the
+existing raw-head gap policy, tag detection, RGB fusion, cube PnP, image-evidence
+object tracking, validation and comparison export. It does not read a previous
+scene reconstruction. The optional saved body mesh is reused for display only;
+body/hand fitting remains a separate workflow. Use `--no-render` to omit the movie.
+The player and exported comparison use the same processed cube layer. There is no
+object-tracking switch in the player; mocap is the saved result's default camera.
+Original detections, source identities and raw PnP remain available for analysis.
+
+## Historical 1204 native-IMU experiment
+
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=egl python tests/real2sim.py --take all --output data/1204/chi_testing/new_run
@@ -52,11 +79,11 @@ in the original Motive global frame:
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_cube_tracks_v19/scene \
+  --result data/1210/reconstruction/neon_3_pipeline_v20_verified/scene \
   --camera-pose mocap
 ```
 
-The current replay adds image-evidence cube tracking to the unchanged v18 body,
+The current replay is produced by the integrated raw-data scene pipeline, with the original v18 body,
 glasses and mocap camera. It replaces the hand/contact-mask workaround: two
 agreeing other cube tags provide a local image-motion reference. Cube motion
 requires sustained visible evidence; missing evidence is explicitly held. The

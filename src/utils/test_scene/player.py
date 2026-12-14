@@ -59,8 +59,10 @@ class Scene:
             cubes=self.z['visual_cube_contact_'+('smoothed' if self.smooth else 'raw')]
         if self.mode=='mocap mount' and self.contact_physics and 'mocap_cube_contact_raw' in self.z:
             cubes=self.z['mocap_cube_contact_'+('smoothed' if self.smooth else 'raw')]
-        if self.mode=='mocap mount' and self.visual_cube_tracking:
-            cubes=self.z['mocap_cube_tracking']
+        if self.mode=='mocap mount':
+            from utils.test_scene.cube_processing import mocap_cube_layer
+            cubes,_=mocap_cube_layer(self.z,tracking=self.visual_cube_tracking,contact=self.contact_physics,
+                layout=self.known_layout,smooth=self.smooth,filtered=source)
         return source[camera],cubes
     def set_frame(self,i):
         self.frame=i;key='world_camera' if self.mode=='imu' else 'visual_camera';cube='world_cube' if self.mode=='imu' else 'visual_cube'
@@ -100,7 +102,9 @@ class Scene:
 class Player(PlayerSettings):
     view_columns=3
     poll_native_events=False
-    def __init__(self,result,index=0,camera_pose="imu"):
+    def __init__(self,result,index=0,camera_pose=None):
+        if camera_pose is None:
+            camera_pose=json.loads((Path(result)/'report.json').read_text()).get('default_camera_pose','imu')
         if camera_pose not in ("imu", "visual", "mocap"):raise ValueError("Unknown camera pose source")
         scene=Scene(result,camera_pose);times=(scene.z['timestamp_ns']-scene.z['timestamp_ns'][0])/1e9
         if camera_pose not in scene.report.get('available_camera_modes',['imu','visual']):
@@ -186,9 +190,8 @@ class Player(PlayerSettings):
             ttk.Checkbutton(controls,text='Hand skeleton',variable=self.hand_skeleton,command=self.refresh).pack(side='left')
         controls=ttk.Frame(parent);controls.pack(fill='x')
         self.physics=tk.BooleanVar(value=self.scene.contact_physics)
-        self.object_tracking=tk.BooleanVar(value=self.scene.visual_cube_tracking)
         if 'mocap_cube_tracking' in self.scene.z:
-            ttk.Checkbutton(controls,text='Visual object tracking',variable=self.object_tracking,command=self.refresh).pack(side='left')
+            ttk.Label(controls,text='Object motion: processed',padding=(6,5)).pack(side='left')
         else:
             ttk.Checkbutton(controls,text='Contact physics',variable=self.physics,command=self.refresh,state='normal' if self.scene.contact_physics else 'disabled').pack(side='left')
         self.layout=tk.BooleanVar(value=self.scene.known_layout)
@@ -208,7 +211,7 @@ class Player(PlayerSettings):
     def refresh(self):
         self.scene.show_raw=self.raw.get();self.scene.options.geomgroup[3]=int(self.glasses.get());self.scene.mode=self.mode.get();self.scene.smooth=self.smoothing.get();self.scene.contact_physics=self.physics.get()
         self.scene.known_layout=self.layout.get()
-        self.scene.visual_cube_tracking=self.object_tracking.get()
+        self.scene.visual_cube_tracking='mocap_cube_tracking' in self.scene.z
         self.scene.options.skingroup[4]=int(self.body.get())
         self.scene.show_skeleton=self.skeleton.get()
         self.scene.show_hand_skeleton=self.hand_skeleton.get()
@@ -290,5 +293,5 @@ class Player(PlayerSettings):
         self.mujoco_window.draw()
     def close_extra_resources(self):self.scene.renderer.close()
 
-def play(result,index=0,camera_pose="imu"):
+def play(result,index=0,camera_pose=None):
     player=Player(result,index,camera_pose);player.run()

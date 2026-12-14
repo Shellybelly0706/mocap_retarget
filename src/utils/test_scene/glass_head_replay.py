@@ -45,11 +45,18 @@ def repair_glass_head(result,body_cache,output):
         cube_report=report['mocap_cube_report']
     else:
         for key in list(z):
-            if key.startswith('mocap_cube_contact_'):z.pop(key)
+            if key.startswith(('mocap_cube_contact_','cube_tracking_')) or key in ('mocap_cube_tracking','mocap_cube_tracking_state'):z.pop(key)
         cubes,raw,valid,_,correction,cube_report=reconstruct_cubes(detections,z['mocap_camera'],np.full_like(poses,np.nan),
             calibration.matrix,calibration.distortion,table,edges,boundary_reference=cube_tag_references(),max_hamming=0)
         z['mocap_cube']=seed_legacy_tracks(cubes,valid,z['cube_initial_pose'])
         z['mocap_cube_raw']=raw;z['mocap_cube_valid']=valid;z['mocap_cube_support_correction_m']=correction
+    if not unchanged_camera:
+        report.pop('contact_replay',None)
+        report.pop('object_tracking',None)
+        if 'cube_initial_pose' in z and 'mocap_cube_rgb_sources' in z:
+            from utils.test_scene.cube_processing import tracking_layer
+            additions,tracking_report=tracking_layer(z,detections,calibration,table,edges)
+            z.update(additions);report['object_tracking']=tracking_report
     # Pose changes require fresh pixel validation; preserve the old metric too.
     from utils.neon.real2sim.projection import RectifiedView,table_corners,project
     view=RectifiedView(calibration);corners=table_corners(table)

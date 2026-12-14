@@ -139,3 +139,18 @@ it into a camera pose or a hidden world correction. Keep original PnP, masks and
 legacy caches separately inspectable. Missing evidence is held and labelled, never
 claimed as observed stationary motion. Initial layouts and supported placements
 remain priors/estimates; validate later frames and report remaining pixel errors.
+
+## Integrated processing and default replay (2026-12-14)
+
+Changes to object reconstruction belong in the raw mounted-scene processing
+pipeline, not only a saved-result adapter. Normal processing must automatically
+run detection, RGB fusion, PnP, tracking, validation and export after global-time
+alignment and the established camera policy. Share these stages with adapters
+and invalidate stale derived caches when inputs change. The optional fitted body
+is display-only for scene processing.
+
+Processed cube tracks are the player and comparison-export default, without an
+object-tracking checkbox. Preserve raw measurements for analysis. Do not repair
+poses inside playback. Rebuilding the camera from the same raw inputs can differ
+by floating-point roundoff; object processing itself must preserve its camera
+input byte-for-byte, with no calibration, timing or pose adjustment.

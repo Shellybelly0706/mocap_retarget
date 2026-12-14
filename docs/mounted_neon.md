@@ -275,9 +275,10 @@ upright pose is tested against those corners with the **fixed** camera. A large
 measured height discrepancy prevents quiet airborne objects from being forced onto
 the table. Later placements are fitted, not snapped to the initial target grid.
 
-`Visual object tracking` starts enabled; turning it off displays the original
-cube observation/hold layer. Legacy contact caches remain preserved in the source
-result and exported arrays but are not active in this path. Pose regularization
+Processed object tracks are now the fixed player default, shared with comparison
+export. There is no tracking checkbox. Original observations remain saved for
+offline analysis. Legacy contact caches are preserved only for historical replay;
+the normal raw processing path neither generates nor uses them. Pose regularization
 uses a 60 ms time constant, an eight-frame visual reference and four-frame motion
 confirmation; these introduce estimation delay without shifting timestamps.
 
@@ -293,3 +294,50 @@ The original table/RGB comparison still **fails**: median 50.53 px and p95
 because the camera and table transforms were preserved. Stable cubes do not make
 the overall real-to-sim geometry an accuracy pass. Keep the original result and
 review the same-frame comparison before interpreting world positions as accurate.
+
+## Integrated raw-recording processing (v20)
+
+`tests/process_test_scene.py` is the primary entrypoint for the current mounted
+scene. It requires the raw Motive CSV, native Neon directory, declared initial
+layout and a fresh output directory. `--body-mesh` is optional and used only for
+display. See the [complete command](../README.md#process-the-current-mounted-camera-test-scene).
+
+The pipeline writes `aligned/`, `scene/` and `processing.json`. It performs global
+timestamp alignment before camera/cube processing. The mounted camera uses the
+same already-accepted marker/CAD and raw-head gap policy as v18, finalized once
+before object processing. Full-tracking poses remain unchanged; gap estimates
+retain their source codes. There is no image-based camera adjustment, body-based
+placement, clock fit, or hand/contact mask in this workflow.
+
+Fresh AprilTag detections and RGB patch tracks stay distinct. Decodes are saved
+in `original_detections.json`; fused observations are in `detections.json` with
+source codes. Decoded-only raw cube poses and fused PnP poses/masks are retained
+separately. The shared `cube_processing.tracking_layer` runs before export. The
+cache rebuild adapter invokes that same function, not a second implementation.
+RGB-fusion and legacy body-cache adapters invalidate/rebuild derived object tracks
+when their inputs change, rather than copying stale caches.
+
+The normal `reconstruct_mounted_neon.py` entrypoint also runs these object stages
+automatically on an existing authoritative session. Tracking requires an explicit
+initial layout. `--legacy-cubes` is only for the historical decoded-only experiment.
+The separate 1204 native-IMU/visual experiment remains available for comparison.
+
+Both the player and comparison renderer select the processed object layer by
+default through one shared selector. The player has no object-tracking checkbox
+and follows the result's default camera (`mocap` for mounted runs). Raw PnP remains
+saved for analysis. Replay reads final exported tracks; it does not repair poses
+on startup.
+
+A complete 774-frame run from raw CSV/Neon inputs, including a new aligned video,
+fresh detections, RGB fusion and final comparison movie, completed at
+`data/1210/reconstruction/neon_3_pipeline_v20_verified`. No previous scene cache
+was read. The previously fitted body was reused only for observer display. It
+reproduces the stable first 300 frames and the six later motion events.
+
+Independent camera regeneration agrees with v18 to at most 2e-15 in matrix entries
+(machine roundoff); sampled IMU rotations differ by at most 4.5e-16. Source frame
+IDs, timestamps, raw marker samples and missing masks are exact matches. During
+the object stage the camera is read-only and its bytes are verified unchanged.
+These checks validate processing consistency, not physical accuracy. The fresh
+table/RGB comparison still fails (median 50.53 px, p95 205.23 px over 294 outline
+frames at 640-wide resolution); camera/table geometry was not adjusted to hide it.

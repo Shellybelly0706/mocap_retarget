@@ -46,3 +46,10 @@ new cube tracker. Use explicit cube-image motion evidence and report ambiguous
 reference/occlusion cases. A local image homography may classify object motion,
 but must never become a camera pose or hidden world correction. Preserve raw
 PnP and prior results, and report remaining real/sim projection failures.
+
+The primary mounted-scene entrypoint is `tests/process_test_scene.py` (raw CSV +
+native Neon + explicit initial layout). `run_mounted` automatically includes RGB
+fusion and the shared cube-processing stage. Both player and movie export use
+processed tracks as the fixed default; there is no tracking checkbox. Saved-result
+adapters share the same stage and must rebuild stale derived caches. Verify changes
+with a fresh raw-input run, not only by modifying an existing reconstruction.

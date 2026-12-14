@@ -32,4 +32,14 @@ class RGBTrackingTests(unittest.TestCase):
             tracked=next(d for d in fused[7] if d['id']==2)
             self.assertFalse(tracked['decoded']);self.assertEqual(tracked['observation_source'],'rgb_track')
 
+    def test_existing_rgb_track_is_not_relabelled_as_a_fresh_decode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'input.avi'
+            writer=cv2.VideoWriter(str(path),cv2.VideoWriter_fourcc(*'MJPG'),30,(100,100))
+            writer.write(np.zeros((100,100,3),np.uint8));writer.release()
+            item=dict(id=0,hamming=0,margin=40.,corners=[[20,20],[40,20],[40,40],[20,40]],
+                      decoded=False,observation_source='rgb_track')
+            fused,sources,_=fuse_tag_observations(path,np.array([0]),[[item]])
+            self.assertEqual(fused,[[]]);self.assertTrue(np.all(sources==0))
+
 if __name__=='__main__':unittest.main()

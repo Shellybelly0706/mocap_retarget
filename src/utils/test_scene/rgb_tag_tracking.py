@@ -37,7 +37,7 @@ def fuse_tag_observations(video, frames, detections):
             ok,image=cap.read();last+=1
             if not ok:raise ValueError(f'Cannot read source video frame {frame}')
         gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY);height,width=gray.shape
-        decoded={d['id']:d for d in detections[i] if d['id'] in range(4) and d['hamming']==0 and d['margin']>=35}
+        decoded={d['id']:d for d in detections[i] if d['id'] in range(4) and d['hamming']==0 and d['margin']>=35 and d.get('decoded',True) and d.get('observation_source')!='rgb_track'}
         found=[dict(d) for d in detections[i] if d['id']==4]
         for tag in range(4):
             detection=decoded.get(tag);old=tracks.get(tag);q=None;template=None;score=0.;source=0

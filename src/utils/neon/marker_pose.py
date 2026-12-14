@@ -110,3 +110,40 @@ def reconstruct_marker_poses(observed, names, *, directory=None, max_residual_m=
             'mocap_marker_valid': np.isfinite(observed).all(axis=-1),
             'mocap_pose_valid': accepted, 'mocap_marker_fit_residual_m': residuals,
             'mocap_raw_markers': observed.copy()}, report
+
+
+def finalize_mounted_motion(mounted, measured_points, raw_names, raw_points, timestamps, mapping):
+    """Apply the existing v18 raw-head gap policy before any object processing.
+
+    Fully tracked Motive/CAD poses remain exact. Missing mount-marker intervals
+    use only measured head-marker motion, not a fitted body or an image camera.
+    """
+    from utils.smplx.glass_head import continuous_head_marker_bridge, marker_supported_gap_poses
+    ids,reference,cad_camera=mount_reference()
+    local=np.array([reference[ids.index(mapping[name])] for name in mapping])
+    original=mounted['mocap_glasses']
+    complete=np.isfinite(measured_points).all(axis=(1,2))
+    bridge_report={'gaps':[], 'scope':'All mount markers observed; no gap estimates required'}
+    if complete.all():
+        poses=original.copy();source=np.full(len(poses),3,np.uint8)
+    else:
+        names=list(raw_names)
+        columns=[]
+        for label in ('HeadTop','HeadFront','HeadSide'):
+            candidates=[i for i,name in enumerate(names) if name.rsplit(':',1)[-1]==label]
+            if len(candidates)!=1:
+                raise ValueError(f'Raw-head gap policy requires one unambiguous {label} track')
+            columns.append(candidates[0])
+        bridge,bridge_report=continuous_head_marker_bridge(original,complete,raw_points[:,columns],timestamps)
+        poses,source=marker_supported_gap_poses(original,measured_points,local,bridge)
+    np.testing.assert_array_equal(poses[complete],original[complete])
+    updates=dict(motive_glasses_original=original.copy(),motive_camera_original=mounted['mocap_camera'].copy(),
+        mocap_glasses=poses,mocap_camera=poses@cad_camera,mocap_pose_source_code=source,
+        mocap_pose_valid=np.isfinite(poses).all(axis=(1,2)))
+    report=dict(method='Existing mounted-marker reference plus raw-head-marker gap policy, finalized before cube processing',
+        counts={str(k):int(np.sum(source==k)) for k in range(5)},
+        full_supported_glasses_unchanged=True,continuous_head_prior=bridge_report,
+        source_codes={'3':'fully tracked original glasses','2':'two-marker + raw-head estimate',
+                      '1':'one-marker + raw-head estimate','4':'raw-head gap estimate','0':'missing'},
+        body_used=False,visual_camera_used=False,native_imu_changed=False,timestamps_changed=False)
+    return updates,report

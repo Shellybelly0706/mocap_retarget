@@ -21,10 +21,15 @@ from utils.test_scene.geometry import cube_tag_references
 from utils.test_scene.pipeline import stats, write_json
 
 
-def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True):
+def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True, cube_tracking=True):
     recording, session, output = [Path(p).resolve() for p in (recording,session,output)]
     if output.exists():
         raise FileExistsError(output)
+    if cube_tracking and target_layout is None:
+        raise ValueError('Image cube tracking requires --target-layout; explicit legacy cube processing is available separately')
+    if render:
+        from utils.test_scene.pipeline import ffmpeg_binary
+        ffmpeg_binary()
     alignment = json.loads((session/'alignment.json').read_text())
     if (session/'INCOMPLETE').exists():
         raise ValueError('Incomplete global-time preprocessing')
@@ -37,6 +42,10 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
     mapping = list(csv.DictReader((session/'frame_alignment.csv').open()))
     frames = np.array([int(r['neon_source_frame']) for r in mapping])
     stamps = np.array([int(r['timestamp_ns']) for r in mapping])
+    if body_mesh is not None:
+        with np.load(body_mesh) as cached_body:
+            if not np.array_equal(cached_body['timestamp_ns'],stamps) or not np.array_equal(cached_body['source_video_frames'],frames):
+                raise ValueError('Body cache does not match the authoritative source timeline')
     native_stamps = np.fromfile(video.with_suffix('.time'),dtype='<i8')
     if not np.array_equal(native_stamps[frames],stamps):
         raise ValueError('Authoritative timestamp mapping differs from native source')
@@ -69,6 +78,16 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
     imu_camera[valid,:3,3] = camera[valid,:3,3]
     differences = np.full(n,np.nan)
     differences[valid] = np.degrees(Rotation.from_matrix(camera[valid,:3,:3] @ imu_camera[valid,:3,:3].transpose(0,2,1)).magnitude())
+    raw_names,raw_points=motion.point_groups['Marker']
+    from utils.neon.marker_pose import finalize_mounted_motion
+    final_motion,gap_report=finalize_mounted_motion(mounted,observed,raw_names,raw_points,stamps,mount_report['marker_mapping'])
+    mounted.update(final_motion)
+    camera=mounted['mocap_camera']
+    valid=mounted['mocap_pose_valid']
+    differences[:]=np.nan
+    both=valid & np.isfinite(imu_camera).all(axis=(1,2))
+    differences[both]=np.degrees(Rotation.from_matrix(camera[both,:3,:3]@imu_camera[both,:3,:3].transpose(0,2,1)).magnitude())
+    print('Mounted camera finalized from raw markers; cube processing cannot change it',flush=True)
     factory = load_recording_camera_calibration(recording);view = RectifiedView(factory)
     table_path = ASSETS_DIR/'background/test_scene/table_reference.json'
     table = np.array(json.loads(table_path.read_text())['T_global_from_table'])
@@ -96,7 +115,6 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
     refs=cube_tag_references();edges=np.array([r['cube_edge_m'] for r in refs]);prints=np.array([r['printed_pattern_width_m'] for r in refs])
     cube,raw,cube_valid,cube_errors,correction,cube_report=reconstruct_cubes(observations,camera,np.full_like(camera,np.nan),factory.matrix,factory.distortion,table,edges,boundary_reference=refs,max_hamming=1)
     imu_cube,imu_raw,imu_valid,_,imu_correction,_=reconstruct_cubes(observations,imu_camera,np.full_like(camera,np.nan),factory.matrix,factory.distortion,table,edges,boundary_reference=refs,max_hamming=1)
-    raw_names,raw_points=motion.point_groups['Marker']
     body_ids=[i for i,name in enumerate(raw_names) if name.startswith('Skeleton_Wen:') or name.startswith('RigidBody_Neon:')]
     empty_cube=np.full_like(cube,np.nan)
     mounted.pop('mocap_raw_markers')
@@ -121,6 +139,36 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         from utils.test_scene.cube_layout import known_layout_replay
         layout_arrays,layout_report=known_layout_replay(arrays,observations,factory,table,target_layout)
         arrays.update(layout_arrays)
+    object_report=None
+    fusion_report=None
+    decoded=observations
+    if cube_tracking:
+        # Fresh video observations flow through the normal processing stages.
+        # No previous scene/pose cache is used to produce this result.
+        from utils.test_scene.rgb_tag_tracking import fuse_tag_observations
+        from utils.test_scene.cube_layout import seed_legacy_tracks
+        from utils.test_scene.cube_processing import tracking_layer
+        print('Fusing fresh tag/RGB observations',flush=True)
+        observations,sources,scores=fuse_tag_observations(video,frames,decoded)
+        fused,fused_raw,fused_valid,_,fused_correction,fused_report=reconstruct_cubes(
+            observations,camera,np.full_like(camera,np.nan),factory.matrix,factory.distortion,
+            table,edges,boundary_reference=refs,max_hamming=0)
+        arrays.update(mocap_cube_decoded=arrays['mocap_cube'].copy(),
+            mocap_cube_decoded_raw=arrays['mocap_cube_raw'].copy(),
+            mocap_cube_decoded_valid=arrays['mocap_cube_valid'].copy(),
+            mocap_cube=seed_legacy_tracks(fused,fused_valid,arrays['cube_initial_pose']),
+            mocap_cube_raw=fused_raw,mocap_cube_valid=fused_valid,
+            mocap_cube_support_correction_m=fused_correction,
+            mocap_cube_rgb_sources=sources,mocap_cube_rgb_scores=scores)
+        for key in ('mocap_cube_layout','cube_layout_state','cube_layout_slot'):
+            arrays.pop(key,None)
+        print('Estimating cube motion from image evidence with fixed mocap camera',flush=True)
+        additions,object_report=tracking_layer(arrays,observations,factory,table,edges)
+        arrays.update(additions)
+        fusion_report=dict(method='Fresh decodes + bidirectional RGB patch tracking before cube PnP',
+            camera_pose='mocap',camera_changed=False,timestamps_changed=False,
+            counts={str(k):np.sum(sources==k,axis=0).tolist() for k in range(3)})
+        cube_report=fused_report
     # Dict expansion above keeps the reconstructed marker residual distinct
     # from raw measured positions and their original missing masks.
     np.savez_compressed(output/'poses.npz',**arrays)
@@ -130,7 +178,7 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         available_camera_modes=['mocap','imu'],default_camera_pose='mocap',
         calibration={'initial_calibration_source_frame_limit':30,'rotation_global_from_native_imu_world':registration.tolist(),
                      'source':'Fixed initial mounted-mocap registration; native quaternion baseline only'},
-        mounted_glasses=mount_report,measured_marker_diagnostic=measured_report,
+        mounted_glasses=mount_report,measured_marker_diagnostic=measured_report,glass_head_reconstruction=gap_report,
         body_mesh=str(Path(body_mesh).resolve()) if body_mesh else None,
         target_layout=str(Path(target_layout).resolve()) if target_layout else None,
         cube_layout_prior=layout_report,
@@ -145,6 +193,25 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
           'IMU is an explicitly separate fixed-registration baseline, never replaced by mocap rotation.',
           'No motion lag is fitted; capture-computer clock agreement is not independently verified.',
           'Body fitting and supported/held cubes are estimates; unobserved fingers and legs are not reconstructed.'])
+    report['processing_pipeline']=dict(
+        version=2,from_raw_recording=True,
+        stages=['global_timestamp_alignment','mounted_marker_camera_and_existing_raw_head_gap_policy',
+                'fresh_apriltag_detection']+(['declared_initial_layout'] if target_layout is not None else [])
+                +(['tag_rgb_fusion','cube_pnp','image_evidence_cube_tracking'] if cube_tracking else ['cube_pnp'])
+                +['validation','export'],
+        cached_scene_input=False,cached_body_display_only=body_mesh is not None,
+        contact_mask_used=False,cube_tracking_enabled=bool(cube_tracking))
+    if object_report is not None:
+        report['object_tracking']=object_report
+        report['rgb_fusion']=fusion_report
+        report['mocap_cube_report']=cube_report
+        write_json(output/'original_detections.json',decoded)
+    if body_mesh is not None:
+        fit_report=Path(body_mesh).parent/'fitting_report.json'
+        if fit_report.is_file():
+            body=json.loads(fit_report.read_text())
+            report['body_fit_summary']={key:body.get(key) for key in
+                ('marker_error','per_marker_error','finger_mapping','finger_optimization_active','hand_reconstruction')}
     write_json(output/'detections.json',observations);write_json(output/'report.json',report)
     if render:
         from utils.test_scene.pipeline import render_comparison
