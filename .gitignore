@@ -232,6 +232,9 @@ src/neon/data/
 sync/
 mix_data/
 
+# Local comparison snapshots can contain recording imagery.
+/report/
+
 # IDE settings
 .vscode/
 

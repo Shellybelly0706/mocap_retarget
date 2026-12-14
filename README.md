@@ -31,7 +31,7 @@ Use `--body-mesh` to include an aligned SMPL-X cache, or `--c3d` to fit a body f
 
 `mocap mount` displays the geometry-checked glasses poses and labelled head-marker estimates during gaps. `Kalman fusion` uses that trajectory as the orientation measurement and the Neon gyro for prediction. The player can switch between both on the same recorded frame. Cube tracks use the mounted trajectory, AprilTag and RGB evidence, and the declared starting layout. The recording lens model is applied to the simulated camera. Enable **Fingertip standoff** to see green guides from the fitted skin attachments to the modeled marker centers in the observer.
 
-The table stays in its recorded world frame. See [camera view and projection](docs/camera_view_audit.md) for lens checks and remaining alignment error. Local results and comparisons are indexed in [reports](report/README.md).
+The table stays in its recorded world frame. See [camera view and projection](docs/camera_view_audit.md) for lens checks and remaining alignment error. Each run writes evaluation metrics to `scene/report.json`.
 
 ## Dependencies and verification
 
