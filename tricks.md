@@ -154,3 +154,15 @@ object-tracking checkbox. Preserve raw measurements for analysis. Do not repair
 poses inside playback. Rebuilding the camera from the same raw inputs can differ
 by floating-point roundoff; object processing itself must preserve its camera
 input byte-for-byte, with no calibration, timing or pose adjustment.
+
+
+## Visual hand evidence (2026-12-14)
+
+Only use image hand constraints when the hand is in view and inference passes
+confidence, crop consistency and identity checks. Rejected/missing observations
+remain missing; preserve the mocap fit rather than extending a visual correction
+through occlusion. MediaPipe presence is different from handedness confidence,
+and its monocular world landmarks are not registered Motive coordinates.
+The full Neon 3 MediaPipe trial returned no reliable evidence on the black
+marker gloves; no fusion optimizer or new default is justified by that trial.
+Run the readiness evaluation and positive control before claiming improvement.

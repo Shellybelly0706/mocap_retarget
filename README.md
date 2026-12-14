@@ -136,6 +136,10 @@ source-time motion priors. Missing observations retain their masks; short-gap
 candidates and remaining model-only poses are labelled estimates. No motion lag,
 RGB correction, gaze or invented contact labels are used.
 
+An additional [visible-hand MediaPipe trial](docs/mediapipe_hands.md) on Neon 3
+found no reliable landmarks on the marker-covered gloves. It has not been fused
+into this fit or enabled by default.
+
 This hand fit is **experimental**: median residual over observed hand markers is
 18.3 mm, p95 76.4 mm. Right index/middle/ring/little tracks still have median
 residuals of 33–53 mm. The wrist/forearm correction improves anatomy without

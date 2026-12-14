@@ -1,0 +1,5 @@
+# Isolated Python 3.10 environment; do not install over mocap_torch's NumPy/OpenCV.
+mediapipe==0.10.32
+ai-edge-litert==1.2.0
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86
