@@ -1,5 +1,6 @@
 """Paired test reconstruction using the predefined three-marker Neon mount."""
 import csv
+from dataclasses import asdict
 import json
 from pathlib import Path
 
@@ -21,7 +22,18 @@ from utils.test_scene.geometry import cube_tag_references
 from utils.test_scene.pipeline import stats, write_json
 
 
-def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True, cube_tracking=True, sensor_fusion=False):
+def _table_outline_error(quads, corners, camera, view):
+    errors = np.full(len(camera), np.nan)
+    rows = np.flatnonzero(np.isfinite(quads).all(axis=(1, 2)) & np.isfinite(camera).all(axis=(1, 2)))
+    for row in rows:
+        prediction = project(corners, camera[row], view.matrix)
+        if np.isfinite(prediction).all():
+            errors[row] = np.linalg.norm(match_quad(quads[row], prediction) - prediction, axis=1).mean()
+    return errors
+
+
+def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True,
+                cube_tracking=True, sensor_fusion=False, kalman_fusion=False):
     recording, session, output = [Path(p).resolve() for p in (recording,session,output)]
     if output.exists():
         raise FileExistsError(output)
@@ -140,11 +152,7 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         fused_camera, fused_rotation, rotation_weights, position_weights = fuse_camera_poses(
             camera, mount_valid, head_camera, gyro_steps)
         _, _, cad_camera = mount_reference()
-        fused_error = np.full(n, np.nan)
-        for row in np.flatnonzero(np.isfinite(quads).all(axis=(1, 2)) & np.isfinite(fused_camera).all(axis=(1, 2))):
-            prediction = project(corners, fused_camera[row], view.matrix)
-            if np.isfinite(prediction).all():
-                fused_error[row] = np.linalg.norm(match_quad(quads[row], prediction) - prediction, axis=1).mean()
+        fused_error = _table_outline_error(quads, corners, fused_camera, view)
         arrays.update(sensor_fused_camera=fused_camera, sensor_fused_glasses=fused_camera @ np.linalg.inv(cad_camera),
             sensor_fused_rotation=fused_rotation, sensor_fused_rotation_weights=rotation_weights,
             sensor_fused_position_weights=position_weights, sensor_fused_table_error_px=fused_error)
@@ -157,6 +165,25 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
             full_pose_frames=int(np.isfinite(fused_camera).all(axis=(1,2)).sum()),
             all_sources_orientation_frames=int((rotation_weights > 0).all(axis=1).sum()),
             head_and_imu_only_orientation_frames=int(((rotation_weights[:,0] == 0) & (rotation_weights[:,1:] > 0).all(axis=1)).sum()))
+    kalman_report = None
+    if kalman_fusion:
+        from utils.neon.attitude_filter import AttitudeNoise, filter_mounted_attitude
+        from utils.neon.imu import sample_camera_gyro_steps
+
+        noise = AttitudeNoise()
+        gyro_steps = sample_camera_gyro_steps(recording, stamps)
+        directly_tracked = mounted['mocap_pose_source_code'] == 3
+        filtered, attitude, bias, gain = filter_mounted_attitude(camera, directly_tracked, gyro_steps, stamps, noise)
+        _, _, cad_camera = mount_reference()
+        kalman_error = _table_outline_error(quads, corners, filtered, view)
+        arrays.update(kalman_camera=filtered, kalman_glasses=filtered @ np.linalg.inv(cad_camera),
+            kalman_rotation=attitude, kalman_gyro_bias_deg_s=bias, kalman_attitude_gain=gain,
+            kalman_table_error_px=kalman_error)
+        kalman_report = dict(method='Multiplicative error-state Kalman attitude filter',
+            measurement='Existing mounted camera orientation, including its original offline head-marker gap estimates',
+            prediction='Native Neon gyro increments in camera axes with estimated gyro bias',
+            position='Existing mounted camera translation', noise_assumptions=asdict(noise),
+            heldout_table_corner_error_px=stats(kalman_error))
     layout_report=None
     if target_layout is not None:
         from utils.test_scene.cube_layout import known_layout_replay
@@ -229,6 +256,9 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
     if sensor_report is not None:
         report['sensor_fusion'] = sensor_report
         report['processing_pipeline']['stages'].insert(2, 'glasses_head_imu_sensor_fusion_diagnostic')
+    if kalman_report is not None:
+        report['kalman_fusion'] = kalman_report
+        report['processing_pipeline']['stages'].insert(2, 'mounted_camera_neon_gyro_kalman_diagnostic')
     if object_report is not None:
         report['object_tracking']=object_report
         report['rgb_fusion']=fusion_report

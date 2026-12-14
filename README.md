@@ -42,6 +42,11 @@ geometry-checked glasses mocap, head-marker motion and native Neon gyro steps in
 when available. Position uses the two marker sources. The exported weights and
 table-outline errors are saved in `poses.npz` alongside the existing scene.
 
+Use `--kalman-fusion` to export `kalman_glasses` and `kalman_camera`. The filter
+uses the existing OptiTrack + head solution as its pose measurement. The Neon
+gyro predicts orientation between frames, and the measured camera pose provides
+position. The report records the assumed sensor noise and table-outline error.
+
 ## Historical 1204 native-IMU experiment
 
 ```bash

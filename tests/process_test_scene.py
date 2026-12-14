@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True,help='fresh processing directory')
     parser.add_argument('--timezone',default='Europe/Berlin')
     parser.add_argument('--sensor-fusion',action='store_true',help='export a weighted glasses/head/gyro pose diagnostic')
+    parser.add_argument('--kalman-fusion',action='store_true',help='export a Kalman attitude diagnostic using the mounted pose and Neon gyro')
     parser.add_argument('--no-render',action='store_true',help='skip comparison movie, retain validation and replay data')
     args=parser.parse_args()
     if args.output.exists():raise FileExistsError(args.output)
@@ -31,7 +32,8 @@ def main():
     alignment=align_recording(args.motive,args.recording,args.output/'aligned',timezone=args.timezone)
     print('Stage 2: mounted camera, fresh detections, RGB fusion, cube tracking and validation',flush=True)
     report=run_mounted(args.recording,args.output/'aligned',args.output/'scene',
-        target_layout=args.target_layout,body_mesh=args.body_mesh,render=not args.no_render,sensor_fusion=args.sensor_fusion)
+        target_layout=args.target_layout,body_mesh=args.body_mesh,render=not args.no_render,
+        sensor_fusion=args.sensor_fusion,kalman_fusion=args.kalman_fusion)
     summary=dict(input_motive=str(args.motive.resolve()),recording=str(args.recording.resolve()),
         aligned=str((args.output/'aligned').resolve()),scene=str((args.output/'scene').resolve()),
         frame_count=alignment['frame_count'],pipeline=report['processing_pipeline'],
