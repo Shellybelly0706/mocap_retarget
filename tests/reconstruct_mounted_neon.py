@@ -15,11 +15,11 @@ def main():
     for name in ('recording', 'session', 'output', 'target-layout'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--body-mesh', type=Path)
-    parser.add_argument('--kalman-fusion', action='store_true')
+    parser.add_argument('--kalman-fusion', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--no-render', action='store_true')
     args = parser.parse_args()
     report = run_aligned_scene(args.recording, args.session, args.output, args.target_layout,
-        body_mesh=args.body_mesh, kalman_fusion=args.kalman_fusion, render=not args.no_render)
+        body_mesh=args.body_mesh, render=not args.no_render)
     print(json.dumps({'frames': report['frames'], 'mount': report['mounted_glasses'],
         'raw_marker_diagnostic': report['measured_marker_diagnostic'], 'table_error': report['heldout_table_corner_error_px']}, indent=2))
 

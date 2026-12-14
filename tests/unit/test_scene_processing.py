@@ -133,6 +133,7 @@ class RawRecordingPipelineTests(unittest.TestCase):
                 np.testing.assert_array_equal(fresh[key], reference[key], err_msg=key)
         report = json.loads((folder/'scene/report.json').read_text())
         self.assertEqual(list(report['processing_pipeline']['stages']), ['preprocessing', 'reconstruction', 'postprocessing'])
+        self.assertEqual(report['default_camera_pose'], 'kalman')
         self.assertFalse(report['object_tracking']['contact_mask_used'])
         self.assertGreaterEqual(sum(event['event'] == 'image motion confirmed' for event in report['object_tracking']['events']), 4)
         self.assertFalse((folder/'INCOMPLETE').exists())

@@ -34,7 +34,7 @@ def _fit_body(session, c3d, destination, device, hand_layout):
     return body / 'body_global.npz'
 
 
-def run_aligned_scene(recording, session, output, target_layout, *, kalman_fusion=False, render=True,
+def run_aligned_scene(recording, session, output, target_layout, *, render=True,
                       body_mesh=None, c3d=None, hand_layout=None, device='auto'):
     output = Path(output).resolve()
     if output.exists():
@@ -47,7 +47,7 @@ def run_aligned_scene(recording, session, output, target_layout, *, kalman_fusio
     if hand_layout is not None and c3d is None:
         raise ValueError('A hand layout requires a C3D body fit')
     print('Stage 1  Preprocessing aligned observations and checking outliers', flush=True)
-    measurements = prepare_scene(recording, session, kalman_fusion=kalman_fusion)
+    measurements = prepare_scene(recording, session)
     print('Stage 2  Reconstructing the camera, glasses and cubes', flush=True)
     if c3d is not None:
         body_mesh = _fit_body(measurements.session, c3d, output.parent, device, hand_layout)

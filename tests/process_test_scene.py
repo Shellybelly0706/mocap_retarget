@@ -22,7 +22,7 @@ def main():
     parser.add_argument('--device', default='auto', help='SMPL-X device, such as auto, cpu or cuda')
     parser.add_argument('--output', type=Path, required=True, help='fresh processing directory')
     parser.add_argument('--timezone', default='Europe/Berlin')
-    parser.add_argument('--kalman-fusion', action='store_true', help='include the Kalman camera and glasses trajectory')
+    parser.add_argument('--kalman-fusion', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--no-render', action='store_true', help='skip the comparison movie')
     args = parser.parse_args()
     if args.hand_layout and not args.c3d:
@@ -32,7 +32,7 @@ def main():
             raise FileNotFoundError(path)
     summary = run_raw_scene(args.motive, args.recording, args.output, args.target_layout, timezone=args.timezone,
         body_mesh=args.body_mesh, c3d=args.c3d, hand_layout=args.hand_layout, device=args.device,
-        kalman_fusion=args.kalman_fusion, render=not args.no_render)
+        render=not args.no_render)
     print(json.dumps(summary, indent=2), flush=True)
 
 

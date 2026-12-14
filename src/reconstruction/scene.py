@@ -51,17 +51,16 @@ def _camera_trajectories(measurements):
         calibration=dict(initial_calibration_source_frame_limit=30, mount_registration_rows=initial.tolist(),
             rotation_global_from_native_imu_world=registration.tolist(),
             source='Fixed initial geometry-validated mounted-mocap registration; native quaternion baseline only'))
-    if measurements.gyro_steps is not None:
-        noise = AttitudeNoise()
-        filtered, attitude, bias, gain = filter_mounted_attitude(camera, mount['mocap_pose_source_code'] == 3,
-            measurements.gyro_steps, measurements.timestamps, noise)
-        _, _, cad_camera = mount_reference()
-        arrays.update(kalman_camera=filtered, kalman_glasses=filtered @ np.linalg.inv(cad_camera),
-            kalman_rotation=attitude, kalman_gyro_bias_deg_s=bias, kalman_attitude_gain=gain)
-        reports['kalman_fusion'] = dict(method='Multiplicative error-state Kalman attitude filter',
-            measurement='Existing mounted camera orientation, including offline head-marker gap estimates',
-            prediction='Native Neon gyro increments in camera axes with estimated gyro bias',
-            position='Existing mounted camera translation', noise_assumptions=asdict(noise))
+    noise = AttitudeNoise()
+    filtered, attitude, bias, gain = filter_mounted_attitude(camera, mount['mocap_pose_source_code'] == 3,
+        measurements.gyro_steps, measurements.timestamps, noise)
+    _, _, cad_camera = mount_reference()
+    arrays.update(kalman_camera=filtered, kalman_glasses=filtered @ np.linalg.inv(cad_camera),
+        kalman_rotation=attitude, kalman_gyro_bias_deg_s=bias, kalman_attitude_gain=gain)
+    reports['kalman_fusion'] = dict(method='Multiplicative error-state Kalman attitude filter',
+        measurement='Existing mounted camera orientation, including offline head-marker gap estimates',
+        prediction='Native Neon gyro increments in camera axes with estimated gyro bias',
+        position='Existing mounted camera translation', noise_assumptions=asdict(noise))
     return arrays, reports
 
 

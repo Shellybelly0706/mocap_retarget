@@ -34,7 +34,7 @@ class SceneMeasurements:
     motive_mount: dict
     motive_report: dict
     imu_rotations: np.ndarray
-    gyro_steps: np.ndarray | None
+    gyro_steps: np.ndarray
     calibration: SceneCameraCalibration
     table_outlines: np.ndarray
     decoded_tags: list
@@ -74,7 +74,7 @@ def _observe_video(video, frames, calibration):
     return decoded, outlines
 
 
-def prepare_scene(recording, session, *, kalman_fusion=False):
+def prepare_scene(recording, session):
     recording, session = Path(recording).resolve(), Path(session).resolve()
     if (session / 'INCOMPLETE').exists():
         raise ValueError('Incomplete global-time preprocessing')
@@ -102,7 +102,7 @@ def prepare_scene(recording, session, *, kalman_fusion=False):
         raise ValueError('Measured and Motive-reconstructed marker identity mappings disagree')
     raw_names, raw_points = motion.point_groups['Marker']
     imu = sample_native_imu(recording, timestamps)
-    gyro = sample_camera_gyro_steps(recording, timestamps) if kalman_fusion else None
+    gyro = sample_camera_gyro_steps(recording, timestamps)
     calibration = load_recording_camera_calibration(recording)
     decoded, outlines = _observe_video(video, frames, calibration)
     tags, sources, scores = fuse_tag_observations(video, frames, decoded)

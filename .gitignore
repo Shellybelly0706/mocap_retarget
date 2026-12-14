@@ -71,6 +71,7 @@ instance/
 
 # Sphinx documentation
 docs/_build/
+/docs/mocap_retarget-dependencies-linux-x86_64.zip
 
 # PyBuilder
 .pybuilder/

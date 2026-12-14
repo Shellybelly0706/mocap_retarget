@@ -61,7 +61,8 @@ def main():
         cmd.add_argument('--list', action='store_true', help='list available recording IDs')
     reconstruct.add_argument('--target-layout', type=Path, help='declared initial cube layout')
     reconstruct.add_argument('--output', type=Path, help='fresh output folder')
-    reconstruct.add_argument('--kalman-fusion', action='store_true', help='save the Kalman camera and glasses trajectory')
+    # Keep accepting commands written before fusion became the default.
+    reconstruct.add_argument('--kalman-fusion', action='store_true', help=argparse.SUPPRESS)
     reconstruct.add_argument('--no-render', action='store_true', help='skip comparison movie export')
     reconstruct.add_argument('--timezone', default='Europe/Berlin')
     body = reconstruct.add_mutually_exclusive_group()
@@ -70,7 +71,8 @@ def main():
     reconstruct.add_argument('--hand-layout', type=Path, help='fit the hands using this layout after the C3D body fit')
     reconstruct.add_argument('--device', default='auto', help='SMPL-X device, such as auto, cpu or cuda')
     visualize.add_argument('--result', type=Path, help='pick an explicit run or scene folder for the recording')
-    visualize.add_argument('--camera-pose', choices=('mocap', 'kalman', 'imu', 'visual'))
+    visualize.add_argument('--camera-pose', choices=('mocap', 'kalman', 'imu', 'visual'),
+                           help='saved camera mode (defaults to Kalman fusion when available)')
     visualize.add_argument('--frame', type=int, default=0)
     args = parser.parse_args()
 
@@ -114,7 +116,7 @@ def main():
         output = args.output or folder / f'neon_{recording.name}_{stamp}'
         print(f'Reconstructing {args.recording} in {output}', flush=True)
         summary = run_raw_scene(motive, recording, output, layout, timezone=args.timezone,
-            kalman_fusion=args.kalman_fusion, render=not args.no_render, body_mesh=args.body_mesh,
+            render=not args.no_render, body_mesh=args.body_mesh,
             c3d=args.c3d, hand_layout=args.hand_layout, device=args.device)
         print(json.dumps(summary, indent=2), flush=True)
 
