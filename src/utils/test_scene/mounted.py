@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from utils.paths import ASSETS_DIR
-from utils.neon.marker_pose import reconstruct_marker_poses
+from utils.neon.marker_pose import finalize_mounted_motion, reconstruct_marker_poses
 from utils.neon.camera import load_recording_camera_calibration
 from utils.neon.imu import camera_to_imu, sample_native_imu
 from utils.neon.apriltag import AprilTag52Detector
@@ -60,34 +60,28 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
     mounted, mount_report = reconstruct_marker_poses(solved,solved_names,point_group='Rigid Body Marker')
     if measured_report['marker_mapping'] != mount_report['marker_mapping']:
         raise ValueError('Measured and Motive-reconstructed marker identity mappings disagree')
-    # Motive's exported rigid-body reconstruction is a distinct pose source.
-    # It is never described as three measured points during raw-marker gaps.
+    raw_names, raw_points = motion.point_groups['Marker']
+    final_motion, gap_report = finalize_mounted_motion(
+        mounted, observed, raw_names, raw_points, stamps, mount_report['marker_mapping'],
+        measured_valid=measured['mocap_pose_valid'])
+    mounted.update(final_motion)
     camera = mounted['mocap_camera']
+    valid = mounted['mocap_pose_valid']
     n = len(frames)
     sampled = sample_native_imu(recording,stamps)
     ic = np.eye(4);ic[:3,:3],ic[:3,3] = camera_to_imu()
     wi = camera @ np.linalg.inv(ic)
-    initial = np.flatnonzero(np.isfinite(camera[:30]).all(axis=(1,2)))
+    initial = np.flatnonzero(mounted['mocap_pose_source_code'][:30] == 3)
     if len(initial) < 3:
         raise ValueError('Insufficient initial mounted poses for a labelled native-IMU baseline')
     registration = Rotation.from_matrix(wi[initial,:3,:3] @ sampled.rotations[initial].transpose(0,2,1)).mean().as_matrix()
     imu_camera = np.full_like(camera,np.nan)
-    valid = np.isfinite(camera).all(axis=(1,2))
     imu_camera[valid] = np.eye(4)
     imu_camera[valid,:3,:3] = registration @ sampled.rotations[valid] @ ic[:3,:3]
     imu_camera[valid,:3,3] = camera[valid,:3,3]
     differences = np.full(n,np.nan)
     differences[valid] = np.degrees(Rotation.from_matrix(camera[valid,:3,:3] @ imu_camera[valid,:3,:3].transpose(0,2,1)).magnitude())
-    raw_names,raw_points=motion.point_groups['Marker']
-    from utils.neon.marker_pose import finalize_mounted_motion
-    final_motion,gap_report=finalize_mounted_motion(mounted,observed,raw_names,raw_points,stamps,mount_report['marker_mapping'])
-    mounted.update(final_motion)
-    camera=mounted['mocap_camera']
-    valid=mounted['mocap_pose_valid']
-    differences[:]=np.nan
-    both=valid & np.isfinite(imu_camera).all(axis=(1,2))
-    differences[both]=np.degrees(Rotation.from_matrix(camera[both,:3,:3]@imu_camera[both,:3,:3].transpose(0,2,1)).magnitude())
-    print('Mounted camera finalized from raw markers; cube processing cannot change it',flush=True)
+    print('Mounted camera finalized after raw marker geometry checks; cube processing cannot change it',flush=True)
     factory = load_recording_camera_calibration(recording);view = RectifiedView(factory)
     table_path = ASSETS_DIR/'background/test_scene/table_reference.json'
     table = np.array(json.loads(table_path.read_text())['T_global_from_table'])
@@ -131,6 +125,7 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         mocap_cube_support_correction_m=correction,mocap_table_error_px=errors,
         mocap_camera_measured=measured['mocap_camera'],mocap_glasses_measured=measured['mocap_glasses'],
         mocap_measured_pose_valid=measured['mocap_pose_valid'],
+        mocap_measured_marker_fit_residual_m=measured['mocap_marker_fit_residual_m'],
         mocap_raw_markers=observed,mocap_raw_marker_valid=measured['mocap_marker_valid'],
         imu_mocap_angle_deg=differences)
     arrays['raw_marker_names']=np.array([raw_names[i] for i in body_ids])
@@ -177,7 +172,8 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         recording=str(recording),video=str(video),session=str(session),frames=n,
         available_camera_modes=['mocap','imu'],default_camera_pose='mocap',
         calibration={'initial_calibration_source_frame_limit':30,'rotation_global_from_native_imu_world':registration.tolist(),
-                     'source':'Fixed initial mounted-mocap registration; native quaternion baseline only'},
+                     'mount_registration_rows':initial.tolist(),
+                     'source':'Fixed initial geometry-validated mounted-mocap registration; native quaternion baseline only'},
         mounted_glasses=mount_report,measured_marker_diagnostic=measured_report,glass_head_reconstruction=gap_report,
         body_mesh=str(Path(body_mesh).resolve()) if body_mesh else None,
         target_layout=str(Path(target_layout).resolve()) if target_layout else None,
@@ -195,8 +191,8 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
           'Body fitting and supported/held cubes are estimates; unobserved fingers and legs are not reconstructed.'])
     report['rendering_projection']=dict(version=2,method='Actual MuJoCo raster K and pixel centres -> unchanged native rational8 lens model',camera_pose_changed=False,native_intrinsics_changed=False)
     report['processing_pipeline']=dict(
-        version=2,from_raw_recording=True,
-        stages=['global_timestamp_alignment','mounted_marker_camera_and_existing_raw_head_gap_policy',
+        version=3,from_raw_recording=True,
+        stages=['global_timestamp_alignment','mounted_marker_geometry_check_and_raw_head_gap_estimation',
                 'fresh_apriltag_detection']+(['declared_initial_layout'] if target_layout is not None else [])
                 +(['tag_rgb_fusion','cube_pnp','image_evidence_cube_tracking'] if cube_tracking else ['cube_pnp'])
                 +['validation','export'],

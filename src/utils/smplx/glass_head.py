@@ -21,10 +21,9 @@ def prepare_glass_head(glass_result, reference_body, timestamps, registration):
     from utils.paths import SMPLX_ASSETS_DIR
     with np.load(Path(glass_result)/'poses.npz') as z:
         if not np.array_equal(z['timestamp_ns'],timestamps):raise ValueError('Glasses/body timestamp mismatch')
-        glasses=z['mocap_glasses'].copy()
-        # Per user instruction, all-three-present poses are authoritative.
-        # Held Motive poses in missing-marker intervals are never supervision.
-        measured=z['mocap_raw_marker_valid'].all(axis=1)
+        glasses=z.get('motive_glasses_original', z['mocap_glasses']).copy()
+        measured=z.get('mocap_measured_pose_valid', z['mocap_raw_marker_valid'].all(axis=1))
+        measured=measured & np.isfinite(glasses).all(axis=(1,2))
     # Independent raw head-marker motion fills unsupported intervals between
     # exact fully tracked anchor poses. Exported held poses are never used.
     import json
@@ -63,7 +62,7 @@ def prepare_glass_head(glass_result, reference_body, timestamps, registration):
     rotations=np.einsum('ab,nbc->nac',fit_from_world,glasses[:,:3,:3])
     positions=(desired_bridge-registration[:3,3])@fit_from_world.T
     rotations[~valid]=np.eye(3);positions[~valid]=0
-    report={'source':'User-designated authoritative glasses pose whenever all three raw mount markers are present; geometry warnings remain diagnostics',
+    report={'source':'Original glasses pose supported by measured mount markers passing geometry validation',
         'supported_frames':int(measured.sum()),'estimated_prior_frames':int((valid&~measured).sum()),'excluded_frames':int((~valid).sum()),
         'head_axes':'SMPL-X +X anatomical left, +Y up, +Z face forward matched to original Neon CAD axes',
         'calibration_rows':calibration.tolist(),
@@ -91,8 +90,11 @@ def continuous_head_marker_bridge(glasses,measured,head_points,timestamps):
         if np.isfinite(points).all():prior[i]=rigid_pose(reference,points)[0]
     output=np.full_like(glasses,np.nan);output[measured]=glasses[measured]
     edges=np.diff(np.r_[False,~measured,False].astype(int));gaps=[]
+    anchors=np.flatnonzero(measured & np.isfinite(prior).all(axis=(1,2)))
     for start,end in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)):
-        before=start-1 if start else None;after=end if end<len(glasses) else None
+        slot=np.searchsorted(anchors,start)
+        before=anchors[slot-1] if slot else None
+        after=anchors[slot] if slot<len(anchors) else None
         if before is None and after is None:continue
         left=before if before is not None else after;right=after if after is not None else before
         d0=glasses[left]@np.linalg.inv(prior[left]);d1=glasses[right]@np.linalg.inv(prior[right])

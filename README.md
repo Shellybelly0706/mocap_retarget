@@ -24,8 +24,8 @@ python tests/visualize_test_scene.py \
   --result data/1210/reconstruction/NEW_PIPELINE_RUN/scene
 ```
 
-This runs fresh timestamp alignment, mounted-marker camera construction with the
-existing raw-head gap policy, tag detection, RGB fusion, cube PnP, image-evidence
+This runs fresh timestamp alignment, mounted-marker geometry checks, camera
+reconstruction, tag detection, RGB fusion, cube PnP, image-evidence
 object tracking, validation and comparison export. It does not read a previous
 scene reconstruction. The optional saved body mesh is reused for display only;
 body/hand fitting remains a separate workflow. Use `--no-render` to omit the movie.
@@ -81,21 +81,24 @@ in the original Motive global frame:
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_pipeline_v21_raster/scene \
+  --result data/1210/reconstruction/neon_3_pipeline_v22_marker_geometry/scene \
   --camera-pose mocap
 ```
 
-The current replay is produced by the integrated raw-data scene pipeline, with the original v18 body,
-glasses and mocap camera. It replaces the hand/contact-mask workaround: two
-agreeing other cube tags provide a local image-motion reference. Cube motion
-requires sustained visible evidence; missing evidence is explicitly held. The
+The current replay is produced by the integrated raw-data scene pipeline with the
+saved v18 body. Two agreeing other cube tags provide a local image-motion reference.
+Cube motion requires sustained visible evidence. During occlusion, cubes hold
+their last supported poses. The
 homography never supplies a camera pose or a world correction. See
 [the rebuild command, validation and limits](docs/mounted_neon.md#image-evidence-cube-replay-v19).
 
 `mocap mount` uses Motive's reconstructed rigid-body marker positions with the
-predefined CAD mount. Raw measured marker poses and their gaps remain separate.
-Smoothing is off by default for these results. The native-IMU mode uses its own
-fixed initial mocap registration and unchanged timestamp-matched quaternions.
+predefined CAD mount. A complete raw marker triangle must pass the existing 3 mm
+per-marker rigid-fit check before its Motive pose can enter the camera track.
+Rejected triplets use the raw-head gap estimate. The original Motive poses, raw
+marker data and rejected rows remain available in the reconstruction files.
+Smoothing is off by default. The native-IMU mode uses unchanged timestamp-matched
+quaternions and a fixed initial registration from geometry-validated mount poses.
 It is a distinct baseline; this result has no visual camera mode.
 The six tabletop targets follow the user-defined FED/CBA layout at 15 cm spacing,
 with A=(-25,20) cm from the lower-right table origin.
@@ -110,12 +113,11 @@ five-colour hand skeleton is drawn at 45% opacity over the skin in the observer 
 annotated simulated camera, including fingertip endpoints. Toggle `Hand skeleton`
 to show or hide it in both views; it starts enabled. Real RGB is unchanged.
 Turn off `SMPL-X upper body` for a skeleton-only view. `Focus left hand` and
-`Focus right hand` give close-ups. All-three-
-present glasses poses are preserved as the user's reference. They constrain
-the fitted head/face; raw head-marker motion bridges missing glasses intervals
-with one calibrated head/glasses attachment and smooth endpoint corrections.
-Those 103 frames are labelled head-motion estimates. Original missing masks,
-timestamps and native IMU arrays are unchanged. No gaze data is used.
+`Focus right hand` give close-ups. Geometry-validated glasses poses are the
+reference for head supervision. Raw head-marker motion bridges missing and
+rejected intervals with a calibrated attachment and smooth endpoint corrections.
+The player labels those frames as head-motion estimates. Capture uses the
+original masks, timestamps and native IMU measurements. No gaze data is used.
 All model eyeball surfaces must remain behind the nominal lens plane. Scalp
 marker locations are soft anatomical preferences, with subject-specific midline
 hairline height. Joint torso/shoulder/neck/head fitting uses learned pose,

@@ -6,8 +6,7 @@ import shutil
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from utils.neon.marker_pose import mount_reference
-from utils.smplx.glass_head import marker_supported_gap_poses,continuous_head_marker_bridge
+from utils.neon.marker_pose import finalize_mounted_motion,reconstruct_marker_poses
 from utils.neon.cube_reconstruction import reconstruct_cubes
 from utils.neon.camera import load_recording_camera_calibration
 from utils.test_scene.geometry import cube_tag_references
@@ -23,20 +22,21 @@ def repair_glass_head(result,body_cache,output):
     with np.load(body_cache) as body:
         if not np.array_equal(body['timestamp_ns'],z['timestamp_ns']):raise ValueError('Body/glasses timestamps differ')
         heads=body['head_pose_world']
-    ids,reference,cad_camera=mount_reference()
     mapping=report['mounted_glasses']['marker_mapping']
-    source_names=list(mapping)
-    local=np.array([reference[ids.index(mapping[name])] for name in source_names])
-    original=z.get('motive_glasses_original',z['mocap_glasses']).copy()
-    raw_names=list(z['raw_marker_names'])
-    head_columns=[next(i for i,n in enumerate(raw_names) if n.rsplit(':',1)[-1]==label) for label in ('HeadTop','HeadFront','HeadSide')]
-    bridge,bridge_report=continuous_head_marker_bridge(original,z['mocap_raw_marker_valid'].all(axis=1),z['raw_markers'][:,head_columns],z['timestamp_ns'])
-    poses,source=marker_supported_gap_poses(original,z['mocap_raw_markers'],local,bridge)
-    camera=poses@cad_camera
-    unchanged_camera=np.array_equal(camera,z['mocap_camera'])
-    z['motive_glasses_original']=original;z['motive_camera_original']=z.get('motive_camera_original',z['mocap_camera']).copy()
-    z['mocap_glasses']=poses;z['mocap_camera']=camera
-    z['mocap_pose_source_code']=source;z['mocap_pose_valid']=np.isfinite(poses).all(axis=(1,2))
+    original=z.get('motive_glasses_original',z['mocap_glasses'])
+    original_camera=z.get('motive_camera_original',z['mocap_camera'])
+    if 'mocap_measured_pose_valid' not in z:
+        measured,measured_report=reconstruct_marker_poses(z['mocap_raw_markers'],list(mapping))
+        if measured_report['marker_mapping'] != mapping:
+            raise ValueError('Measured and Motive-reconstructed marker identity mappings disagree')
+        z['mocap_measured_pose_valid']=measured['mocap_pose_valid']
+    motion,motion_report=finalize_mounted_motion(
+        {'mocap_glasses':original,'mocap_camera':original_camera},z['mocap_raw_markers'],
+        z['raw_marker_names'],z['raw_markers'],z['timestamp_ns'],mapping,
+        measured_valid=z['mocap_measured_pose_valid'])
+    poses,source=motion['mocap_glasses'],motion['mocap_pose_source_code']
+    unchanged_camera=np.array_equal(motion['mocap_camera'],z['mocap_camera'],equal_nan=True)
+    z.update(motion)
     detections=json.loads((result/'detections.json').read_text())
     calibration=load_recording_camera_calibration(Path(report['recording']))
     table=np.array(load_table_reference()['T_global_from_table']);edges=np.array(report['cube_edges_m'])
@@ -73,16 +73,12 @@ def repair_glass_head(result,body_cache,output):
         dp=np.linalg.norm(np.diff(p[:,:3,3],axis=0),axis=1)
         dr=Rotation.from_matrix(p[1:,:3,:3]@p[:-1,:3,:3].transpose(0,2,1)).magnitude()
         return int(np.sum(np.r_[False,(dp<1e-8)&(dr<1e-7)]&gap))
-    summary={'source_codes':{'3':'fully supported original glasses (authoritative for head fitting)',
-        '2':'two-marker + measured head-marker motion estimate','1':'one-marker + measured head-marker motion estimate',
-        '4':'continuous head-marker motion estimate without usable mount markers','0':'missing'},
-        'counts':{str(k):int(np.sum(source==k)) for k in range(5)},
+    summary={**motion_report,
         'head_vs_glass_angle_deg_on_full_tracking':stats(angular),
         'held_Motive_frames_in_raw_gaps_before':freeze_count(original),
         'held_frames_in_raw_gaps_after':freeze_count(poses),
         'raw_missing_counts_preserved':True,'full_supported_glasses_unchanged':bool(np.array_equal(poses[support],original[support])),
         'missing_head_supervision':'Raw head-marker motion bridges observed anchor poses as an estimated prior, not held-glass measurements; never labelled ground truth',
-        'continuous_head_prior':bridge_report,
         'scope':'User-designated reference on full tracking; gaps use raw head-marker motion, not fitted-body mounting or recovered marker measurements',
         'gaze_used':False,'native_imu_changed':False,'timestamps_changed':False}
     summary['unchanged_camera_and_cube_replay']=unchanged_camera

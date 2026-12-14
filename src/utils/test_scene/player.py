@@ -226,18 +226,22 @@ class Player(PlayerSettings):
         cube_details = []
         if self.scene.mode == 'mocap mount':
             count = int(self.scene.z['mocap_raw_marker_valid'][self.index].sum())
+            geometry_failed = count == 3 and not self.scene.z['mocap_measured_pose_valid'][self.index]
             tracking = f'Mounted markers — {count}/3 observed'
+            source = None
             if 'mocap_pose_source_code' in self.scene.z:
                 source = int(self.scene.z['mocap_pose_source_code'][self.index])
                 tracking = {3: 'Tracked glasses pose', 2: 'Estimated from 2 markers and head motion',
                             1: 'Estimated from 1 marker and head motion',
-                            4: 'Estimated from head motion — glasses markers missing',
+                            4: 'Estimated from head motion',
                             0: 'Glasses pose missing'}[source]
                 tracking += f'    ·    Markers: {count}/3'
-                if source != 3:
+                if source == 0:
+                    suffix = ' | GLASSES POSE MISSING'
+                elif source != 3:
                     suffix = ' | HEAD-BASED ESTIMATE'
-            if count == 3 and not self.scene.z['mocap_measured_pose_valid'][self.index]:
-                tracking += '    ·    Marker geometry warning'
+            if geometry_failed:
+                tracking += '    ·    Mount geometry rejected' if source in (0, 4) else '    ·    Marker geometry warning'
             rows.append('Glasses:  ' + tracking)
             if 'mocap_cube_rgb_sources' in self.scene.z:
                 sources = self.scene.z['mocap_cube_rgb_sources'][self.index]

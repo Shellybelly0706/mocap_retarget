@@ -55,20 +55,34 @@ class SharedProcessingTests(unittest.TestCase):
         self.assertIs(selected,tracked);self.assertIn('image-evidence',label)
         self.assertIs(mocap_cube_layer(arrays,tracking=False,contact=False)[0],raw)
 
-    def test_raw_gap_policy_preserves_full_tracking_and_uses_measured_heads(self):
+    def test_raw_gap_policy_preserves_valid_poses_and_excludes_deformed_triplets(self):
         _,reference,camera=mount_reference()
         poses=np.tile(np.eye(4),(8,1,1));poses[:,:3,:3]=Rotation.from_euler('z',np.arange(8)*3,degrees=True).as_matrix()
         poses[:,:3,3]=np.c_[np.arange(8)*.01,np.zeros(8),np.ones(8)*1.5]
         solved=np.einsum('nij,mj->nmi',poses[:,:3,:3],reference[[2,0,1]])+poses[:,None,:3,3]
+        measured_points=solved.copy()
+        measured_points[4]=np.nan
+        measured_points[5,0]+=[.025,0,0]
+        # Motive can return a geometrically rigid but incorrect solve for a bad raw triplet.
+        solved[5]=solved[5]@Rotation.from_euler('y',25,degrees=True).as_matrix().T
         mounted,report=reconstruct_marker_poses(solved,['M1','M2','M3'],point_group='Rigid Body Marker')
-        measured=solved.copy();measured[4]=np.nan
+        measured,_=reconstruct_marker_poses(measured_points,['M1','M2','M3'])
+        original_points=measured_points.copy()
         local_head=np.array([[0,.12,0],[.03,.08,.04],[-.02,.08,.01]])
         heads=np.einsum('nij,mj->nmi',poses[:,:3,:3],local_head)+poses[:,None,:3,3]
-        result,summary=finalize_mounted_motion(mounted,measured,['S:HeadTop','S:HeadFront','S:HeadSide'],heads,np.arange(8)*33333333,report['marker_mapping'])
-        full=np.isfinite(measured).all((1,2))
-        np.testing.assert_array_equal(result['mocap_glasses'][full],mounted['mocap_glasses'][full])
+        result,summary=finalize_mounted_motion(
+            mounted,measured_points,['S:HeadTop','S:HeadFront','S:HeadSide'],heads,
+            np.arange(8)*33333333,report['marker_mapping'],measured_valid=measured['mocap_pose_valid'])
+        supported=measured['mocap_pose_valid']
+        self.assertTrue(mounted['mocap_pose_valid'][5])
+        self.assertTrue(measured['mocap_marker_valid'][5].all())
+        np.testing.assert_array_equal(result['mocap_glasses'][supported],mounted['mocap_glasses'][supported])
+        np.testing.assert_array_equal(result['mocap_camera'][supported],mounted['mocap_camera'][supported])
+        np.testing.assert_array_equal(result['motive_camera_original'],mounted['mocap_camera'])
+        np.testing.assert_array_equal(measured_points,original_points)
         np.testing.assert_allclose(result['mocap_camera'],poses@camera,atol=1e-12)
-        self.assertEqual(result['mocap_pose_source_code'][4],4)
+        np.testing.assert_array_equal(result['mocap_pose_source_code'],[3,3,3,3,4,4,3,3])
+        self.assertEqual(summary['rejected_complete_geometry_rows'],[5])
         self.assertFalse(summary['body_used']);self.assertFalse(summary['visual_camera_used'])
 
     def test_fusion_rebuilds_derived_tracks_instead_of_copying_them(self):
