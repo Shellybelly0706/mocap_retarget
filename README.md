@@ -35,6 +35,13 @@ Original detections, source identities and raw PnP remain available for analysis
 See the [camera-view audit](docs/camera_view_audit.md) for the remaining world/image
 disagreement, the lens-model checks and the corrected render pixel mapping.
 
+Add `--sensor-fusion` to export `sensor_fused_glasses` and `sensor_fused_camera`
+for comparison. After the initial registration, the orientation estimate uses
+geometry-checked glasses mocap, head-marker motion and native Neon gyro steps in
+6:2:2 proportions. During glasses dropouts, head and gyro contribute equally
+when available. Position uses the two marker sources. The exported weights and
+table-outline errors are saved in `poses.npz` alongside the existing scene.
+
 ## Historical 1204 native-IMU experiment
 
 ```bash

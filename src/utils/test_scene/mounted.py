@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from utils.paths import ASSETS_DIR
-from utils.neon.marker_pose import finalize_mounted_motion, reconstruct_marker_poses
+from utils.neon.marker_pose import finalize_mounted_motion, mount_reference, reconstruct_marker_poses
 from utils.neon.camera import load_recording_camera_calibration
 from utils.neon.imu import camera_to_imu, sample_native_imu
 from utils.neon.apriltag import AprilTag52Detector
@@ -21,7 +21,7 @@ from utils.test_scene.geometry import cube_tag_references
 from utils.test_scene.pipeline import stats, write_json
 
 
-def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True, cube_tracking=True):
+def run_mounted(recording, session, output, *, body_mesh=None, target_layout=None, render=True, cube_tracking=True, sensor_fusion=False):
     recording, session, output = [Path(p).resolve() for p in (recording,session,output)]
     if output.exists():
         raise FileExistsError(output)
@@ -129,6 +129,34 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
         mocap_raw_markers=observed,mocap_raw_marker_valid=measured['mocap_marker_valid'],
         imu_mocap_angle_deg=differences)
     arrays['raw_marker_names']=np.array([raw_names[i] for i in body_ids])
+    sensor_report = None
+    if sensor_fusion:
+        from utils.neon.imu import sample_camera_gyro_steps
+        from utils.neon.sensor_fusion import SOURCES, TRUST, fuse_camera_poses, head_camera_poses
+
+        mount_valid = mounted['mocap_pose_source_code'] == 3
+        head_camera, head_initial = head_camera_poses(camera, mount_valid, raw_names, raw_points)
+        gyro_steps = sample_camera_gyro_steps(recording, stamps)
+        fused_camera, fused_rotation, rotation_weights, position_weights = fuse_camera_poses(
+            camera, mount_valid, head_camera, gyro_steps)
+        _, _, cad_camera = mount_reference()
+        fused_error = np.full(n, np.nan)
+        for row in np.flatnonzero(np.isfinite(quads).all(axis=(1, 2)) & np.isfinite(fused_camera).all(axis=(1, 2))):
+            prediction = project(corners, fused_camera[row], view.matrix)
+            if np.isfinite(prediction).all():
+                fused_error[row] = np.linalg.norm(match_quad(quads[row], prediction) - prediction, axis=1).mean()
+        arrays.update(sensor_fused_camera=fused_camera, sensor_fused_glasses=fused_camera @ np.linalg.inv(cad_camera),
+            sensor_fused_rotation=fused_rotation, sensor_fused_rotation_weights=rotation_weights,
+            sensor_fused_position_weights=position_weights, sensor_fused_table_error_px=fused_error)
+        sensor_report = dict(method='Causal weighted rotation mean with an absolute mount observation and two relative motion predictions',
+            sources=list(SOURCES), relative_trust=TRUST.tolist(), head_registration_rows=head_initial.tolist(),
+            orientation='Use the native gyro in fixed camera axes and observed rigid head-marker motion from the previous estimate',
+            position='Geometry-validated mount position and camera displacement from the head markers',
+            scope='Estimated camera diagnostic. The standard scene and cube processing use the original mounted camera.',
+            heldout_table_corner_error_px=stats(fused_error),
+            full_pose_frames=int(np.isfinite(fused_camera).all(axis=(1,2)).sum()),
+            all_sources_orientation_frames=int((rotation_weights > 0).all(axis=1).sum()),
+            head_and_imu_only_orientation_frames=int(((rotation_weights[:,0] == 0) & (rotation_weights[:,1:] > 0).all(axis=1)).sum()))
     layout_report=None
     if target_layout is not None:
         from utils.test_scene.cube_layout import known_layout_replay
@@ -198,6 +226,9 @@ def run_mounted(recording, session, output, *, body_mesh=None, target_layout=Non
                 +['validation','export'],
         cached_scene_input=False,cached_body_display_only=body_mesh is not None,
         contact_mask_used=False,cube_tracking_enabled=bool(cube_tracking))
+    if sensor_report is not None:
+        report['sensor_fusion'] = sensor_report
+        report['processing_pipeline']['stages'].insert(2, 'glasses_head_imu_sensor_fusion_diagnostic')
     if object_report is not None:
         report['object_tracking']=object_report
         report['rgb_fusion']=fusion_report

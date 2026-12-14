@@ -54,15 +54,12 @@ class SampledImu:
     report: dict
 
 
-def sample_native_imu(
-    recording: Path, timestamps_ns: np.ndarray, max_gap_s: float = 0.05
-) -> SampledImu:
-    """SLERP native module quaternions onto video timestamps without extrapolation."""
+def _load_native_imu(recording, fields):
     recording = Path(recording)
     dtype_path = recording / "imu.dtype"
     raw_path = recording / "imu ps1.raw"
     dtype = np.dtype(ast.literal_eval(dtype_path.read_text())).newbyteorder("<")
-    required = {"timestamp_ns", *(f"quaternion_{axis}" for axis in "wxyz")}
+    required = {"timestamp_ns", *fields}
     if (
         dtype.names is None
         or not required.issubset(dtype.names)
@@ -73,6 +70,14 @@ def sample_native_imu(
     raw_times = np.asarray(raw["timestamp_ns"], dtype=np.int64)
     if len(raw_times) < 2 or np.any(np.diff(raw_times) <= 0):
         raise ValueError("IMU timestamps must be strictly increasing")
+    return raw, raw_times, dtype_path, raw_path
+
+
+def sample_native_imu(
+    recording: Path, timestamps_ns: np.ndarray, max_gap_s: float = 0.05
+) -> SampledImu:
+    """SLERP native module quaternions onto video timestamps without extrapolation."""
+    raw, raw_times, dtype_path, raw_path = _load_native_imu(recording, [f"quaternion_{axis}" for axis in "wxyz"])
     quats = np.column_stack([raw[f"quaternion_{axis}"] for axis in "wxyz"]).astype(
         float
     )
@@ -118,3 +123,35 @@ def sample_native_imu(
         "maximum_interpolation_gap_s": float(gaps.max()),
     }
     return SampledImu(rotations, indices[left], indices[right], fractions, gaps, report)
+
+
+def sample_camera_gyro_steps(recording, timestamps_ns, max_gap_s=.05):
+    """Integrate native gyro samples between video frames in the camera axes."""
+    fields = [f"gyro_{axis}" for axis in "xyz"]
+    raw, raw_times, _, _ = _load_native_imu(recording, fields)
+    targets = np.asarray(timestamps_ns, dtype=np.int64)
+    if len(targets) < 2 or np.any(np.diff(targets) <= 0):
+        raise ValueError('Gyro integration needs increasing video timestamps')
+    times = (raw_times - raw_times[0]) * 1e-9
+    video_times = (targets - raw_times[0]) * 1e-9
+    rates = np.deg2rad(np.column_stack([raw[field] for field in fields]).astype(float))
+    boundary_rates = np.column_stack([np.interp(video_times, times, axis) for axis in rates.T])
+    first_samples = np.searchsorted(raw_times, targets, side='right') - 1
+    last_samples = np.searchsorted(raw_times, targets, side='left')
+    rotation_imu_from_camera, _ = camera_to_imu()
+    steps = np.full((len(targets), 3, 3), np.nan)
+    for row in range(1, len(targets)):
+        first, last = first_samples[row - 1], last_samples[row]
+        if first < 0 or last >= len(times) or np.any(np.diff(times[first:last + 1]) > max_gap_s):
+            continue
+        inside = slice(first + 1, last)
+        step_times = np.r_[video_times[row - 1], times[inside], video_times[row]]
+        step_rates = np.vstack((boundary_rates[row - 1], rates[inside], boundary_rates[row]))
+        if not np.isfinite(step_rates).all():
+            continue
+        increments = Rotation.from_rotvec(.5 * (step_rates[:-1] + step_rates[1:]) * np.diff(step_times)[:, None])
+        delta = Rotation.identity()
+        for increment in increments:
+            delta = delta * increment
+        steps[row] = rotation_imu_from_camera.T @ delta.as_matrix() @ rotation_imu_from_camera
+    return steps
