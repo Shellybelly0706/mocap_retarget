@@ -28,11 +28,12 @@ class Scene:
             for destination,source in ((self.filtered,filtered),(self.filter_states,states),(self.filter_observed,observed)):
                 for key,value in source.items():
                     if key.startswith('visual_'):destination[key.replace('visual_','mocap_',1)]=value
-            if 'glass_head_reconstruction' in self.report:
+            if 'glass_head_reconstruction' in self.report or 'object_tracking' in self.report:
                 self.filtered['mocap_camera']=self.z['mocap_camera']
                 self.filter_states['mocap_camera']=np.zeros(len(self.z['timestamp_ns']),np.uint8)
         self.smooth='mocap_camera' not in self.z
-        self.contact_physics='visual_cube_contact_smoothed' in self.z or 'mocap_cube_contact_smoothed' in self.z
+        self.visual_cube_tracking='mocap_cube_tracking' in self.z
+        self.contact_physics=not self.visual_cube_tracking and ('visual_cube_contact_smoothed' in self.z or 'mocap_cube_contact_smoothed' in self.z)
         self.known_layout='mocap_cube_layout' in self.z
         if self.known_layout:
             from utils.test_scene.cube_layout import seed_legacy_tracks
@@ -58,6 +59,8 @@ class Scene:
             cubes=self.z['visual_cube_contact_'+('smoothed' if self.smooth else 'raw')]
         if self.mode=='mocap mount' and self.contact_physics and 'mocap_cube_contact_raw' in self.z:
             cubes=self.z['mocap_cube_contact_'+('smoothed' if self.smooth else 'raw')]
+        if self.mode=='mocap mount' and self.visual_cube_tracking:
+            cubes=self.z['mocap_cube_tracking']
         return source[camera],cubes
     def set_frame(self,i):
         self.frame=i;key='world_camera' if self.mode=='imu' else 'visual_camera';cube='world_cube' if self.mode=='imu' else 'visual_cube'
@@ -182,11 +185,18 @@ class Player(PlayerSettings):
             ttk.Checkbutton(controls,text='SMPL-X skeleton',variable=self.skeleton,command=self.refresh).pack(side='left')
             ttk.Checkbutton(controls,text='Hand skeleton',variable=self.hand_skeleton,command=self.refresh).pack(side='left')
         controls=ttk.Frame(parent);controls.pack(fill='x')
-        self.physics=tk.BooleanVar(value=self.scene.contact_physics);ttk.Checkbutton(controls,text='Contact physics',variable=self.physics,command=self.refresh,state='normal' if self.scene.contact_physics else 'disabled').pack(side='left')
+        self.physics=tk.BooleanVar(value=self.scene.contact_physics)
+        self.object_tracking=tk.BooleanVar(value=self.scene.visual_cube_tracking)
+        if 'mocap_cube_tracking' in self.scene.z:
+            ttk.Checkbutton(controls,text='Visual object tracking',variable=self.object_tracking,command=self.refresh).pack(side='left')
+        else:
+            ttk.Checkbutton(controls,text='Contact physics',variable=self.physics,command=self.refresh,state='normal' if self.scene.contact_physics else 'disabled').pack(side='left')
         self.layout=tk.BooleanVar(value=self.scene.known_layout)
         if 'mocap_cube_layout' in self.scene.z:
             ttk.Checkbutton(controls,text='Initial positions',variable=self.layout,command=self.refresh).pack(side='left')
-        self.smoothing=tk.BooleanVar(value=self.scene.smooth);ttk.Checkbutton(controls,text='Smooth motion',variable=self.smoothing,command=self.refresh).pack(side='left')
+        self.smoothing=tk.BooleanVar(value=self.scene.smooth)
+        if 'mocap_cube_tracking' not in self.scene.z:
+            ttk.Checkbutton(controls,text='Smooth motion',variable=self.smoothing,command=self.refresh).pack(side='left')
         self.overlay=tk.BooleanVar(value=False);ttk.Checkbutton(controls,text='Real/sim overlay',variable=self.overlay,command=self.refresh).pack(side='left')
         labels={'imu':'imu','visual':'visual diagnostic','mocap':'mocap mount'}
         modes=[labels[m] for m in self.scene.report.get('available_camera_modes',['imu','visual'])]
@@ -198,6 +208,7 @@ class Player(PlayerSettings):
     def refresh(self):
         self.scene.show_raw=self.raw.get();self.scene.options.geomgroup[3]=int(self.glasses.get());self.scene.mode=self.mode.get();self.scene.smooth=self.smoothing.get();self.scene.contact_physics=self.physics.get()
         self.scene.known_layout=self.layout.get()
+        self.scene.visual_cube_tracking=self.object_tracking.get()
         self.scene.options.skingroup[4]=int(self.body.get())
         self.scene.show_skeleton=self.skeleton.get()
         self.scene.show_hand_skeleton=self.hand_skeleton.get()
@@ -263,7 +274,11 @@ class Player(PlayerSettings):
             if any(start <= self.index <= stop for start, stop in association.get('selected_frame_ranges', [])):
                 hands += '    ·    Estimated wrist-marker label exchange'
             rows.append('Hands:  ' + hands)
-        if self.scene.smooth:
+        if self.scene.mode == 'mocap mount' and self.scene.visual_cube_tracking:
+            states = self.scene.z['mocap_cube_tracking_state'][self.index]
+            rows.append(f'Object tracking:  {np.sum(states == 2)} moving estimates    ·    {np.sum(np.isin(states,[1,3,7]))} fixed estimates    ·    {np.sum(np.isin(states,[4,5]))} held / uncertain    ·    {np.sum(states == 6)} placement estimates')
+            rows.append('Object filtering:  Image-motion confirmation + 60 ms pose filter; mocap camera unchanged')
+        elif self.scene.smooth:
             camera_key, key = self.scene.pose_keys()
             held = int(np.sum(self.scene.filter_states[key][self.index] >= 2))
             note = '    ·    Camera jump held' if self.scene.filter_states[camera_key][self.index] == 3 else ''

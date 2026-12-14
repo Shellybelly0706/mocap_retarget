@@ -52,9 +52,16 @@ in the original Motive global frame:
 ```bash
 conda activate mocap_torch
 MUJOCO_GL=glfw python tests/visualize_test_scene.py \
-  --result data/1210/reconstruction/neon_3_hands_v18/scene \
+  --result data/1210/reconstruction/neon_3_cube_tracks_v19/scene \
   --camera-pose mocap
 ```
+
+The current replay adds image-evidence cube tracking to the unchanged v18 body,
+glasses and mocap camera. It replaces the hand/contact-mask workaround: two
+agreeing other cube tags provide a local image-motion reference. Cube motion
+requires sustained visible evidence; missing evidence is explicitly held. The
+homography never supplies a camera pose or a world correction. See
+[the rebuild command, validation and limits](docs/mounted_neon.md#image-evidence-cube-replay-v19).
 
 `mocap mount` uses Motive's reconstructed rigid-body marker positions with the
 predefined CAD mount. Raw measured marker poses and their gaps remain separate.

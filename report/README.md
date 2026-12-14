@@ -13,3 +13,5 @@ Timestamp folders use Europe/Berlin time. Open a snapshot's `index.html` for the
 - [2026-12-04_23-46-00_CET](2026-12-04_23-46-00_CET/README.md): tag/RGB fusion and stale-hold fixes for take 2 row 747 and the ending; exact before/after replay and remaining camera uncertainty.
 
 - [2026-12-05_00-12-39_CET](2026-12-05_00-12-39_CET/README.md): take 2 offline resting/contact fits, gravity settling, real/sim comparison and unresolved camera mismatch; 28 regression checks plus actual player smoke pass.
+
+- [2026-12-14_11-45-07_CET_cube_tracking_v19](2026-12-14_11-45-07_CET_cube_tracking_v19/README.md): fixed-mocap-camera cube-only tracking; startup jumps removed, overall projection validation still failed.

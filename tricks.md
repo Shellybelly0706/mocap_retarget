@@ -121,3 +121,21 @@ fonts, a consistent visual theme and short labelled status rows for playback,
 glasses/camera tracking, cubes, hands and smoothing. Separate mouse controls from
 keyboard shortcuts. Preserve uncertainty and gap labels without a dense diagnostic
 line or a large empty area below the controls.
+
+## Fixed mocap camera and cube reconstruction (2026-12-14)
+
+The user designates the mocap camera poses as ground truth. Preserve every
+camera matrix, original timestamp, camera/IMU extrinsic and intrinsic exactly.
+Do not fit, smooth, shift or visually replace that camera to improve agreement.
+The table is unchanged between 1204 and 1210, with its placement marked on the
+floor; keep the existing world table transform.
+
+The hand/contact mask was a historical workaround for flying cubes, not measured
+contact and not required for the revised object tracker. Use direct image evidence
+of cube motion, explicit observation uncertainty and rigid-object/support models.
+For the sequential placement experiment, two agreeing other cube tags can provide
+a local image reference. Such a homography tests object motion only; never convert
+it into a camera pose or a hidden world correction. Keep original PnP, masks and
+legacy caches separately inspectable. Missing evidence is held and labelled, never
+claimed as observed stationary motion. Initial layouts and supported placements
+remain priors/estimates; validate later frames and report remaining pixel errors.

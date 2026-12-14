@@ -239,3 +239,57 @@ MUJOCO_GL=glfw python tests/visualize_test_scene.py \
   --result data/1210/reconstruction/neon_3_hands_v18/scene \
   --camera-pose mocap
 ```
+
+## Image-evidence cube replay (v19)
+
+The current review result is
+`data/1210/reconstruction/neon_3_cube_tracks_v19/scene`. Its body mesh and hand fit
+remain the original `neon_3_hands_v18` cache. Rebuild only the cube layer with:
+
+```bash
+python tests/reconstruct_cube_tracks.py \
+  --result data/1210/reconstruction/neon_3_hands_v18/scene \
+  --output data/1210/reconstruction/NEW_CUBE_RUN/scene
+MUJOCO_GL=glfw python tests/visualize_test_scene.py \
+  --result data/1210/reconstruction/NEW_CUBE_RUN/scene --camera-pose mocap
+```
+
+The mocap camera is user-designated ground truth: all camera/IMU/glasses arrays,
+intrinsics, extrinsics, timestamps and original cube observations remain unchanged.
+The exporter verifies every original NPZ array after writing the new cache.
+There is no camera refit, visual camera replacement or timing correction.
+
+The old image hand/contact mask falsely entered handling at rows 4 and 76 while
+recorded hands were far from the cubes, followed by unsupported release/placement
+jumps. The new path never calls that mask or the legacy contact simulator. It
+tests a cube's image motion against at least two agreeing other cube tags using
+complete-tag robust homography hypotheses. This is a local image-motion reference
+for the sequential placement task; it is never converted into camera motion or
+a 3-D world correction. Four consecutive motion candidates are required.
+
+The supplied initial positions remain explicitly prior-based world holds until
+image evidence confirms movement. Moving observations use the existing rigid-cube
+PnP results with source-time position/rotation filtering and bounded changes.
+Missing evidence remains held/uncertain. After six quiet image samples, a supported
+upright pose is tested against those corners with the **fixed** camera. A large
+measured height discrepancy prevents quiet airborne objects from being forced onto
+the table. Later placements are fitted, not snapped to the initial target grid.
+
+`Visual object tracking` starts enabled; turning it off displays the original
+cube observation/hold layer. Legacy contact caches remain preserved in the source
+result and exported arrays but are not active in this path. Pose regularization
+uses a 60 ms time constant, an eight-frame visual reference and four-frame motion
+confirmation; these introduce estimation delay without shifting timestamps.
+
+The actual 774-frame replay was checked at 20 frames. The first 300 frames retain
+exactly constant initial cube poses; the old large-red/blue tracks had maximum
+27.6/24.6 cm single-frame startup jumps. Six later manipulation sequences were
+recognized, and the rebuilt lifts span about 5.3–6.9 cm above oriented-box support.
+These are estimator checks, not independent metric accuracy. Two or more objects
+moving together, insufficient reference tags, blur and occlusion remain uncertain.
+
+The original table/RGB comparison still **fails**: median 50.53 px and p95
+220.73 px over 294 outline frames at 640-pixel width. That metric is unchanged
+because the camera and table transforms were preserved. Stable cubes do not make
+the overall real-to-sim geometry an accuracy pass. Keep the original result and
+review the same-frame comparison before interpreting world positions as accurate.

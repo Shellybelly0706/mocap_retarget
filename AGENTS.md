@@ -35,3 +35,14 @@ Save fresh derived output in ignored data/ and comparisons in timestamped report
 folders. Do not overwrite historical results. Run relevant unit checks and actual
 recording comparisons, report failures honestly; a low fitted table residual
 alone is not independent camera or cube accuracy.
+
+## Current camera and cube constraints
+
+The user designates the mocap-based camera pose as ground truth. Preserve its
+matrices, timing and camera/IMU geometry exactly; do not fit or visually replace
+that pose. The table remained at the same floor-marked placement for 1210.
+The hand/contact mask was a historical workaround, not a required input to the
+new cube tracker. Use explicit cube-image motion evidence and report ambiguous
+reference/occlusion cases. A local image homography may classify object motion,
+but must never become a camera pose or hidden world correction. Preserve raw
+PnP and prior results, and report remaining real/sim projection failures.
