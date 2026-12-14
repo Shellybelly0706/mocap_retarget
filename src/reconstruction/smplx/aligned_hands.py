@@ -4,7 +4,8 @@ from dataclasses import asdict
 from pathlib import Path
 import numpy as np
 from common.paths import SMPLX_ASSETS_DIR
-from preprocessing.markers.layout_io import atomic_json_write,sha256_file
+from preprocessing.markers.layout_io import atomic_json_write, read_json, sha256_file
+from reconstruction.smplx.marker_offsets import with_marker_standoff
 
 
 def export_aligned_body(result,reference_cache,output,*,device='auto'):
@@ -56,25 +57,28 @@ def reconstruct_aligned_hands(body_directory,c3d,layout,output,*,device='auto',i
     model_path=SMPLX_ASSETS_DIR/'SMPLX_NEUTRAL.npz'
     if sha256_file(model_path)!=source_report['model_sha256']:
         raise ValueError('Neutral SMPL-X model changed since the source body fit')
-    data=prepare_hand_inputs(body_directory/'smplx_fit.npz',c3d,layout,model_path,
+    layout_configuration = with_marker_standoff(read_json(layout))
+    layout_configuration['marker_standoff'].update(source_layout=str(layout.resolve()),
+        source_layout_sha256=sha256_file(layout))
+    effective_layout = output / 'marker_layout.json'
+    atomic_json_write(effective_layout, layout_configuration)
+    data=prepare_hand_inputs(body_directory/'smplx_fit.npz',c3d,effective_layout,model_path,
         subject_prefix='Skeleton_Wen',allow_provisional_layout=True,
         gap_settings=GapFillSettings(maximum_gap_frames=4),align_wrist_markers=True,resolve_wrist_exchange=True)
     settings=HandFitSettings(iterations=iterations,polish_iterations=20,batch_size=128,overlap=16)
     atomic_json_write(output/'staged_hand_report.json',{**data.report,'fit_completed':False,'settings':asdict(settings)})
     result,hand_report=fit_staged_hands(data,model_path,settings,device=device)
     from reconstruction.smplx.arm_refinement import refine_marker_arms
-    layout_configuration=json.loads(layout.read_text())
     result,arm_report=refine_marker_arms(result,layout_configuration,model_path,device=device)
     native=export_aligned_body(result,body_directory/'body_global.npz',output/'body_global.npz',device=device)
     # Refresh reported marker predictions from the actual final skin, not the preceding finger-only fit.
     with np.load(model_path) as archive:faces=archive['f']
-    indices={k:v for group in layout_configuration['markersets'] for k,v in group['indices'].items()}
-    ids=np.array([indices[label] for label in data.marker_labels])
+    ids = data.vertex_ids
     marker_faces=np.array([faces[np.flatnonzero(np.any(faces==vertex,axis=1))[0]] for vertex in ids])
     triangles=native[:,marker_faces]
     normals=np.cross(triangles[:,:,1]-triangles[:,:,0],triangles[:,:,2]-triangles[:,:,0])
     normals/=np.linalg.norm(normals,axis=-1,keepdims=True)
-    predicted=native[:,ids]+.01*normals
+    predicted = native[:, ids] + data.skin_offsets[None, :, None] * normals
     result['staged_hand_model_marker_positions']=predicted
     from reconstruction.smplx.kinematics import shaped_template_and_joints,global_joint_motion
     with np.load(model_path) as archive:
@@ -92,7 +96,7 @@ def reconstruct_aligned_hands(body_directory,c3d,layout,output,*,device='auto',i
         adaptation='Exact aligned rows, explicit wrist-track association estimates, 1 cm standoff and joint arm/wrist refinement; no RGB correction or fitted lag')
     atomic_json_write(output/'staged_hand_report.json',hand_report)
     per_marker={label:error_statistics(result['staged_hand_model_marker_positions'][:,i:i+1],data.observed_world[:,i:i+1],data.observed_valid[:,i:i+1]) for i,label in enumerate(data.marker_labels)}
-    marker_standoff={'distance_m':.01,'reference':'marker centre to skin surface','direction':'local outward normal'}
+    marker_standoff = layout_configuration['marker_standoff']
     report={**source_report,'body_global':str((output/'body_global.npz').resolve()),'fit_completed':True,
         'finger_optimization_active':[True,True],'marker_standoff':marker_standoff,
         'finger_mapping':{'layout':str(layout.resolve()),'status':'user-confirmed identities; nominal estimated attachments','sha256':sha256_file(layout)},
@@ -102,5 +106,4 @@ def reconstruct_aligned_hands(body_directory,c3d,layout,output,*,device='auto',i
         'staged_hand_report':str((output/'staged_hand_report.json').resolve()),'hand_reconstruction':hand_report,
         'limitations':['Source torso/head/shape preserved; arm/wrist anatomy and track associations are estimates.','Sparse dorsal markers do not identify all joint angles independently.','Existing RGB/mocap camera registration error is not corrected by hand fitting.']}
     atomic_json_write(output/'fitting_report.json',report)
-    atomic_json_write(output/'marker_layout.json',json.loads(layout.read_text()))
     (output/'INCOMPLETE').unlink();return report

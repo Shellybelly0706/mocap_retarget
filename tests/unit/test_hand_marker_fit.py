@@ -49,7 +49,7 @@ class HandMarkerFitTests(unittest.TestCase):
         with np.load(ROOT/'assets/avatar/smplx/SMPLX_NEUTRAL.npz') as model:faces=model['f']
         with np.load(BODY/'body_global.npz') as mesh,np.load(BODY/'smplx_fit.npz') as fit:
             registration=mesh['C3D_to_Motive_global']
-            for frame in (351,728):
+            for frame in (351, 728, 744):
                 vertices=mesh['vertices'][frame]
                 for col,label in enumerate(fit['staged_hand_marker_labels']):
                     vertex=ids[str(label)];tri=vertices[faces[np.flatnonzero(np.any(faces==vertex,axis=1))[0]]]
@@ -58,6 +58,7 @@ class HandMarkerFitTests(unittest.TestCase):
                     predicted=fit['staged_hand_model_marker_positions'][frame,col]
                     world=(predicted@SMPLX_TO_MUJOCO.T)@registration[:3,:3].T+registration[:3,3]
                     np.testing.assert_allclose(skin_marker,world,atol=2e-5)
+                    self.assertAlmostEqual(float(np.linalg.norm(vertices[vertex] - world)), .01, places=5)
 
     @unittest.skipUnless(os.environ.get('MOCAP_GUI_TESTS')=='1','requires GUI opt-in')
     def test_translucent_hand_skeleton_toggle_controls_both_views(self):

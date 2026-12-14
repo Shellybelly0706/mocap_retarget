@@ -1,6 +1,8 @@
 """Joint arm/wrist refinement with fixed torso, head, shape and finger articulation."""
 import numpy as np
 
+from reconstruction.smplx.marker_offsets import MARKER_STANDOFF_M
+
 ARM_JOINTS=(16,17,18,19,20,21)
 
 
@@ -54,7 +56,7 @@ def refine_marker_arms(result,layout,model_path,*,device='auto',iterations=140):
             left_hand_pose=hands[sl,0],right_hand_pose=hands[sl,1],transl=trans[sl])
         triangles=output.vertices[:,attachments]
         normal=torch.nn.functional.normalize(torch.cross(triangles[:,:,1]-triangles[:,:,0],triangles[:,:,2]-triangles[:,:,0],dim=-1),dim=-1)
-        predicted=(triangles*bary[None,:,:,None]).sum(dim=2)+.01*normal
+        predicted=(triangles*bary[None,:,:,None]).sum(dim=2) + MARKER_STANDOFF_M * normal
         return output,predicted
     accumulated=torch.zeros_like(base);total=torch.zeros((len(base),1,1),device=chosen);windows=[]
     for start in range(0,len(base),80):
