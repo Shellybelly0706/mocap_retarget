@@ -24,6 +24,46 @@ from utils.smplx.neutral import load_neutral_model, retarget_neutral
 from utils.smplx.semantic_hand import hand_fingertip_vertex_ids
 
 
+def smplx_collision_radius(joint_index: int) -> float:
+    """Return a conservative collision radius in metres for an SMPL-X joint.
+
+    These radii define a kinematic contact proxy, not a subject-specific body
+    reconstruction.  Face joints are deliberately excluded because the head
+    sphere already covers them.
+    """
+    if not 0 <= joint_index < 55:
+        raise IndexError("SMPL-X joint index must be in [0, 54]")
+    if joint_index in {22, 23, 24}:
+        return 0.0
+    if joint_index >= 25:
+        return 0.009
+    radii = {
+        0: 0.105,
+        1: 0.075,
+        2: 0.075,
+        3: 0.100,
+        4: 0.060,
+        5: 0.060,
+        6: 0.105,
+        7: 0.045,
+        8: 0.045,
+        9: 0.105,
+        10: 0.045,
+        11: 0.045,
+        12: 0.060,
+        13: 0.055,
+        14: 0.055,
+        15: 0.095,
+        16: 0.060,
+        17: 0.060,
+        18: 0.045,
+        19: 0.045,
+        20: 0.032,
+        21: 0.032,
+    }
+    return radii[joint_index]
+
+
 def front_camera_azimuth(
     left_shoulder: np.ndarray,
     right_shoulder: np.ndarray,
@@ -152,6 +192,7 @@ class RecordingScene:
         self.free_joint_tracks = []
         self.segment_geoms = []
         self.skeleton_geom_names = []
+        self.smplx_collision_geom_names = []
         bones = session.bones
         root_name = next(iter(bones))
         self.skeleton_names = []
@@ -304,6 +345,12 @@ class RecordingScene:
                     emphasized=True,
                     timeline=("motion" if fitted_result_path else "aligned"),
                 )
+            self._add_smplx_collision_proxies(
+                world,
+                skin_positions,
+                avatar.parents,
+                timeline=("motion" if fitted_result_path else "aligned"),
+            )
             joints = [
                 self._body(
                     world,
@@ -440,6 +487,7 @@ class RecordingScene:
             or fitted_result_path is not None
             or skeleton_source == "smplx"
         )
+        self.options.geomgroup[1] = 0
         self.options.geomgroup[3] = 0
         self.options.geomgroup[4] = 1
         self.options.skingroup[4] = 1
@@ -533,6 +581,131 @@ class RecordingScene:
             )
             self.skeleton_geom_names.append(geom_name)
             self.segment_geoms.append((geom_name, lengths / 2, timeline))
+
+    def _add_smplx_collision_proxies(
+        self,
+        world,
+        positions: np.ndarray,
+        parents: np.ndarray,
+        *,
+        timeline: str,
+    ) -> None:
+        """Add moving sphere/capsule contact proxies for the rendered SMPL-X."""
+        positions = np.asarray(positions, dtype=np.float64)
+        parents = np.asarray(parents, dtype=np.int64)
+        if positions.ndim != 3 or positions.shape[1:] != (55, 3):
+            raise ValueError("SMPL-X collision positions must have shape (F, 55, 3)")
+        if parents.shape != (55,):
+            raise ValueError("SMPL-X collision parents must have shape (55,)")
+        visible = np.ones(55, dtype=bool)
+        if self.upper_body_only:
+            visible[list(LOWER_BODY_JOINTS)] = False
+        visible[[22, 23, 24]] = False
+        color = "0.10 0.85 0.95 0.22"
+        for index in range(55):
+            if not visible[index]:
+                continue
+            radius = smplx_collision_radius(index)
+            body = self._body(
+                world,
+                f"smplx_collision_node_{index:02d}",
+                positions[:, index],
+                timeline=timeline,
+            )
+            joint_name = f"smplx_collision_joint_{index:02d}"
+            ET.SubElement(
+                body,
+                "geom",
+                name=joint_name,
+                type="sphere",
+                size=str(radius),
+                rgba=color,
+                group="1",
+                contype="2",
+                conaffinity="1",
+                friction="1.0 0.01 0.002",
+            )
+            self.smplx_collision_geom_names.append(joint_name)
+
+            parent = int(parents[index])
+            if parent < 0 or not visible[parent]:
+                continue
+            if parent >= index:
+                raise ValueError(
+                    f"Invalid SMPL-X collision parent {parent} for joint {index}"
+                )
+            vector = positions[:, index] - positions[:, parent]
+            lengths = np.linalg.norm(vector, axis=1)
+            if np.any(lengths < 1e-9):
+                continue
+            segment = self._body(
+                world,
+                f"smplx_collision_segment_{index:02d}",
+                0.5 * (positions[:, parent] + positions[:, index]),
+                quaternions_aligning_z(vector),
+                timeline=timeline,
+            )
+            link_name = f"smplx_collision_link_{index:02d}"
+            link_radius = 0.72 * min(radius, smplx_collision_radius(parent))
+            ET.SubElement(
+                segment,
+                "geom",
+                name=link_name,
+                type="capsule",
+                size=f"{link_radius} {lengths[0] / 2}",
+                rgba=color,
+                group="1",
+                contype="2",
+                conaffinity="1",
+                friction="1.0 0.01 0.002",
+            )
+            self.smplx_collision_geom_names.append(link_name)
+            self.segment_geoms.append((link_name, lengths / 2, timeline))
+
+        for side, indices in (
+            ("left", [20, 25, 28, 31, 34, 37]),
+            ("right", [21, 40, 43, 46, 49, 52]),
+        ):
+            palm_positions = positions[:, indices].mean(axis=1)
+            body = self._body(
+                world,
+                f"smplx_collision_{side}_palm_body",
+                palm_positions,
+                timeline=timeline,
+            )
+            name = f"smplx_collision_{side}_palm"
+            ET.SubElement(
+                body,
+                "geom",
+                name=name,
+                type="sphere",
+                size="0.038",
+                rgba=color,
+                group="1",
+                contype="2",
+                conaffinity="1",
+                friction="1.0 0.01 0.002",
+            )
+            self.smplx_collision_geom_names.append(name)
+
+    def set_collision_visibility(self, visible: bool) -> None:
+        """Show or hide translucent collision proxies without changing contact."""
+        self.options.geomgroup[1] = int(visible)
+        if not visible:
+            return
+        for geom_id in range(self.model.ngeom):
+            if self.model.geom_group[geom_id] != 1:
+                continue
+            if not (
+                self.model.geom_contype[geom_id]
+                or self.model.geom_conaffinity[geom_id]
+            ):
+                continue
+            if self.model.geom_rgba[geom_id, 3] == 0:
+                if self.model.geom_contype[geom_id] == 2:
+                    self.model.geom_rgba[geom_id] = [0.10, 0.85, 0.95, 0.22]
+                else:
+                    self.model.geom_rgba[geom_id] = [1.00, 0.45, 0.10, 0.20]
 
     def _body(self, world, name, positions, quats=None, *, timeline="aligned"):
         if timeline not in {"aligned", "motion"}:

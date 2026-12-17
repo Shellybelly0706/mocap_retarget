@@ -315,8 +315,8 @@ def _add_right_hand_contact_proxies(scene, world) -> None:
                 type="capsule",
                 size=f"{segment_radius} {lengths[0] / 2}",
                 rgba="0 0 0 0",
-                group="3",
-                contype="1",
+                group="1",
+                contype="2",
                 conaffinity="1",
                 friction="1.1 0.012 0.002",
             )
@@ -336,8 +336,8 @@ def _add_right_hand_contact_proxies(scene, world) -> None:
             type="sphere",
             size=str(tip_radius),
             rgba="0 0 0 0",
-            group="3",
-            contype="1",
+            group="1",
+            contype="2",
             conaffinity="1",
             friction="1.1 0.012 0.002",
         )
@@ -391,7 +391,11 @@ def _carrot_static_penetration(scene, carrot: str) -> float:
         )
         if not collision_names.intersection(pair):
             continue
-        if any(name and name.startswith("right_") for name in pair):
+        if any(
+            name
+            and (name.startswith("right_") or name.startswith("smplx_collision_"))
+            for name in pair
+        ):
             continue
         if any(
             name
@@ -402,6 +406,142 @@ def _carrot_static_penetration(scene, carrot: str) -> float:
             continue
         worst = min(worst, float(contact.dist))
     return worst
+
+
+def resolve_carrot_static_penetrations(
+    scene,
+    carrot_tracks: dict[str, tuple[np.ndarray, np.ndarray]],
+    *,
+    penetration_tolerance_m: float = 0.0005,
+    maximum_lift_m: float = 0.20,
+    bisection_iterations: int = 16,
+) -> list[dict]:
+    """Minimally lift carrot frames that penetrate the static table or cups.
+
+    Playback writes exact fitted/object poses into MuJoCo, so mass and friction
+    cannot resolve an overlap by themselves.  This post-process preserves each
+    carrot's horizontal hand-guided path and orientation while finding the
+    smallest world-Z correction that satisfies the static collision geometry.
+    Every native fitted-motion row is checked; no interpolated playback rows are
+    invented.
+    """
+    if penetration_tolerance_m < 0:
+        raise ValueError("penetration_tolerance_m must be nonnegative")
+    if maximum_lift_m <= 0:
+        raise ValueError("maximum_lift_m must be positive")
+    if bisection_iterations < 1:
+        raise ValueError("bisection_iterations must be positive")
+    expected_frames = len(scene.motion_times)
+    aligned_indices = np.asarray(scene.aligned_motion_indices, dtype=np.int64)
+    if len(aligned_indices) == 0:
+        raise ValueError("The scene has no aligned motion indices")
+    original_frame = scene.frame
+    original_motion_frame = scene.motion_frame
+    reports = []
+    try:
+        for carrot, (positions, quaternions) in sorted(carrot_tracks.items()):
+            positions = np.asarray(positions)
+            quaternions = np.asarray(quaternions)
+            if positions.shape != (expected_frames, 3):
+                raise ValueError(
+                    f"{carrot} positions must have shape {(expected_frames, 3)}"
+                )
+            if quaternions.shape != (expected_frames, 4):
+                raise ValueError(
+                    f"{carrot} quaternions must have shape {(expected_frames, 4)}"
+                )
+            corrected = 0
+            maximum_applied_lift = 0.0
+            worst_before = 0.0
+            worst_after = 0.0
+            pose_changed = np.zeros(expected_frames, dtype=bool)
+            if expected_frames > 1:
+                pose_changed[1:] = (
+                    np.linalg.norm(np.diff(positions, axis=0), axis=1) > 1e-12
+                ) | (
+                    np.linalg.norm(np.diff(quaternions, axis=0), axis=1) > 1e-12
+                )
+            starts = np.flatnonzero(pose_changed)
+            starts = np.concatenate(([0], starts))
+            ends = np.concatenate((starts[1:], [expected_frames]))
+            for run_start, run_end in zip(starts, ends):
+                motion_frame = int(run_start)
+                aligned_frame = int(
+                    np.clip(
+                        np.searchsorted(
+                            aligned_indices, motion_frame, side="right"
+                        )
+                        - 1,
+                        0,
+                        len(aligned_indices) - 1,
+                    )
+                )
+                scene.set_frame(aligned_frame, motion_frame=motion_frame)
+                before = _carrot_static_penetration(scene, carrot)
+                worst_before = min(worst_before, before)
+                if before >= -penetration_tolerance_m:
+                    continue
+
+                base_z = float(positions[motion_frame, 2])
+                lower = 0.0
+                upper = max(0.002, -before + penetration_tolerance_m)
+                resolved = False
+                while upper <= maximum_lift_m + 1e-12:
+                    positions[motion_frame, 2] = base_z + upper
+                    scene.set_frame(aligned_frame, motion_frame=motion_frame)
+                    if _carrot_static_penetration(scene, carrot) >= -penetration_tolerance_m:
+                        resolved = True
+                        break
+                    upper *= 2.0
+                if not resolved:
+                    positions[motion_frame, 2] = base_z
+                    raise ValueError(
+                        f"Cannot resolve {carrot} static penetration at motion frame "
+                        f"{motion_frame} with at most {maximum_lift_m*1000:.1f} mm lift"
+                    )
+
+                upper = min(upper, maximum_lift_m)
+                for _ in range(bisection_iterations):
+                    middle = 0.5 * (lower + upper)
+                    positions[motion_frame, 2] = base_z + middle
+                    scene.set_frame(aligned_frame, motion_frame=motion_frame)
+                    if _carrot_static_penetration(scene, carrot) < -penetration_tolerance_m:
+                        lower = middle
+                    else:
+                        upper = middle
+                # Keep the known-feasible side of the bracket plus a small
+                # numerical margin for MuJoCo contact generation.
+                lift = min(maximum_lift_m, upper + 1e-5)
+                positions[run_start:run_end, 2] = base_z + lift
+                scene.set_frame(aligned_frame, motion_frame=motion_frame)
+                after = _carrot_static_penetration(scene, carrot)
+                if after < -penetration_tolerance_m:
+                    raise ValueError(
+                        f"{carrot} collision correction remained penetrating at "
+                        f"motion frame {motion_frame}: {after*1000:.3f} mm"
+                    )
+                corrected += int(run_end - run_start)
+                maximum_applied_lift = max(maximum_applied_lift, lift)
+                worst_after = min(worst_after, after)
+            reports.append(
+                {
+                    "carrot": carrot,
+                    "checked_motion_frames": expected_frames,
+                    "checked_pose_groups": int(len(starts)),
+                    "corrected_motion_frames": corrected,
+                    "penetration_tolerance_m": float(penetration_tolerance_m),
+                    "maximum_lift_m": float(maximum_applied_lift),
+                    "worst_before_m": float(worst_before),
+                    "worst_after_m": float(worst_after),
+                    "policy": (
+                        "minimum world-Z lift with fixed horizontal position and "
+                        "orientation"
+                    ),
+                }
+            )
+    finally:
+        scene.set_frame(original_frame, motion_frame=original_motion_frame)
+    return reports
 
 
 def palm_translation_positions(
@@ -906,7 +1046,14 @@ def validate_transfer_collisions(
                         scene.model.geom(contact.geom1).name,
                         scene.model.geom(contact.geom2).name,
                     )
-                    if any(name and name.startswith("right_") for name in pair):
+                    if any(
+                        name
+                        and (
+                            name.startswith("right_")
+                            or name.startswith("smplx_collision_")
+                        )
+                        for name in pair
+                    ):
                         continue
                     other_carrot = any(
                         name

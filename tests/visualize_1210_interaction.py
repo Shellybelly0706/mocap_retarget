@@ -145,6 +145,7 @@ def main() -> int:
         build_carrot_tracks,
         load_interaction_trajectory,
         register_table_from_camera_positions,
+        resolve_carrot_static_penetrations,
         save_interaction_artifacts,
         validate_transfer_collisions,
     )
@@ -183,6 +184,11 @@ def main() -> int:
     parser.add_argument("--render", type=Path, help="save one paired PNG and exit")
     parser.add_argument(
         "--check-only", action="store_true", help="build and validate without GUI"
+    )
+    parser.add_argument(
+        "--show-collisions",
+        action="store_true",
+        help="show translucent object and SMPL-X collision proxies",
     )
     parser.add_argument(
         "--rebuild-interaction",
@@ -259,6 +265,7 @@ def main() -> int:
             trajectory_cache, scene, carrot_tracks, registration
         )
     add_tabletop_interaction(scene, args.table_scene, registration, carrot_tracks)
+    scene.set_collision_visibility(args.show_collisions)
     if use_cache:
         if not report_cache.is_file():
             raise FileNotFoundError(
@@ -273,6 +280,12 @@ def main() -> int:
             transfers,
             initial_cups={"D": "D", "E": "E", "F": "F"},
         )
+    penetration_tolerance_m = 0.0005
+    penetration_resolution = resolve_carrot_static_penetrations(
+        scene,
+        carrot_tracks,
+        penetration_tolerance_m=penetration_tolerance_m,
+    )
 
     table_top = registration.translation_world_from_table_m + np.array([0.0, 0.0, 0.75])
     torso = np.median(scene.skeleton_positions[:, [0, 12, 15]].reshape(-1, 3), axis=0)
@@ -290,7 +303,10 @@ def main() -> int:
     scene.camera.elevation = -22.0
     scene.set_frame(args.frame)
     collision_validation = validate_transfer_collisions(
-        scene, transfers, strict=args.check_only
+        scene,
+        transfers,
+        penetration_tolerance_m=penetration_tolerance_m,
+        strict=True,
     )
 
     provenance = {
@@ -310,6 +326,7 @@ def main() -> int:
         "table_scene_sha256": sha256(args.table_scene),
         "camera_calibration": str(args.calibration.resolve()),
         "camera_calibration_sha256": sha256(args.calibration),
+        "collision_resolution": penetration_resolution,
     }
     trajectory_path, report_path = save_interaction_artifacts(
         args.output_directory,
@@ -333,8 +350,21 @@ def main() -> int:
         contact_frames.update((spec[3], (spec[3] + spec[4]) // 2, spec[4]))
     for frame in sorted(contact_frames):
         scene.set_frame(frame)
-        distances = [contact.dist for contact in scene.data.contact]
-        contact_summary.append((frame, scene.data.ncon, min(distances, default=0.0)))
+        worst_contact = min(
+            scene.data.contact,
+            key=lambda contact: float(contact.dist),
+            default=None,
+        )
+        worst_distance = float(worst_contact.dist) if worst_contact is not None else 0.0
+        worst_pair = (
+            (
+                scene.model.geom(worst_contact.geom1).name,
+                scene.model.geom(worst_contact.geom2).name,
+            )
+            if worst_contact is not None
+            else (None, None)
+        )
+        contact_summary.append((frame, scene.data.ncon, worst_distance, worst_pair))
     scene.set_frame(initial_frame)
     print(
         f"Table registration: yaw={np.degrees(np.arctan2(registration.rotation_world_from_table[1,0], registration.rotation_world_from_table[0,0])):.2f} deg, "
@@ -350,8 +380,8 @@ def main() -> int:
         f"overlay labels: {args.hand_annotations}"
     )
     print("Contact keyframes:", ", ".join(
-        f"{frame}:n={count},min={distance*1000:.2f}mm"
-        for frame, count, distance in contact_summary
+        f"{frame}:n={count},min={distance*1000:.2f}mm,pair={pair}"
+        for frame, count, distance, pair in contact_summary
     ))
     print(
         "Transfer collision scan:",
@@ -359,6 +389,14 @@ def main() -> int:
             f"{item['carrot']}:{item['source_cup']}->{item['target_cup']}="
             f"{item['worst_signed_distance_m']*1000:.2f}mm"
             for item in collision_validation
+        ),
+    )
+    print(
+        "Collision correction:",
+        ", ".join(
+            f"{item['carrot']}={item['corrected_motion_frames']} frames,"
+            f" max lift {item['maximum_lift_m']*1000:.2f}mm"
+            for item in penetration_resolution
         ),
     )
     print("Trajectory:", trajectory_path)

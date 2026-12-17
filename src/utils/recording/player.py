@@ -91,6 +91,9 @@ class RecordingPlayer:
         self.skeleton_visible = tk.BooleanVar(value=bool(scene.options.geomgroup[2]))
         self.skin_visible = tk.BooleanVar(value=bool(scene.options.skingroup[4]))
         self.markers_visible = tk.BooleanVar(value=False)
+        self.collisions_visible = tk.BooleanVar(
+            value=bool(scene.options.geomgroup[1])
+        )
         self.annotation_hand = tk.StringVar(value="right")
         self.annotation_confidence = tk.StringVar(value="1.0")
         self.annotation_status = tk.StringVar()
@@ -150,6 +153,7 @@ class RecordingPlayer:
             (scene.skeleton_label, self.skeleton_visible),
             ("Avatar skin", self.skin_visible),
             ("Raw markers", self.markers_visible),
+            ("Collision proxies", self.collisions_visible),
         ):
             ttk.Checkbutton(
                 debug, text=label, variable=variable, command=self.refresh
@@ -306,6 +310,7 @@ class RecordingPlayer:
         self.scene.use_imu = self.imu_orientation.get()
         self.scene.options.geomgroup[2] = int(self.skeleton_visible.get())
         self.scene.options.geomgroup[3] = int(self.markers_visible.get())
+        self.scene.set_collision_visibility(self.collisions_visible.get())
         self.scene.options.skingroup[4] = int(self.skin_visible.get())
         self.scene.set_frame(self.index, motion_frame=self.motion_index)
         if draw_video:

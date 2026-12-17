@@ -279,7 +279,7 @@ def cup_collision_geoms(segments: int = 32) -> str:
     panels: list[str] = [
         f'<geom type="cylinder" pos="0 0 {CUP_BOTTOM_THICKNESS_M / 2:.8g}" '
         f'size="{outer_bottom:.8g} {CUP_BOTTOM_THICKNESS_M / 2:.8g}" '
-        'rgba="0 0 0 0" group="3" contype="1" conaffinity="1" '
+        'rgba="0 0 0 0" group="1" contype="1" conaffinity="3" '
         'friction="1.2 0.015 0.002"/>'
     ]
     for index in range(segments):
@@ -297,7 +297,7 @@ def cup_collision_geoms(segments: int = 32) -> str:
         panels.append(
             f'<geom type="box" pos="{xml_vector(centre)}" quat="{xml_vector(quaternion)}" '
             f'size="{panel_half_width:.8g} {CUP_WALL_THICKNESS_M / 2:.8g} {wall_length / 2:.8g}" '
-            'rgba="0 0 0 0" group="3" contype="1" conaffinity="1" '
+            'rgba="0 0 0 0" group="1" contype="1" conaffinity="3" '
             'friction="1.2 0.015 0.002"/>'
         )
     return "\n      ".join(panels)
@@ -400,7 +400,10 @@ def build_mjcf(output_dir: Path, include_carrots: bool) -> str:
       <geom type="mesh" mesh="carrot_leaves_mesh" material="carrot_leaves" contype="0" conaffinity="0" mass="0"/>
       <!-- MuJoCo uses the root's convex hull as its physical collision volume. -->
       <geom name="carrot_{label}_collision" type="mesh" mesh="carrot_root_mesh"
-            rgba="0 0 0 0" group="3" contype="1" conaffinity="1" mass="0.060"
+            rgba="0 0 0 0" group="1" contype="1" conaffinity="3" mass="0.060"
+            friction="1.1 0.012 0.002" solref="0.008 1" solimp="0.98 0.995 0.001"/>
+      <geom name="carrot_{label}_leaves_collision" type="mesh" mesh="carrot_leaves_mesh"
+            rgba="0 0 0 0" group="1" contype="1" conaffinity="3" mass="0"
             friction="1.1 0.012 0.002" solref="0.008 1" solimp="0.98 0.995 0.001"/>
     </body>'''
             )
@@ -436,11 +439,11 @@ def build_mjcf(output_dir: Path, include_carrots: bool) -> str:
     <light pos="-0.7 -0.8 1.8" dir="0.4 0.35 -1" diffuse="0.82 0.80 0.76" castshadow="true"/>
     <light pos="0.8 0.3 1.4" dir="-0.5 -0.2 -1" diffuse="0.30 0.34 0.40"/>
     <geom name="floor" type="plane" size="1.4 1.4 0.01" material="floor_mat"/>
-    <geom name="tabletop" type="box" pos="0 0 {TABLETOP_Z_M - TABLETOP_THICKNESS_M / 2:.6f}" size="{TABLE_LENGTH_M / 2:.6f} {TABLE_WIDTH_M / 2:.6f} {TABLETOP_THICKNESS_M / 2:.6f}" material="table_white" friction="1.0 0.01 0.002"/>
-    <geom name="leg_near_right" type="box" pos="0.405 -0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white"/>
-    <geom name="leg_near_left" type="box" pos="-0.405 -0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white"/>
-    <geom name="leg_far_right" type="box" pos="0.405 0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white"/>
-    <geom name="leg_far_left" type="box" pos="-0.405 0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white"/>
+    <geom name="tabletop" type="box" pos="0 0 {TABLETOP_Z_M - TABLETOP_THICKNESS_M / 2:.6f}" size="{TABLE_LENGTH_M / 2:.6f} {TABLE_WIDTH_M / 2:.6f} {TABLETOP_THICKNESS_M / 2:.6f}" material="table_white" contype="1" conaffinity="3" friction="1.0 0.01 0.002"/>
+    <geom name="leg_near_right" type="box" pos="0.405 -0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white" contype="1" conaffinity="3"/>
+    <geom name="leg_near_left" type="box" pos="-0.405 -0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white" contype="1" conaffinity="3"/>
+    <geom name="leg_far_right" type="box" pos="0.405 0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white" contype="1" conaffinity="3"/>
+    <geom name="leg_far_left" type="box" pos="-0.405 0.255 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" size="0.0225 0.0225 {(TABLETOP_Z_M - TABLETOP_THICKNESS_M) / 2:.6f}" material="leg_white" contype="1" conaffinity="3"/>
     {cups}
     {carrot_bodies}
     <camera name="overview" pos="1.15 -1.30 1.35" xyaxes="0.749 0.662 0 -0.354 0.401 0.845"/>
@@ -496,8 +499,8 @@ smaller +X/+Y tilt. These remain image-derived poses rather than measured 6-DoF
 ground truth.
 
 Each cup uses 32 convex tapered wall panels plus a solid bottom for collision;
-each carrot root uses its convex mesh hull. The visible cup and carrot meshes
-remain separate from the transparent collision geoms.
+each carrot uses separate convex root and leaf hulls. The visible cup and carrot
+meshes remain separate from the transparent collision geoms.
 
 `visualize_desk_scene.py` performs a 2.5 s contact settle before opening the
 window. Add `--simulate` to continue stepping the collision dynamics while the
@@ -517,6 +520,10 @@ aligned Neon frame {SOURCE_FRAME}, not independently surveyed measurements.
 The tabletop height (75 cm), 3 cm slab thickness and four legs are visualization
 assumptions because only tabletop length and width were supplied. They do not
 affect cup coordinates relative to the tabletop.
+
+The tabletop slab, four legs and all cup wall/bottom panels are collision-enabled.
+Object collision geoms use `contype=1, conaffinity=3`, allowing object-object and
+SMPL-X-object contact while the SMPL-X proxy can suppress self-collision.
 
 ## Files and visualization
 

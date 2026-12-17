@@ -118,6 +118,15 @@ the target cup. While a carrot is in a cup, its collision-settled pose and the
 cup/carrot collision proxies are used. Validation scans every aligned transfer
 frame for cup/table penetration.
 
+The combined scene also adds sphere/capsule collision proxies to the fitted
+SMPL-X torso, head, arms, palms and fingers (and legs in full-body mode). Human
+proxies contact the table, cups and both carrot root/leaf hulls without producing
+SMPL-X self-collisions. Use `--show-collisions` or the player's **Collision
+proxies** checkbox to display them. Orange proxies are scene objects and cyan
+proxies are SMPL-X. Playback is kinematically driven, so contacts support
+distance/contact diagnostics but do not physically correct a saved pose or
+trajectory that penetrates another object.
+
 The table pose uses calibrated cup-rim PnP camera centres from aligned frames 1
 and 181, registered to the fitted head-camera positions with a Z-up yaw model.
 It deliberately does not use the nominal camera-to-head orientation as surveyed
@@ -130,5 +139,5 @@ Validate or render a synchronized frame without opening the GUI:
 ```bash
 python tests/visualize_1210_interaction.py --check-only
 MUJOCO_GL=egl python tests/visualize_1210_interaction.py \
-  --frame 390 --render /tmp/interaction-1210.png
+  --show-collisions --frame 390 --render /tmp/interaction-1210.png
 ```

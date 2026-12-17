@@ -13,6 +13,10 @@ The tabletop height (75 cm), 3 cm slab thickness and four legs are visualization
 assumptions because only tabletop length and width were supplied. They do not
 affect cup coordinates relative to the tabletop.
 
+The tabletop slab, four legs and all cup wall/bottom panels are collision-enabled.
+Object collision geoms use `contype=1, conaffinity=3`, allowing object-object and
+SMPL-X-object contact while the SMPL-X proxy can suppress self-collision.
+
 ## Files and visualization
 
 - `desk_cups_1210.xml`: directly loadable MuJoCo scene.

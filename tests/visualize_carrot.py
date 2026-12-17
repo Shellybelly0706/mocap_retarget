@@ -105,6 +105,11 @@ def build_model(path: Path) -> tuple[mujoco.MjModel, dict[str, object]]:
             f'mesh="carrot_{label}_mesh" material="carrot_{label}_material" '
             'contype="0" conaffinity="0"/>'
         )
+        mesh_geoms.append(
+            f'<geom name="carrot_{label}_collision" type="mesh" '
+            f'mesh="carrot_{label}_mesh" rgba="0 0 0 0" group="1" '
+            'contype="1" conaffinity="3"/>'
+        )
 
     xml = f"""
     <mujoco model="carrot_1210_estimated_19cm">

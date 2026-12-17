@@ -19,8 +19,8 @@ smaller +X/+Y tilt. These remain image-derived poses rather than measured 6-DoF
 ground truth.
 
 Each cup uses 32 convex tapered wall panels plus a solid bottom for collision;
-each carrot root uses its convex mesh hull. The visible cup and carrot meshes
-remain separate from the transparent collision geoms.
+each carrot uses separate convex root and leaf hulls. The visible cup and carrot
+meshes remain separate from the transparent collision geoms.
 
 `visualize_desk_scene.py` performs a 2.5 s contact settle before opening the
 window. Add `--simulate` to continue stepping the collision dynamics while the
@@ -29,6 +29,10 @@ viewer remains open.
 The tabletop height (75 cm), 3 cm slab thickness and four legs are visualization
 assumptions because only tabletop length and width were supplied. They do not
 affect cup coordinates relative to the tabletop.
+
+The tabletop slab, four legs and all cup wall/bottom panels are collision-enabled.
+Object collision geoms use `contype=1, conaffinity=3`, allowing object-object and
+SMPL-X-object contact while the SMPL-X proxy can suppress self-collision.
 
 ## Files and visualization
 

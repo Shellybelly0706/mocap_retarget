@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from utils.recording.scene import front_camera_azimuth
+from utils.recording.scene import front_camera_azimuth, smplx_collision_radius
 from utils.smplx.fitted import (
     match_source_frames,
     native_rate_timeline,
@@ -24,6 +24,13 @@ from utils.smplx.kinematics import (
 
 
 class FittedSmplxTests(unittest.TestCase):
+    def test_smplx_collision_radii_cover_body_without_face_duplicates(self):
+        self.assertGreater(smplx_collision_radius(0), smplx_collision_radius(20))
+        self.assertGreater(smplx_collision_radius(15), smplx_collision_radius(25))
+        self.assertEqual(smplx_collision_radius(22), 0.0)
+        with self.assertRaises(IndexError):
+            smplx_collision_radius(55)
+
     def test_front_camera_azimuth_uses_shoulders_and_torso(self):
         # Canonical SMPL-X/MuJoCo axes: +X is left and +Z is up, so the
         # participant faces -Y and the front camera must sit at -Y.
