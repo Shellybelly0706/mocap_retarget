@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "asset": "desk_cups_carrots_1210",
+  "source": {
+    "video": "data/1210/3align_frame/front_camera_aligned.mp4",
+    "video_sha256": "c67522a4d7213a0ec613ba39406d454f77af5497bee47aaaa114882b575777ef",
+    "alignment": "data/1210/3align_frame/frame_alignment.csv",
+    "alignment_sha256": "eec76d6b2196075502ec4767bfcea09757c36256975054247fc14be530ee7b65",
+    "camera_calibration": "assets/neon/scene_camera_370641.json",
+    "camera_calibration_sha256": "174356743dec9a8fc7ff1c94ac49eed7a9b8de23e42909056cd66325e2de1057",
+    "carrot_model": "assets/avatar/carrot/CARROT_1210_ESTIMATED_19CM.npz",
+    "carrot_model_sha256": "5961b7792300c4c8f1308462eea4e1917c02289546e4a117ff2bfa4511f6cb51",
+    "primary_aligned_frame": 349,
+    "inspected_initial_aligned_frame_range_inclusive": [
+      349,
+      358
+    ],
+    "primary_neon_source_frame": 534,
+    "primary_time_s": 11.636514
+  },
+  "coordinate_convention": "metres; right-handed; tabletop centre X=Y=0; X table-right; Y far; Z up",
+  "table": {
+    "known_top_length_m": 0.9,
+    "known_top_width_m": 0.6,
+    "assumed_top_surface_height_m": 0.75,
+    "assumed_top_thickness_m": 0.03,
+    "cup_points_xy_m": {
+      "A": [
+        0.2,
+        -0.1
+      ],
+      "B": [
+        0.05,
+        -0.1
+      ],
+      "C": [
+        -0.1,
+        -0.1
+      ],
+      "D": [
+        0.2,
+        0.05
+      ],
+      "E": [
+        0.05,
+        0.05
+      ],
+      "F": [
+        -0.1,
+        0.05
+      ]
+    }
+  },
+  "cup_estimate": {
+    "height_m": 0.1,
+    "plausible_height_range_m": [
+      0.09,
+      0.115
+    ],
+    "top_outer_diameter_m": 0.09,
+    "plausible_top_outer_diameter_range_m": [
+      0.082,
+      0.098
+    ],
+    "bottom_outer_diameter_m": 0.06,
+    "plausible_bottom_outer_diameter_range_m": [
+      0.052,
+      0.068
+    ],
+    "assumed_wall_thickness_m": 0.0022,
+    "assumed_bottom_thickness_m": 0.003,
+    "basis": "Repeated cup silhouettes divided by the known 0.15 m same-row centre spacing, with Neon intrinsics/table-plane perspective used for the height cross-check.",
+    "image_measurements": {
+      "manual_annotation_precision_px": 5,
+      "far_row_labels": [
+        "F",
+        "E",
+        "D"
+      ],
+      "far_row_outer_rim_width_px": [
+        108,
+        124,
+        110
+      ],
+      "far_row_adjacent_centre_spacing_px": [
+        192,
+        192
+      ],
+      "far_row_rim_centre_to_base_px": [
+        69,
+        74,
+        73
+      ],
+      "near_row_labels": [
+        "C",
+        "B",
+        "A"
+      ],
+      "near_row_outer_rim_width_px": [
+        127,
+        136,
+        128
+      ],
+      "near_row_adjacent_centre_spacing_px": [
+        224,
+        208
+      ],
+      "near_row_rim_centre_to_base_px": [
+        76,
+        79,
+        80
+      ],
+      "top_diameter_from_far_row_ratio_m": 0.0891,
+      "top_diameter_from_near_row_ratio_m": 0.0905
+    },
+    "appearance": "uniform grey by user instruction"
+  },
+  "carrots": {
+    "reused_scale_without_change": {
+      "total_length_m": 0.1899999976158142,
+      "root_length_m": 0.135
+    },
+    "cup_pose_by_label": {
+      "D": {
+        "tilt_deg": 27.65,
+        "azimuth_deg": 234.91,
+        "tip_above_table_m": 0.00282556,
+        "tip_offset_xy_m": [
+          0.01627107,
+          0.02307303
+        ],
+        "quat_wxyz": [
+          0.9699463022,
+          0.1891700214,
+          -0.1460488501,
+          0.0457012818
+        ]
+      },
+      "E": {
+        "tilt_deg": 27.24,
+        "azimuth_deg": 155.76,
+        "tip_above_table_m": 0.0028235,
+        "tip_offset_xy_m": [
+          0.0255144,
+          -0.01137246
+        ],
+        "quat_wxyz": [
+          0.9700235989,
+          -0.0838356919,
+          -0.2201859358,
+          -0.0595310675
+        ]
+      },
+      "F": {
+        "tilt_deg": 14.1,
+        "azimuth_deg": 67.77,
+        "tip_above_table_m": 0.00288971,
+        "tip_offset_xy_m": [
+          9e-08,
+          5e-07
+        ],
+        "quat_wxyz": [
+          0.9905540207,
+          -0.1105391701,
+          0.0533484688,
+          0.061137262
+        ]
+      }
+    },
+    "pose_interpretation": "Tip position is relative to the tabletop; tilt is from world +Z; azimuth is in the XY tabletop plane, zero at +X.",
+    "pose_revision": {
+      "reestimated_labels": [
+        "D",
+        "E",
+        "F"
+      ],
+      "inspected_aligned_frame_range_inclusive": [
+        1,
+        227
+      ],
+      "representative_keyframes": [
+        1,
+        41,
+        81,
+        101,
+        141,
+        181,
+        221
+      ],
+      "method": "Solved calibrated camera poses in aligned frames 1 and 181 from the six known cup-rim centres, back-projected each observed root centreline to a world plane, and intersected the two planes. Intermediate orbit frames verify the projected direction signs.",
+      "previous_D_tilt_azimuth_deg": [
+        21.0,
+        180.0
+      ],
+      "previous_E_tilt_azimuth_deg": [
+        23.0,
+        184.0
+      ],
+      "previous_F_tilt_azimuth_deg": [
+        16.0,
+        190.0
+      ],
+      "image_axis_estimates_before_contact_settle": {
+        "D": {
+          "tilt_deg": 37.3,
+          "azimuth_deg": 235.1
+        },
+        "E": {
+          "tilt_deg": 28.5,
+          "azimuth_deg": 156.1
+        },
+        "F": {
+          "tilt_deg": 8.6,
+          "azimuth_deg": 68.5
+        }
+      },
+      "contact_settle": {
+        "engine": "MuJoCo",
+        "duration_s": 5.0,
+        "timestep_s": 0.001,
+        "cup_collision": "32 tapered convex wall panels plus a cylindrical bottom",
+        "carrot_collision": "convex hull of the reconstructed root mesh",
+        "baked_into_xml_glb_npz": true
+      },
+      "image_observations": {
+        "camera_pose_frames": [
+          1,
+          181
+        ],
+        "camera_pose_reprojection_rmse_px": {
+          "1": 2.82,
+          "181": 3.15
+        },
+        "frame_1_cup_rim_centres_px_C_B_A_F_E_D": [
+          [
+            450,
+            625
+          ],
+          [
+            610,
+            606
+          ],
+          [
+            775,
+            586
+          ],
+          [
+            460,
+            529
+          ],
+          [
+            606,
+            515
+          ],
+          [
+            760,
+            499
+          ]
+        ],
+        "frame_181_cup_rim_centres_px_C_B_A_F_E_D": [
+          [
+            1024,
+            359
+          ],
+          [
+            1040,
+            415
+          ],
+          [
+            1060,
+            485
+          ],
+          [
+            1142,
+            378
+          ],
+          [
+            1162,
+            445
+          ],
+          [
+            1197,
+            506
+          ]
+        ],
+        "root_centreline_px_base_to_shoulder": {
+          "D": {
+            "1": [
+              [
+                755,
+                494
+              ],
+              [
+                733,
+                465
+              ]
+            ],
+            "181": [
+              [
+                1198,
+                480
+              ],
+              [
+                1187,
+                443
+              ]
+            ]
+          },
+          "E": {
+            "1": [
+              [
+                604,
+                510
+              ],
+              [
+                581,
+                476
+              ]
+            ],
+            "181": [
+              [
+                1172,
+                435
+              ],
+              [
+                1183,
+                404
+              ]
+            ]
+          },
+          "F": {
+            "1": [
+              [
+                458,
+                525
+              ],
+              [
+                451,
+                481
+              ]
+            ],
+            "181": [
+              [
+                1159,
+                368
+              ],
+              [
+                1176,
+                331
+              ]
+            ]
+          }
+        },
+        "monte_carlo_pixel_jitter_sigma_px": 2.0
+      }
+    },
+    "pose_uncertainty_by_label": {
+      "D": {
+        "tilt_deg": 4.0,
+        "azimuth_deg": 9.0,
+        "tip_position_m": 0.006
+      },
+      "E": {
+        "tilt_deg": 7.0,
+        "azimuth_deg": 13.0,
+        "tip_position_m": 0.006
+      },
+      "F": {
+        "tilt_deg": 5.0,
+        "azimuth_deg": 40.0,
+        "tip_position_m": 0.005
+      }
+    }
+  },
+  "mesh": {
+    "component_count": 17,
+    "vertex_count": 3982,
+    "triangle_count": 7848,
+    "cup_watertight": true
+  },
+  "limitations": [
+    "Cup dimensions and carrot poses are monocular image estimates, not independent measurements.",
+    "The image constrains projected carrot tilt more strongly than tabletop-plane azimuth or insertion depth.",
+    "Cup-rim centres and root centrelines are manually annotated and retain several-pixel uncertainty from motion blur and partial occlusion.",
+    "Carrot leaves and roots are partially occluded by cup walls.",
+    "Table height, slab thickness and legs are visualization assumptions; only the 0.90 x 0.60 m top was supplied.",
+    "Factory camera intrinsics are not a surveyed camera-to-table extrinsic calibration."
+  ]
+}

@@ -51,6 +51,29 @@ class FittedMotion:
     fitted_marker_names: tuple[str, ...] | None
 
 
+def skinned_vertex_tracks(
+    motion: FittedMotion, vertex_ids: np.ndarray
+) -> np.ndarray:
+    """Evaluate selected fitted skin vertices on the native saved timeline."""
+    ids = np.asarray(vertex_ids, dtype=np.int64).reshape(-1)
+    if np.any(ids < 0) or np.any(ids >= len(motion.avatar.vertices)):
+        raise IndexError("skin vertex ID is outside the SMPL-X template")
+    corrected = motion.avatar.vertices[ids][None] + np.einsum(
+        "vcp,fp->fvc", motion.pose_directions[ids], motion.pose_features
+    )
+    rotations = Rotation.from_quat(
+        motion.quaternions.reshape(-1, 4)[:, [1, 2, 3, 0]]
+    ).as_matrix().reshape(len(motion.positions), 55, 3, 3)
+    bind_offsets = corrected[:, :, None, :] - motion.avatar.joints[None, None]
+    transformed = (
+        np.einsum("fjab,fvjb->fvja", rotations, bind_offsets)
+        + motion.skin_positions[:, None]
+    )
+    return np.einsum(
+        "vj,fvja->fva", motion.avatar.weights[ids], transformed
+    )
+
+
 def match_source_frames(
     fitted_frame_numbers: np.ndarray, requested_frame_numbers: np.ndarray
 ) -> np.ndarray:

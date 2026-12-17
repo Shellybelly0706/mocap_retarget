@@ -55,6 +55,22 @@ controls the 3-D camera independently of playback. See
 [playback and visualization](docs/playback.md) for controls, fit-then-play and
 headless previews.
 
+For the 1210 post-processed hand result, add the reconstructed table, cups and
+video-timed carrot transfers to the same synchronized player:
+
+```bash
+python tests/visualize_1210_interaction.py
+```
+
+This command uses the label-constrained
+`data/1210/5hand_refine/optimization_based/staged_hand_fit.npz` layer and shows
+the current left/right semantic labels over both synchronized views.
+
+This derived interaction is camera-position-registered and visualization
+oriented; its PnP, worn-extrinsic, clock and object-trajectory limitations are
+recorded in the generated report. See the 1210 section in
+[playback and visualization](docs/playback.md).
+
 The player can also save manual `pinch`, `open`, `grasp`, `release` and
 `uncertain` intervals for either hand against the authoritative aligned-frame
 timeline. `--hand-annotations PATH` overrides the derived annotation location;

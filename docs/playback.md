@@ -95,3 +95,40 @@ MUJOCO_GL=egl python tests/visualize_recording.py data/1126/3align_frame/recordi
   --smplx-result data/1126/5hand_refine/optimization_based/recording_1/pca_refined_hand_absolute_hinge/staged_hand_fit.npz \
   --frame 75 --render /tmp/paired-preview.png
 ```
+
+## 1210 person and tabletop interaction
+
+The 1210 reconstruction can combine the post-processed native-rate SMPL-X
+motion with the existing 90 x 60 cm table, six cups and three carrots:
+
+```bash
+python tests/visualize_1210_interaction.py
+```
+
+The same player shows the third-person MuJoCo reconstruction beside the aligned
+Neon video. It preserves the saved 120 Hz SMPL-X rows and the authoritative
+30 Hz video mapping. The default SMPL-X input is the optimization-based
+`staged_hand_fit.npz`; playback explicitly selects `staged_hand_pose_hand`,
+validates that semantic-label optimization was enabled, and overlays the
+frame-aligned left/right labels on both MuJoCo and Neon views. The six
+video-reviewed transfers are D to A, E to B, F to
+C, followed by A to D, B to E and C to F. Each transfer uses a video-timed
+vertical lift, right-hand-guided horizontal motion and vertical insertion into
+the target cup. While a carrot is in a cup, its collision-settled pose and the
+cup/carrot collision proxies are used. Validation scans every aligned transfer
+frame for cup/table penetration.
+
+The table pose uses calibrated cup-rim PnP camera centres from aligned frames 1
+and 181, registered to the fitted head-camera positions with a Z-up yaw model.
+It deliberately does not use the nominal camera-to-head orientation as surveyed
+extrinsics. Motive/Neon clock agreement, worn extrinsics, manual event bounds
+and monocular object geometry remain explicit limitations in the generated
+report under `data/1210/6scene_reconstruction/optimization_based/`.
+
+Validate or render a synchronized frame without opening the GUI:
+
+```bash
+python tests/visualize_1210_interaction.py --check-only
+MUJOCO_GL=egl python tests/visualize_1210_interaction.py \
+  --frame 390 --render /tmp/interaction-1210.png
+```

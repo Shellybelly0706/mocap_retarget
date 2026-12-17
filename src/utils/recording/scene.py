@@ -19,8 +19,9 @@ from utils.optitrack.skeleton import SKELETON_PARENTS
 from utils.paths import ASSETS_DIR
 from utils.recording.session import AlignedSession
 from utils.smplx.anatomy import LOWER_BODY_JOINTS, upper_body_faces
-from utils.smplx.fitted import load_fitted_motion
+from utils.smplx.fitted import load_fitted_motion, skinned_vertex_tracks
 from utils.smplx.neutral import load_neutral_model, retarget_neutral
+from utils.smplx.semantic_hand import hand_fingertip_vertex_ids
 
 
 def front_camera_azimuth(
@@ -148,6 +149,7 @@ class RecordingScene:
             conaffinity="0",
         )
         self.tracks = []
+        self.free_joint_tracks = []
         self.segment_geoms = []
         self.skeleton_geom_names = []
         bones = session.bones
@@ -172,6 +174,7 @@ class RecordingScene:
         self.marker_geoms = []
         self.marker_legend = None
         self.pose_correctives = None
+        self.right_hand_contact_tracks = None
         for index, name in enumerate(session.marker_names):
             track = session.markers[:, index]
             body = self._body(world, f"marker_{index}", np.nan_to_num(track))
@@ -237,6 +240,33 @@ class RecordingScene:
                     fitted.pose_directions,
                     fitted.pose_features,
                 )
+                fingertip_ids = hand_fingertip_vertex_ids(
+                    "right",
+                    avatar.vertices,
+                    avatar.joints,
+                    avatar.weights,
+                    avatar.parents,
+                )
+                fingertip_tracks = skinned_vertex_tracks(
+                    fitted,
+                    np.asarray(
+                        [fingertip_ids["index"], fingertip_ids["thumb"]],
+                        dtype=np.int64,
+                    ),
+                )
+                palm_joints = np.asarray([21, 40, 43, 46, 49, 52], dtype=np.int64)
+                self.right_hand_contact_tracks = {
+                    "index": np.concatenate(
+                        (skin_positions[:, [40, 41, 42]], fingertip_tracks[:, [0]]),
+                        axis=1,
+                    ),
+                    "thumb": np.concatenate(
+                        (skin_positions[:, [52, 53, 54]], fingertip_tracks[:, [1]]),
+                        axis=1,
+                    ),
+                    "palm": skin_positions[:, palm_joints].mean(axis=1),
+                    "tip_vertex_ids": fingertip_ids,
+                }
                 if fitted.fitted_marker_names is not None:
                     fitted_names = set(fitted.fitted_marker_names)
                     used = 0
@@ -397,21 +427,7 @@ class RecordingScene:
                 position, Rotation.from_quat(quaternion[[1, 2, 3, 0]]).as_matrix()
             )
             attach_temple_hinges(self.xml, self.temple_fit)
-        self.model = mujoco.MjModel.from_xml_string(
-            ET.tostring(self.xml, encoding="unicode")
-        )
-        self.data = mujoco.MjData(self.model)
-        self.track_ids = [
-            (self.model.body(name).mocapid[0], pos, quat, timeline)
-            for name, pos, quat, timeline in self.tracks
-        ]
-        self.segment_geoms = [
-            (self.model.geom(name).id, length, timeline)
-            for name, length, timeline in self.segment_geoms
-        ]
-        self.marker_geoms = [
-            (self.model.geom(name).id, valid) for name, valid in self.marker_geoms
-        ]
+        self.recompile_model()
         self.camera = mujoco.MjvCamera()
         mujoco.mjv_defaultCamera(self.camera)
         self.body_lookat = np.median(self.head_positions, axis=0) + [0, 0, -0.25]
@@ -533,6 +549,41 @@ class RecordingScene:
             quat=values(quats[0]),
         )
 
+    def recompile_model(self):
+        """Compile the current scene XML and rebuild all tracked object IDs.
+
+        Scene extensions may add static geometry or mocap tracks after the base
+        avatar has been assembled.  Keeping the name-based track specifications
+        separate from compiled MuJoCo IDs makes that augmentation explicit and
+        avoids rebuilding fitted motion or changing its native timeline.
+        """
+        self.model = mujoco.MjModel.from_xml_string(
+            ET.tostring(self.xml, encoding="unicode")
+        )
+        self.data = mujoco.MjData(self.model)
+        self.track_ids = [
+            (self.model.body(name).mocapid[0], pos, quat, timeline)
+            for name, pos, quat, timeline in self.tracks
+        ]
+        self.free_joint_track_ids = [
+            (
+                int(self.model.jnt_qposadr[self.model.joint(joint_name).id]),
+                positions,
+                quaternions,
+                timeline,
+                body_name,
+            )
+            for joint_name, positions, quaternions, timeline, body_name
+            in self.free_joint_tracks
+        ]
+        self.segment_geom_ids = [
+            (self.model.geom(name).id, length, timeline)
+            for name, length, timeline in self.segment_geoms
+        ]
+        self.marker_geom_ids = [
+            (self.model.geom(name).id, valid) for name, valid in self.marker_geoms
+        ]
+
     def set_frame(self, frame: int, *, motion_frame: int | None = None):
         """Set exact aligned-video and saved-motion rows on their shared clock."""
         frame = int(frame)
@@ -556,10 +607,14 @@ class RecordingScene:
             index = motion_frame if timeline == "motion" else frame
             self.data.mocap_pos[mocap_id] = positions[index]
             self.data.mocap_quat[mocap_id] = quaternions[index]
-        for geom_id, length, timeline in self.segment_geoms:
+        for qpos_address, positions, quaternions, timeline, _ in self.free_joint_track_ids:
+            index = motion_frame if timeline == "motion" else frame
+            self.data.qpos[qpos_address : qpos_address + 3] = positions[index]
+            self.data.qpos[qpos_address + 3 : qpos_address + 7] = quaternions[index]
+        for geom_id, length, timeline in self.segment_geom_ids:
             index = motion_frame if timeline == "motion" else frame
             self.model.geom_size[geom_id, 1] = length[index]
-        for geom_id, valid in self.marker_geoms:
+        for geom_id, valid in self.marker_geom_ids:
             self.model.geom_rgba[geom_id, 3] = float(valid[frame])
         position, quaternion = self._mount_pose(frame, motion_frame)
         glasses = self.model.body("neon_glasses")
@@ -636,6 +691,11 @@ class RecordingScene:
         for name, positions, quaternions, timeline in self.tracks:
             index = self.motion_frame if timeline == "motion" else self.frame
             body = self.xml.find(f"./worldbody/body[@name='{name}']")
+            body.set("pos", values(positions[index]))
+            body.set("quat", values(quaternions[index]))
+        for _, positions, quaternions, timeline, body_name in self.free_joint_tracks:
+            index = self.motion_frame if timeline == "motion" else self.frame
+            body = self.xml.find(f"./worldbody/body[@name='{body_name}']")
             body.set("pos", values(positions[index]))
             body.set("quat", values(quaternions[index]))
         glasses = self.xml.find(".//body[@name='neon_glasses']")

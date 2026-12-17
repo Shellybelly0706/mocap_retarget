@@ -9,13 +9,13 @@ Read `README.md`, `docs/README.md`, `docs/environment.md` and
 
 ## GPU fitting on chi
 
-The user requested merging the GPU pipeline into `chi` and completely removing
-the MoSh++ dependency. Root `environment.yml` defines the single supported
-`mocap_torch` environment: Python 3.10, PyTorch 2.7.1+cu128 and official SMPL-X.
-Do not restore the retired native solver, bundled mesh package, archive installer,
-Python 3.7 setup or alternate backend selector. Do not add another environment
-YAML or requirements file. Keep upstream VPoser architecture loading through
-the pinned `human_body_prior` package; it does not supply the fitting optimizer.
+Root `environment.yml` defines the default supported `mocap_torch` environment:
+Python 3.10, PyTorch 2.7.1+cu128 and official SMPL-X. The retained legacy
+MoSh++ checkout, environment and solver assets may be used when the user
+explicitly requests a MoSh++ run; keep that workflow separate from the default
+PyTorch entry point. Do not add another environment YAML or requirements file.
+Keep upstream VPoser architecture loading through the pinned
+`human_body_prior` package; it does not supply the fitting optimizer.
 
 `tests/fit_smplx.py` and viewer `--fit-smplx` use `utils.smplx.torch_pipeline`.
 `torch_fitting` implements Adam then L-BFGS, shared bounded triangle attachments
@@ -71,9 +71,11 @@ is an explicit comparison. Do not apply the default session to another take.
 - `src/neon/` monitors clock offset. Companion/Monitor makes the recordings;
   the monitor does not capture scene video. Motion and scene video remain core
   streams; gaze/IMU support them rather than substitute for either.
-- Retired solver assets are preserved locally under ignored
-  `data/archive/retired_solver_assets/`. Do not treat them as installation inputs
-  or add them back. Do not rewrite Git history merely to remove the old runtime.
+- Licensed legacy MoSh++ model/prior assets live under
+  `assets/avatar/smplx/`; additional private legacy assets remain under ignored
+  `data/archive/retired_solver_assets/`. Use them only for an explicitly
+  requested MoSh++ run. Do not rewrite Git history merely to remove the old
+  runtime.
 
 ## Code and playback
 

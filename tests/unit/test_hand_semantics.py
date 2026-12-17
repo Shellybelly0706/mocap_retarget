@@ -38,6 +38,13 @@ class HandSemanticStoreTests(unittest.TestCase):
             ),
         )
 
+    def test_default_path_supports_a_flat_aligned_session(self):
+        session = Path("data/1210/3align_frame")
+        self.assertEqual(
+            default_hand_semantics_path(session),
+            Path("data/1210/4annotate_semantic_label/hand_semantics.json"),
+        )
+
     def test_legacy_aligned_tree_keeps_legacy_annotation_location(self):
         session = Path("data/example/aligned/recording_1")
         self.assertEqual(

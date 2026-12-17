@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "asset": "carrot_1210_estimated_19cm",
+  "method": "All aligned frames 349-433 decoded and undistorted for robust visible-colour statistics; parametric watertight geometry fitted to the observed rounded-shoulder tapered silhouette.",
+  "metric_size_estimate": {
+    "interpretation": "overall tip-to-tallest-leaf length",
+    "total_length_m": 0.19,
+    "plausible_total_length_range_m": [
+      0.17,
+      0.21
+    ],
+    "root_length_m": 0.135,
+    "plausible_root_length_range_m": [
+      0.12,
+      0.155
+    ],
+    "root_maximum_diameter_m": 0.038,
+    "plausible_root_maximum_diameter_range_m": [
+      0.03,
+      0.045
+    ],
+    "leaf_crown_extension_m": 0.06,
+    "table_reference_size_m": [
+      0.9,
+      0.6
+    ],
+    "coordinate_convention": "metres, Z-up, root tip at Z=0",
+    "basis": "Neon factory intrinsics and distortion; table-plane camera pose from the known 0.90 x 0.60 m tabletop; exposed root silhouettes in aligned frames 389-397; cup-rim proximity as a monocular depth anchor"
+  },
+  "source": {
+    "video": "data/1210/3align_frame/front_camera_aligned.mp4",
+    "video_sha256": "c67522a4d7213a0ec613ba39406d454f77af5497bee47aaaa114882b575777ef",
+    "alignment": "data/1210/3align_frame/frame_alignment.csv",
+    "alignment_sha256": "eec76d6b2196075502ec4767bfcea09757c36256975054247fc14be530ee7b65",
+    "camera_calibration": "assets/neon/scene_camera_370641.json",
+    "camera_calibration_sha256": "174356743dec9a8fc7ff1c94ac49eed7a9b8de23e42909056cd66325e2de1057",
+    "aligned_frame_range_inclusive": [
+      349,
+      433
+    ],
+    "decoded_frame_count": 85,
+    "first_mapping": {
+      "aligned_frame": "349",
+      "timestamp_ns": "1796902325837087537",
+      "time_s": "11.636514000",
+      "neon_source_frame": "534",
+      "neon_timestamp_ns": "1796902325837087537",
+      "mocap_source_row": "1397",
+      "mocap_source_frame": "1397",
+      "mocap_timestamp_ns": "1796902325836000000",
+      "mocap_delta_ms": "-1.087537"
+    },
+    "last_mapping": {
+      "aligned_frame": "433",
+      "timestamp_ns": "1796902328637852537",
+      "time_s": "14.437279000",
+      "neon_source_frame": "618",
+      "neon_timestamp_ns": "1796902328637852537",
+      "mocap_source_row": "1733",
+      "mocap_source_frame": "1733",
+      "mocap_timestamp_ns": "1796902328636000000",
+      "mocap_delta_ms": "-1.852537"
+    }
+  },
+  "observations": {
+    "root_visible_aspect_ratio": "tracked median includes partial cup occlusion; the clearest exposed frames reach approximately 2.5-2.7 length/maximum diameter",
+    "geometry_root_length_to_max_diameter": 3.553,
+    "root_shape": "rounded shoulder, near-axisymmetric taper, slightly blunt tip",
+    "leaf_shape": "five thin pointed blades approximating the partially visible green crown",
+    "frame_derived_root_rgb_srgb": [
+      215,
+      37,
+      22
+    ],
+    "frame_derived_leaf_rgb_srgb": [
+      75,
+      111,
+      70
+    ],
+    "root_colour_pixel_count": 252860,
+    "leaf_colour_pixel_count": 256071,
+    "tracked_root_frame_count": 34,
+    "tracked_root_aspect_ratio_median": 2.4246
+  },
+  "mesh": {
+    "vertex_count": 798,
+    "triangle_count": 1572,
+    "component_count": 6,
+    "all_components_watertight": true,
+    "bounds_m": [
+      [
+        -0.026828505,
+        -0.024457062,
+        0.0
+      ],
+      [
+        0.019275753,
+        0.025502728,
+        0.19
+      ]
+    ],
+    "extents_m": [
+      0.046104258,
+      0.04995979,
+      0.19
+    ]
+  },
+  "npz_format": {
+    "core_geometry_keys_matching_smplx": [
+      "v_template",
+      "f"
+    ],
+    "pickle_free": true,
+    "is_parametric_smplx_body": false,
+    "omitted_human_only_fields": [
+      "J_regressor",
+      "kintree_table",
+      "weights",
+      "shapedirs",
+      "posedirs",
+      "hand_components"
+    ]
+  },
+  "post_build_uniform_scale": 1.0,
+  "limitations": [
+    "The object and egocentric camera both move; this is not a static-scene SfM reconstruction.",
+    "The glove occludes the root shoulder and most leaves in the clearest root frames.",
+    "Hidden surfaces and leaf thickness are prior-completed rather than directly measured.",
+    "Metric dimensions are monocular estimates, not an independently surveyed measurement.",
+    "The tabletop has curved and notched edges, and some reference corners are occluded.",
+    "The estimated 190 mm total length has a conservative plausible range of 170-210 mm."
+  ],
+  "outputs": [
+    "carrot_1210_estimated_19cm.glb",
+    "carrot_1210_estimated_19cm.obj",
+    "carrot_1210_estimated_19cm.mtl",
+    "CARROT_1210_ESTIMATED_19CM.npz",
+    "carrot_1210_estimated_19cm_preview.png"
+  ]
+}

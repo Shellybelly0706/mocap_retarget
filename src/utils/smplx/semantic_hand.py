@@ -115,6 +115,19 @@ def _discover_hand_geometry(
     return HandGeometry(side, pose_start, wrist, first, terminal, tips)
 
 
+def hand_fingertip_vertex_ids(
+    side: str,
+    vertices: np.ndarray,
+    joints: np.ndarray,
+    weights: np.ndarray,
+    parents: np.ndarray,
+) -> dict[str, int]:
+    """Return the shaped-template skin vertices used as fingertip contacts."""
+    return dict(
+        _discover_hand_geometry(side, vertices, joints, weights, parents).tip_vertices
+    )
+
+
 def _hand_tip_positions(
     poses: np.ndarray,
     translations: np.ndarray,
