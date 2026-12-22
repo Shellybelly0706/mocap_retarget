@@ -19,11 +19,13 @@ from postprocessing.rendering.fingertip_overlay import add_fingertip_standoff, l
 
 
 class RecordingScene:
-    def __init__(self, result, camera_pose='mocap'):
+    def __init__(self, result, camera_pose=None):
         self.result = Path(result)
         self.report = json.loads((self.result / 'report.json').read_text())
         self.z = np.load(self.result / 'poses.npz')
         self.camera_modes = self.report['available_camera_modes']
+        if camera_pose is None:
+            camera_pose = 'kalman' if 'kalman' in self.camera_modes else self.report.get('default_camera_pose', 'mocap')
         if camera_pose not in self.camera_modes:
             self.z.close()
             raise ValueError(f'Camera mode {camera_pose} is not available in this recording')

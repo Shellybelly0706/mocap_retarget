@@ -16,14 +16,16 @@ CAMERA_LABELS = {'imu': 'imu', 'visual': 'visual diagnostic', 'mocap': 'mocap mo
 
 
 class Scene:
-    def __init__(self,result,camera_pose="imu"):
+    def __init__(self,result,camera_pose=None):
         self.result=Path(result);self.report=json.loads((self.result/'report.json').read_text());self.z=np.load(self.result/'poses.npz');self.frame=0
         self.camera_modes = [mode for mode in self.report.get('available_camera_modes', ['imu', 'visual']) if mode != 'kalman']
         if {'kalman_camera', 'kalman_glasses', 'mocap_cube'}.issubset(self.z.files):
             self.camera_modes.append('kalman')
+        if camera_pose is None:
+            camera_pose = 'kalman' if 'kalman' in self.camera_modes else self.report.get('default_camera_pose', 'imu')
         if camera_pose not in self.camera_modes:
             self.z.close()
-            hint = '; process the scene with --kalman-fusion' if camera_pose == 'kalman' else ''
+            hint = '. Reconstruct the recording to generate the fused trajectory' if camera_pose == 'kalman' else ''
             raise ValueError(f'Requested camera mode is not available in this result{hint}')
         factory=load_recording_camera_calibration(Path(self.report['recording']))
         self.view=RectifiedView(factory)
@@ -120,9 +122,6 @@ class Player(PlayerSettings):
     view_columns=3
     scene_class = Scene
     def __init__(self,result,index=0,camera_pose=None):
-        if camera_pose is None:
-            camera_pose=json.loads((Path(result)/'report.json').read_text()).get('default_camera_pose','imu')
-        if camera_pose not in CAMERA_LABELS:raise ValueError("Unknown camera pose source")
         scene=self.scene_class(result,camera_pose);times=(scene.z['timestamp_ns']-scene.z['timestamp_ns'][0])/1e9
         key=scene.pose_keys()[0]
         initial_pose=scene.z[key][int(np.clip(index,0,len(times)-1))]

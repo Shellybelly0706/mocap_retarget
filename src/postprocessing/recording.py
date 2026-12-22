@@ -92,7 +92,7 @@ def export_recording(measurements, arrays, reports, output, *, body_mesh=None, r
         frames=len(measurements.frames), body_mesh=str(body_mesh) if body_mesh else None,
         background=background, scene_asset=str(scene_asset) if scene_asset is not None else None,
         target_layout=None, object_reconstruction=None,
-        available_camera_modes=modes, default_camera_pose='mocap',
+        available_camera_modes=modes, default_camera_pose='kalman' if 'kalman' in modes else 'mocap',
         validation_status='NOT_INDEPENDENTLY_VALIDATED',
         camera_coverage=dict(valid_frames=int(camera_valid.sum()), total_frames=len(camera_valid),
             pose_source_counts={str(int(k)): int(v) for k, v in zip(sources, counts)}),

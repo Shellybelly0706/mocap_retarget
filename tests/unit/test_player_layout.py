@@ -55,8 +55,10 @@ class UnifiedPlayerTests(unittest.TestCase):
             p.seek(index)
             self.draw()
             self.assertEqual(p.scene.frame, index)
-            np.testing.assert_array_equal(p.video_window.frame,
-                cv2.resize(p.read_video(int(p.scene.z['source_video_frames'][index])), (640, 480)))
+            source = p.read_video(int(p.scene.z['source_video_frames'][index]))
+            expected_video = cv2.resize(source, (640, 480))
+            p.scene.gaze.paint(expected_video, index)
+            np.testing.assert_array_equal(p.video_window.frame, expected_video)
             np.testing.assert_array_equal(p.sim_window.frame, p.scene.sim)
             self.assertEqual(p.video_window.frame.shape, p.sim_window.frame.shape)
             self.assertIn(mode, p.root.title())

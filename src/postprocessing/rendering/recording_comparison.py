@@ -17,7 +17,7 @@ def render_recording_comparison(output):
         scene = RecordingScene(output)
     else:
         from postprocessing.player.scene import Scene
-        scene = Scene(output, camera_pose='mocap')
+        scene = Scene(output)
     observer = mujoco.Renderer(scene.model, height=480, width=640, max_geom=20000)
     frames, stamps = scene.z['source_video_frames'], scene.z['timestamp_ns']
     destination = output / 'comparison.mp4'

@@ -49,7 +49,7 @@ def export_scene(measurements, arrays, reports, output, target_layout, *, body_m
         postprocessing=['analysis', 'scene_export'] + (['comparison_movie'] if render else []))
     report = dict(**reports, method='Motive three-marker mount with head-marker motion and fixed camera geometry',
         recording=str(recording), video=str(video), session=str(session), frames=len(measurements.frames),
-        available_camera_modes=modes, default_camera_pose='mocap', body_mesh=str(body_mesh) if body_mesh else None,
+        available_camera_modes=modes, default_camera_pose='kalman' if 'kalman' in modes else 'mocap', body_mesh=str(body_mesh) if body_mesh else None,
         target_layout=str(Path(target_layout).resolve()), heldout_table_corner_error_px=metric,
         table_metric_scope='RGB table-outline comparison in the fixed December 4 table frame',
         validation_status=validation, imu_vs_mocap_angle_deg=stats(arrays['imu_mocap_angle_deg'][30:]),
