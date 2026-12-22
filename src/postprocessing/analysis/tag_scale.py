@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 from common.camera.calibration import load_recording_camera_calibration
 from preprocessing.neon.apriltag import AprilTag52Detector
-from common.paths import REPOSITORY_ROOT
+from common.paths import APRILTAG_ASSETS_DIR
 
 
 def measure_face(warp):
@@ -43,7 +43,7 @@ def validate(results, output):
     template_checks=[]
     with AprilTag52Detector() as detector:
         for tag in range(5):
-            path=REPOSITORY_ROOT/f'assets/background/test_scene/apriltags/tag52_13_{tag:05d}.png'
+            path=APRILTAG_ASSETS_DIR/f'tag52_13_{tag:05d}.png'
             texture=cv2.imread(str(path),0)
             image=cv2.copyMakeBorder(cv2.resize(texture,(1000,1000),interpolation=cv2.INTER_NEAREST),200,200,200,200,cv2.BORDER_CONSTANT,value=255)
             found=next(d for d in detector.detect(image) if d['id']==tag)

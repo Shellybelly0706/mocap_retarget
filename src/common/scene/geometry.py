@@ -3,13 +3,13 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import numpy as np
-from common.paths import BACKGROUND_ASSETS_DIR, REPOSITORY_ROOT
+from common.paths import SCENE_ASSETS_DIR, APRILTAG_ASSETS_DIR
 
-TABLE_REFERENCE = BACKGROUND_ASSETS_DIR / "test_scene/table_reference.json"
+TABLE_REFERENCE = SCENE_ASSETS_DIR / "test_scene/table_reference.json"
 
 
 def cube_tag_references():
-    path = REPOSITORY_ROOT / "assets/background/test_scene/apriltags/source.json"
+    path = APRILTAG_ASSETS_DIR / "source.json"
     tags = json.loads(path.read_text())["tags"]
     refs = []
     for tag in sorted((t for t in tags if t["id"] < 4), key=lambda t: t["id"]):
@@ -27,7 +27,11 @@ def cube_tag_references():
 
 def add_table_targets(root, path):
     """Place user-defined target centres relative to the existing table site."""
-    targets=json.loads(Path(path).read_text())
+    path = Path(path)
+    # Older saved reports store the absolute path to the bundled take 3 layout.
+    if not path.exists() and path.parts[-4:] == ('assets', 'background', 'test_scene', 'neon3_targets.json'):
+        path = SCENE_ASSETS_DIR / 'test_scene' / 'neon3_targets.json'
+    targets = json.loads(path.read_text())
     table=root.find(".//body[@name='test_table']")
     origin=np.fromstring(table.find("site[@name='table_frame']").get('pos'),sep=' ')
     width=targets['rendering']['cross_width_m']

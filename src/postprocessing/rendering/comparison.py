@@ -38,7 +38,9 @@ def render_comparison(output,visual_mode=False,mocap_mode=False):
         from postprocessing.player.object_layers import mocap_cube_layer
         z['world_cube'], _ = mocap_cube_layer(z, tracking=True, contact=True)
     frames=z['source_video_frames'];factory=load_recording_camera_calibration(Path(report['recording']));view=RectifiedView(factory)
-    table=np.array(json.loads((ROOT/'assets/background/test_scene/table_reference.json').read_text())['T_global_from_table']);corners=table_corners(table)
+    from postprocessing.rendering.gaze import GazeOverlay
+    gaze = GazeOverlay(output, report['recording'], z['timestamp_ns'], factory)
+    table=np.array(json.loads((ROOT/'assets/scenes/test_scene/table_reference.json').read_text())['T_global_from_table']);corners=table_corners(table)
     renderer=CameraMatchedRenderer(view.matrix,view.size,body_mesh=report.get('body_mesh'),target_layout=report.get('target_layout'));renderer.set_cube_print_widths(report['cube_printed_widths_m']);cap=cv2.VideoCapture(report['video']);cap.set(cv2.CAP_PROP_POS_FRAMES,int(frames[0]));last=int(frames[0])-1
     writer=cv2.VideoWriter(str(destination/'comparison_source.mp4'),cv2.VideoWriter_fourcc(*'mp4v'),float(1e9/np.median(np.diff(z['timestamp_ns']))),(1920,528));assert writer.isOpened()
     samples={0,60,194,245,477,535,838,len(frames)-1};panels=[]
@@ -50,6 +52,9 @@ def render_comparison(output,visual_mode=False,mocap_mode=False):
             sim=np.zeros_like(real)
             renderer.set_body_frame(i)
             if np.isfinite(pose).all():rgb,_=renderer.render(pose,z['world_cube'][i],hold=False,segmentation=False);sim=view.raw_image(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),source_matrix=renderer.pixel_matrix)
+            gaze.paint(real, i)
+            if np.isfinite(pose).all():
+                gaze.paint(sim, i)
             overlay=cv2.addWeighted(real,.5,sim,.5,0)
             if np.isfinite(pose).all():
                 xy=project(sample_polygon_edges(corners),pose,view.raw_matrix,factory.distortion)

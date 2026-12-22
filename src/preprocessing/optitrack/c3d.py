@@ -48,8 +48,12 @@ def load_c3d(path: Path) -> C3DMotion:
         raise FileNotFoundError(path)
     capture = ezc3d.c3d(str(path))
     point = capture["parameters"]["POINT"]
-    labels = tuple(clean_label(value, index)
-                   for index, value in enumerate(point["LABELS"]["value"]))
+    raw_labels = list(point["LABELS"]["value"])
+    block = 2
+    while f"LABELS{block}" in point:
+        raw_labels.extend(point[f"LABELS{block}"]["value"])
+        block += 1
+    labels = tuple(clean_label(value, index) for index, value in enumerate(raw_labels))
     source_units = str(point.get("UNITS", {}).get("value", [""])[0]).strip()
     scale = UNIT_TO_METERS.get(source_units.lower())
     if scale is None:

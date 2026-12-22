@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "kind": "table_target_objects",
+  "base_scene": "../test_scene/scene.xml",
+  "targets": "../test_scene/neon3_targets.json",
+  "remove_bodies": [
+    "cube_red_5cm",
+    "cube_blue_5cm",
+    "cube_red_7cm",
+    "cube_blue_7cm"
+  ],
+  "name": "paper_folding",
+  "description": "A4 paper folded twice and turned on the measured table. Pose and fold angles are estimated from the Neon video.",
+  "objects": [],
+  "folding_sheets": [
+    {
+      "name": "a4",
+      "asset": "../../objects/paper/a4.json",
+      "recording": "1210/4",
+      "keyframe_fields": [
+        "native_video_frame",
+        "sheet_center_x_m",
+        "sheet_center_y_m",
+        "yaw_deg",
+        "first_fold_deg",
+        "second_fold_deg"
+      ],
+      "keyframes": [
+        [
+          157,
+          -0.4,
+          0.302,
+          0,
+          0,
+          0
+        ],
+        [
+          483,
+          -0.4,
+          0.302,
+          0,
+          0,
+          0
+        ],
+        [
+          496,
+          -0.4,
+          0.302,
+          0,
+          35,
+          0
+        ],
+        [
+          508,
+          -0.4,
+          0.302,
+          0,
+          105,
+          0
+        ],
+        [
+          521,
+          -0.4,
+          0.302,
+          0,
+          176,
+          0
+        ],
+        [
+          533,
+          -0.4,
+          0.302,
+          0,
+          180,
+          0
+        ],
+        [
+          689,
+          -0.4,
+          0.302,
+          0,
+          180,
+          0
+        ],
+        [
+          711,
+          -0.402,
+          0.309,
+          35,
+          180,
+          0
+        ],
+        [
+          725,
+          -0.403,
+          0.315,
+          55,
+          180,
+          0
+        ],
+        [
+          752,
+          -0.404,
+          0.323,
+          73,
+          180,
+          0
+        ],
+        [
+          771,
+          -0.402,
+          0.327,
+          90,
+          180,
+          0
+        ],
+        [
+          784,
+          -0.402,
+          0.327,
+          90,
+          180,
+          0
+        ],
+        [
+          795,
+          -0.4,
+          0.327,
+          90,
+          180,
+          75
+        ],
+        [
+          807,
+          -0.39,
+          0.325,
+          90,
+          180,
+          165
+        ],
+        [
+          819,
+          -0.38,
+          0.324,
+          92,
+          180,
+          180
+        ],
+        [
+          982,
+          -0.38,
+          0.324,
+          92,
+          180,
+          180
+        ]
+      ],
+      "evidence": "User identified A4. Original Neon frames 157, 650, 773 and 982 show the unfolded, half and final footprints against the A\u2013F crosses. Intermediate pickup, rotation and crease times are visually estimated."
+    }
+  ],
+  "limitations": [
+    "A4 nominal dimensions, approximate thickness and keyed rigid-panel folds. Local bending, exact creases and hand contact are unmeasured."
+  ]
+}

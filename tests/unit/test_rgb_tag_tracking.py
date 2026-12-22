@@ -5,11 +5,11 @@ import cv2,numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
 from preprocessing.neon.rgb_tag_tracking import fuse_tag_observations
 from preprocessing.neon.apriltag import AprilTag52Detector
-from common.paths import REPOSITORY_ROOT
+from common.paths import APRILTAG_ASSETS_DIR
 
 class RGBTrackingTests(unittest.TestCase):
     def test_known_id_tracks_motion_without_decode_and_stops_on_occlusion(self):
-        texture=cv2.imread(str(REPOSITORY_ROOT/'assets/background/test_scene/apriltags/tag52_13_00002.png'))
+        texture=cv2.imread(str(APRILTAG_ASSETS_DIR/'tag52_13_00002.png'))
         texture=cv2.resize(texture,(100,100),interpolation=cv2.INTER_NEAREST)
         with tempfile.TemporaryDirectory() as directory:
             video=Path(directory)/'synthetic.avi'

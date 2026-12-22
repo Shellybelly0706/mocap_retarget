@@ -35,11 +35,8 @@ def main():
             latent_weight=.3,head_weight=20.,temporal_weight=.001,
             calibration_iterations=120,pose_iterations=250,polish_iterations=30,marker_calibration_rounds=0)
     if args.shape_refine:
-        from reconstruction.smplx.torch_fitting import FitSettings
-        settings=FitSettings(batch_size=64,overlap=8,fit_shape=True,learning_rate=.003,
-            latent_weight=.3,shape_weight=1.,head_weight=20.,temporal_weight=.001,
-            calibration_frames=24,calibration_iterations=300,pose_iterations=250,polish_iterations=30,
-            marker_calibration_rounds=1,marker_radius_m=.03)
+        from reconstruction.smplx.aligned import shape_refinement_settings
+        settings = shape_refinement_settings()
     if args.finger_layout:
         from dataclasses import replace
         from reconstruction.smplx.torch_fitting import FitSettings

@@ -7,6 +7,7 @@ from postprocessing.player.player_settings import PlayerSettings
 from postprocessing.player.embedded_viewport import ImageViewport, ObserverViewport
 from common.camera.calibration import load_recording_camera_calibration
 from common.camera.projection import RectifiedView
+from postprocessing.rendering.gaze import GazeOverlay
 from postprocessing.rendering.camera import CameraMatchedRenderer
 from postprocessing.rendering.fingertip_overlay import add_fingertip_standoff, load_fingertip_standoff
 from postprocessing.rendering.table_scene import inspection_camera,add_table_frame,load_table_reference
@@ -28,6 +29,7 @@ class Scene:
             raise ValueError(f'Requested camera mode is not available in this result{hint}')
         factory=load_recording_camera_calibration(Path(self.report['recording']))
         self.view=RectifiedView(factory)
+        self.gaze = GazeOverlay(self.result, self.report['recording'], self.z['timestamp_ns'], factory)
         from postprocessing.player.smoothing import smooth_replay
         detections=json.loads((self.result/'detections.json').read_text())
         table=np.asarray(load_table_reference()['T_global_from_table'])
@@ -92,6 +94,7 @@ class Scene:
             if self.show_hand_skeleton:
                 pixels=draw_hand_skeleton(pixels,self.renderer.body_mesh,i,self.renderer.renderer.scene,legend=False)
             self.sim=self.view.raw_image(pixels,source_matrix=self.renderer.pixel_matrix)
+            self.gaze.paint(self.sim, i)
         else:
             self.sim=np.zeros((480,640,3),np.uint8)
     def add_overlay(self,scene):
@@ -117,13 +120,14 @@ class Scene:
 
 class Player(PlayerSettings):
     view_columns=3
+    scene_class = Scene
     def __init__(self,result,index=0,camera_pose=None):
-        scene=Scene(result,camera_pose);times=(scene.z['timestamp_ns']-scene.z['timestamp_ns'][0])/1e9
+        scene=self.scene_class(result,camera_pose);times=(scene.z['timestamp_ns']-scene.z['timestamp_ns'][0])/1e9
         key=scene.pose_keys()[0]
         initial_pose=scene.z[key][int(np.clip(index,0,len(times)-1))]
         if np.isfinite(initial_pose).all():scene.camera.lookat[:]=(scene.camera.lookat+initial_pose[:3,3])/2
         description='Body, hands & mounted glasses — synchronized recording review' if 'mocap_camera' in scene.z else 'Table & cubes — synchronized recording review'
-        super().__init__(scene,scene.report['video'],times,title='chi_testing',description=description,index=index)
+        super().__init__(scene,scene.report['video'],times,title='mocap_retarget',description=description,index=index)
         self.root.update_idletasks()
         width = self._startup_width
         views_height = round((width - 24) / 3 * .75) + 38
@@ -184,6 +188,12 @@ class Player(PlayerSettings):
         camera=inspection_camera(self.scene.model,self.scene.data)
         self.scene.camera.lookat[:]=camera.lookat;self.scene.camera.distance=camera.distance
         self.mujoco_window.draw()
+    def add_gaze_control(self, controls):
+        gaze = self.scene.gaze
+        self.gaze_visible = tk.BooleanVar(value=gaze.enabled)
+        ttk.Checkbutton(controls, text='Eye focus', variable=self.gaze_visible, command=self.refresh,
+                        state='normal' if gaze.samples['valid'].any() else 'disabled').pack(side='left', padx=3)
+
     def build_display_controls(self,controls):
         parent=controls;controls=ttk.Frame(parent);controls.pack(fill='x')
         self.raw=tk.BooleanVar(value=True);ttk.Checkbutton(controls,text='Raw markers',variable=self.raw,command=self.refresh).pack(side='left')
@@ -212,6 +222,7 @@ class Player(PlayerSettings):
         self.smoothing=tk.BooleanVar(value=self.scene.smooth)
         if 'mocap_cube_tracking' not in self.scene.z:
             ttk.Checkbutton(controls,text='Smooth motion',variable=self.smoothing,command=self.refresh).pack(side='left')
+        self.add_gaze_control(controls)
         self.overlay=tk.BooleanVar(value=False);ttk.Checkbutton(controls,text='Real/sim overlay',variable=self.overlay,command=self.refresh).pack(side='left')
         modes = [CAMERA_LABELS[mode] for mode in self.scene.camera_modes]
         ttk.Label(controls,text='Camera').pack(side='left',padx=(12,5))
@@ -228,8 +239,10 @@ class Player(PlayerSettings):
         self.scene.show_hand_skeleton=self.hand_skeleton.get()
         self.scene.show_fingertip_standoff = self.fingertip_standoff.get()
         self.scene.renderer.option.skingroup[4]=0
+        self.scene.gaze.enabled = self.gaze_visible.get()
         self.scene.set_frame(self.index)
         image=cv2.resize(self.read_video(int(self.scene.z['source_video_frames'][self.index])),(640,480));sim=self.scene.sim
+        self.scene.gaze.paint(image, self.index)
         self.video_window.set_frame(image);self.sim_window.set_frame(cv2.addWeighted(image,.5,sim,.5,0) if self.overlay.get() else sim)
         rows = [f"Playback:  {'Playing' if self.playing else 'Paused'}    ·    "
                 f"{self.times[self.index]:.1f} / {self.times[-1]:.1f} s    ·    "
@@ -329,7 +342,17 @@ class Player(PlayerSettings):
         self.root.title('Test scene | ' + self.scene.mode + suffix)
         self.update_status('\n'.join(rows))
         self.mujoco_window.draw()
-    def close_extra_resources(self):self.scene.renderer.close()
+    def close_extra_resources(self):
+        self.scene.renderer.close()
+        self.scene.z.close()
 
-def play(result,index=0,camera_pose=None):
-    player=Player(result,index,camera_pose);player.run()
+def player_class_for(result):
+    report = json.loads((Path(result) / 'report.json').read_text())
+    if report.get('pipeline_kind') == 'recording':
+        from postprocessing.player.recording import RecordingPlayer
+        return RecordingPlayer
+    return Player
+
+
+def play(result, index=0, camera_pose=None):
+    player_class_for(result)(result, index, camera_pose).run()

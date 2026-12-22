@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 
-from common.paths import BACKGROUND_ASSETS_DIR
+from common.paths import SCENE_ASSETS_DIR
 from common.scene.geometry import load_table_reference
 
-TABLE_SCENE_DIR = BACKGROUND_ASSETS_DIR / "test_scene"
+TABLE_SCENE_DIR = SCENE_ASSETS_DIR / "test_scene"
 
 
 def load_table_scene():

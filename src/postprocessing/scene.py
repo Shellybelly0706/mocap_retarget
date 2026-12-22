@@ -35,10 +35,13 @@ def export_scene(measurements, arrays, reports, output, target_layout, *, body_m
     validation = 'INSUFFICIENT_VALIDATION' if metric['count'] == 0 else 'FAILED' if metric['median'] > 5 else 'PROVISIONAL'
     session, recording, video = measurements.session, measurements.recording, measurements.video
     body_mesh = Path(body_mesh).resolve() if body_mesh is not None else None
-    arrays['kalman_table_error_px'] = _outline_errors(quads, corners, arrays['kalman_camera'], view.matrix, rematch=True)
-    reports['kalman_fusion']['heldout_table_corner_error_px'] = stats(arrays['kalman_table_error_px'])
-    reconstruction_steps = ['mounted_head_motion', 'native_imu_reference', 'kalman_attitude_fusion',
-                            'initial_cube_layout', 'cube_pnp', 'image_evidence_cube_tracking']
+    modes = ['mocap', 'imu']
+    reconstruction_steps = ['mounted_head_motion', 'native_imu_reference', 'initial_cube_layout', 'cube_pnp', 'image_evidence_cube_tracking']
+    if 'kalman_camera' in arrays:
+        arrays['kalman_table_error_px'] = _outline_errors(quads, corners, arrays['kalman_camera'], view.matrix, rematch=True)
+        reports['kalman_fusion']['heldout_table_corner_error_px'] = stats(arrays['kalman_table_error_px'])
+        modes.append('kalman')
+        reconstruction_steps.insert(2, 'kalman_attitude_fusion')
     if body_mesh:
         reconstruction_steps.append('smplx_mesh')
     stages = dict(preprocessing=['global_timestamp_alignment', 'mount_geometry_outlier_checks', 'native_imu_sampling',
@@ -46,7 +49,7 @@ def export_scene(measurements, arrays, reports, output, target_layout, *, body_m
         postprocessing=['analysis', 'scene_export'] + (['comparison_movie'] if render else []))
     report = dict(**reports, method='Motive three-marker mount with head-marker motion and fixed camera geometry',
         recording=str(recording), video=str(video), session=str(session), frames=len(measurements.frames),
-        available_camera_modes=['mocap', 'imu', 'kalman'], default_camera_pose='kalman', body_mesh=str(body_mesh) if body_mesh else None,
+        available_camera_modes=modes, default_camera_pose='kalman' if 'kalman' in modes else 'mocap', body_mesh=str(body_mesh) if body_mesh else None,
         target_layout=str(Path(target_layout).resolve()), heldout_table_corner_error_px=metric,
         table_metric_scope='RGB table-outline comparison in the fixed December 4 table frame',
         validation_status=validation, imu_vs_mocap_angle_deg=stats(arrays['imu_mocap_angle_deg'][30:]),
@@ -65,10 +68,13 @@ def export_scene(measurements, arrays, reports, output, target_layout, *, body_m
         if fit_report.is_file():
             body = json.loads(fit_report.read_text())
             report['body_fit_summary'] = {key: body.get(key) for key in (
-                'marker_error', 'per_marker_error', 'finger_mapping', 'finger_optimization_active', 'hand_reconstruction')}
+                'marker_error', 'per_marker_error', 'finger_mapping', 'finger_optimization_active', 'hand_reconstruction', 'glass_head_supervision')}
     output.mkdir(parents=True, exist_ok=False)
     incomplete = output / 'INCOMPLETE'
     incomplete.write_text('Scene export in progress\n')
+    if any(measurements.recording.glob('gaze ps*.raw')):
+        from preprocessing.neon.gaze import export_gaze
+        report['gaze'] = export_gaze(output, measurements.recording, arrays['timestamp_ns'], measurements.calibration.resolution)
     np.savez_compressed(output / 'poses.npz', **arrays)
     write_json(output / 'original_detections.json', measurements.decoded_tags)
     write_json(output / 'detections.json', measurements.image_tags)

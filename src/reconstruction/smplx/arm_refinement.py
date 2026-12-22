@@ -3,10 +3,11 @@ import numpy as np
 
 from reconstruction.smplx.marker_offsets import MARKER_STANDOFF_M
 
+ARM_REFINEMENT_ITERATIONS = 140
 ARM_JOINTS=(16,17,18,19,20,21)
 
 
-def refine_marker_arms(result,layout,model_path,*,device='auto',iterations=140):
+def refine_marker_arms(result,layout,model_path,*,device='auto',iterations=ARM_REFINEMENT_ITERATIONS):
     import torch,smplx,time
     from smplx.lbs import batch_rodrigues
     from reconstruction.smplx.torch_fitting import select_device

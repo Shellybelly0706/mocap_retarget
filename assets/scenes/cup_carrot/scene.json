@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "kind": "table_target_objects",
+  "name": "cup_carrot",
+  "description": "Six cups on the shared crosses. Three carrots follow video-annotated transfers using the right-hand marker. Carrot poses are estimated.",
+  "base_scene": "../test_scene/scene.xml",
+  "targets": "../test_scene/neon3_targets.json",
+  "remove_bodies": [
+    "cube_red_5cm",
+    "cube_blue_5cm",
+    "cube_red_7cm",
+    "cube_blue_7cm"
+  ],
+  "placement_source": "User confirmation, 2026-12-22: cups were placed on the existing table-scene crosses; same measured table setting.",
+  "geometry_source": "Zekun estimated 10 cm cup height, 9 cm rim diameter and 6 cm base diameter; see assets/objects/cup/source.json.",
+  "objects": [
+    {
+      "name": "cup_A",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "A",
+      "rgba": [
+        0.06,
+        0.24,
+        0.25,
+        1
+      ]
+    },
+    {
+      "name": "cup_B",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "B",
+      "rgba": [
+        0.03,
+        0.48,
+        0.75,
+        1
+      ]
+    },
+    {
+      "name": "cup_C",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "C",
+      "rgba": [
+        0.02,
+        0.52,
+        0.32,
+        1
+      ]
+    },
+    {
+      "name": "cup_D",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "D",
+      "rgba": [
+        0.9,
+        0.05,
+        0.01,
+        1
+      ]
+    },
+    {
+      "name": "cup_E",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "E",
+      "rgba": [
+        0.25,
+        0.25,
+        0.27,
+        1
+      ]
+    },
+    {
+      "name": "cup_F",
+      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "target": "F",
+      "rgba": [
+        0.7,
+        0.02,
+        0.28,
+        1
+      ]
+    },
+    {
+      "name": "carrot_D",
+      "target": "D",
+      "offset_m": [
+        0.01627107,
+        0.02307303,
+        0.00282556
+      ],
+      "quat_wxyz": [
+        0.9699463022,
+        0.1891700214,
+        -0.1460488501,
+        0.0457012818
+      ],
+      "parts": [
+        {
+          "name": "root",
+          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "rgba": [
+            0.843,
+            0.145,
+            0.086,
+            1
+          ]
+        },
+        {
+          "name": "leaves",
+          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "rgba": [
+            0.294,
+            0.435,
+            0.275,
+            1
+          ]
+        }
+      ],
+      "transfers": [
+        {
+          "source_frames": [
+            558,
+            600
+          ],
+          "to": "A"
+        },
+        {
+          "source_frames": [
+            853,
+            896
+          ],
+          "to": "D"
+        }
+      ]
+    },
+    {
+      "name": "carrot_E",
+      "target": "E",
+      "offset_m": [
+        0.0255144,
+        -0.01137246,
+        0.0028235
+      ],
+      "quat_wxyz": [
+        0.9700235989,
+        -0.0838356919,
+        -0.2201859358,
+        -0.0595310675
+      ],
+      "parts": [
+        {
+          "name": "root",
+          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "rgba": [
+            0.843,
+            0.145,
+            0.086,
+            1
+          ]
+        },
+        {
+          "name": "leaves",
+          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "rgba": [
+            0.294,
+            0.435,
+            0.275,
+            1
+          ]
+        }
+      ],
+      "transfers": [
+        {
+          "source_frames": [
+            652,
+            692
+          ],
+          "to": "B"
+        },
+        {
+          "source_frames": [
+            941,
+            979
+          ],
+          "to": "E"
+        }
+      ]
+    },
+    {
+      "name": "carrot_F",
+      "target": "F",
+      "offset_m": [
+        9e-08,
+        5e-07,
+        0.00288971
+      ],
+      "quat_wxyz": [
+        0.9905540207,
+        -0.1105391701,
+        0.0533484688,
+        0.061137262
+      ],
+      "parts": [
+        {
+          "name": "root",
+          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "rgba": [
+            0.843,
+            0.145,
+            0.086,
+            1
+          ]
+        },
+        {
+          "name": "leaves",
+          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "rgba": [
+            0.294,
+            0.435,
+            0.275,
+            1
+          ]
+        }
+      ],
+      "transfers": [
+        {
+          "source_frames": [
+            748,
+            790
+          ],
+          "to": "C"
+        },
+        {
+          "source_frames": [
+            1026,
+            1068
+          ],
+          "to": "F"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Cup and carrot dimensions, resting tilts and colours are visualization estimates.",
+    "Transfer intervals and cup occupancy were checked against the source video. Carrot translation is estimated from hand motion. Carrot rotation and contact forces were not measured."
+  ],
+  "transfer_tracking": {
+    "recording": "1210/2",
+    "marker": "Skeleton_Wen:RHandOut",
+    "target_bodies": {
+      "A": "cup_A",
+      "B": "cup_B",
+      "C": "cup_C",
+      "D": "cup_D",
+      "E": "cup_E",
+      "F": "cup_F"
+    },
+    "source": "Pickup and placement intervals annotated on original Neon video frames. World translation follows the measured right hand with endpoint correction to the cup placements. Orientation is held at the estimated seated tilt.",
+    "rest_pose_source": "rest_pose_source.json"
+  }
+}

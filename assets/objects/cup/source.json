@@ -1,0 +1,11 @@
+{
+  "repository": "Shellybelly0706/mocap_retarget",
+  "branch": "zekun_test_hand_reconstruction",
+  "commit": "9002c809c39741a18847f78d5d83de1d9f139b04",
+  "source_directories": [
+    "assets/avatar/carrot",
+    "assets/avatar/desk_cups",
+    "assets/avatar/desk_cups_carrots"
+  ],
+  "note": "Image-derived estimated models. Source scene table height must be registered to the measured table before capture playback."
+}

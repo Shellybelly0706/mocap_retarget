@@ -11,6 +11,15 @@ from preprocessing.alignment.recording import file_sha256
 from common.rigid import rigid_pose
 
 
+def shape_refinement_settings():
+    """Body and attachment calibration used by the verified 1210/3 hand fit."""
+    from reconstruction.smplx.torch_fitting import FitSettings
+    return FitSettings(batch_size=64, overlap=8, fit_shape=True, learning_rate=.003,
+                       latent_weight=.3, shape_weight=1., head_weight=20., temporal_weight=.001,
+                       calibration_frames=24, calibration_iterations=300, pose_iterations=250,
+                       polish_iterations=30, marker_calibration_rounds=1, marker_radius_m=.03)
+
+
 def fit_aligned_body(session, c3d, output, *, device='auto', settings=None, glass_result=None, head_reference=None,warm_start=None,marker_offset_m=.01,finger_layout=None):
     import torch
     from preprocessing.markers.layout_io import atomic_json_write

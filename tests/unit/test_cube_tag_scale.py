@@ -6,14 +6,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
 from common.scene.geometry import cube_tag_references
 from reconstruction.objects.cube_pose import reconstruct_cubes
 from common.camera.projection import project
-from common.paths import REPOSITORY_ROOT
+from common.paths import APRILTAG_ASSETS_DIR
 
 class CubeTagScaleTests(unittest.TestCase):
     def test_detector_boundary_on_official_full_print(self):
         from preprocessing.neon.apriltag import AprilTag52Detector
         with AprilTag52Detector() as detector:
             for tag in [0,1,2,3,4]:
-                path=REPOSITORY_ROOT/f'assets/background/test_scene/apriltags/tag52_13_{tag:05d}.png'
+                path=APRILTAG_ASSETS_DIR/f'tag52_13_{tag:05d}.png'
                 image=cv2.imread(str(path),0)
                 image=cv2.resize(image,(1000,1000),interpolation=cv2.INTER_NEAREST)
                 image=cv2.copyMakeBorder(image,200,200,200,200,cv2.BORDER_CONSTANT,value=255)

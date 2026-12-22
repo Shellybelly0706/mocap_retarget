@@ -8,6 +8,9 @@ from preprocessing.markers.layout_io import atomic_json_write, read_json, sha256
 from reconstruction.smplx.marker_offsets import with_marker_standoff
 
 
+MAX_HAND_GAP_FRAMES = 4
+
+
 def export_aligned_body(result,reference_cache,output,*,device='auto'):
     """Export the actual staged poses through SMPL-X on the unchanged world timeline."""
     import torch,smplx
@@ -40,8 +43,14 @@ def export_aligned_body(result,reference_cache,output,*,device='auto'):
     return np.concatenate(native_vertices)
 
 
+def aligned_hand_settings(iterations=160):
+    """Staged hand fit used for the verified 1210/3 replay."""
+    from reconstruction.smplx.hand_reconstruction import HandFitSettings
+    return HandFitSettings(iterations=iterations, polish_iterations=20, batch_size=128, overlap=16)
+
+
 def reconstruct_aligned_hands(body_directory,c3d,layout,output,*,device='auto',iterations=160):
-    from reconstruction.smplx.hand_reconstruction import prepare_hand_inputs,fit_staged_hands,HandFitSettings
+    from reconstruction.smplx.hand_reconstruction import prepare_hand_inputs,fit_staged_hands
     from preprocessing.markers.gap_filling import GapFillSettings
     body_directory,c3d,layout,output=map(Path,(body_directory,c3d,layout,output))
     if output.exists():raise FileExistsError(output)
@@ -64,8 +73,8 @@ def reconstruct_aligned_hands(body_directory,c3d,layout,output,*,device='auto',i
     atomic_json_write(effective_layout, layout_configuration)
     data=prepare_hand_inputs(body_directory/'smplx_fit.npz',c3d,effective_layout,model_path,
         subject_prefix='Skeleton_Wen',allow_provisional_layout=True,
-        gap_settings=GapFillSettings(maximum_gap_frames=4),align_wrist_markers=True,resolve_wrist_exchange=True)
-    settings=HandFitSettings(iterations=iterations,polish_iterations=20,batch_size=128,overlap=16)
+        gap_settings=GapFillSettings(maximum_gap_frames=MAX_HAND_GAP_FRAMES),align_wrist_markers=True,resolve_wrist_exchange=True)
+    settings=aligned_hand_settings(iterations)
     atomic_json_write(output/'staged_hand_report.json',{**data.report,'fit_completed':False,'settings':asdict(settings)})
     result,hand_report=fit_staged_hands(data,model_path,settings,device=device)
     from reconstruction.smplx.arm_refinement import refine_marker_arms

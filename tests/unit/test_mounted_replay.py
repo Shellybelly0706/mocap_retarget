@@ -13,7 +13,7 @@ sys.path.insert(0,str(ROOT/'src'))
 
 class TargetGeometryTests(unittest.TestCase):
     def test_operator_grid_has_specified_origin_spacing_and_order(self):
-        layout=json.loads((ROOT/'assets/background/test_scene/neon3_targets.json').read_text())
+        layout=json.loads((ROOT/'assets/scenes/test_scene/neon3_targets.json').read_text())
         p={k:np.array(v) for k,v in layout['positions_table_m'].items()}
         np.testing.assert_array_equal(p['A'],[-.25,.20,0])
         for a,b in [('C','B'),('B','A'),('F','E'),('E','D')]:
