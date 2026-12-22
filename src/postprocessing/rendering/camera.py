@@ -6,12 +6,21 @@ from scipy.spatial.transform import Rotation
 
 
 class CameraMatchedRenderer:
-    def __init__(self,matrix,size,*,scene_path=None,marker_glasses=False,body_mesh=None,target_layout=None):
+    def __init__(self,matrix,size,*,scene_path=None,marker_glasses=False,body_mesh=None,target_layout=None,background="table-cubes-demo"):
         import mujoco
         from common.camera.calibration import SceneCameraCalibration
         from postprocessing.rendering.xml import _expanded_xml
         from postprocessing.rendering.table_scene import TABLE_SCENE_DIR
-        root=_expanded_xml(scene_path or TABLE_SCENE_DIR/'scene.xml')
+        if scene_path is not None and Path(scene_path).suffix == '.json':
+            from common.scene.assembly import assemble_target_scene
+            root = assemble_target_scene(scene_path)
+        elif scene_path is not None:
+            root = _expanded_xml(scene_path)
+        elif background == 'table-cubes-demo':
+            root = _expanded_xml(TABLE_SCENE_DIR / 'scene.xml')
+        else:
+            from postprocessing.rendering.recording_scene import recording_scene_xml
+            root = recording_scene_xml(background)
         if target_layout is not None:
             from common.scene.geometry import add_table_targets
             add_table_targets(root,target_layout)
@@ -27,12 +36,14 @@ class CameraMatchedRenderer:
             from postprocessing.rendering.body_mesh import WorldBodyMesh
             self.body_mesh = WorldBodyMesh(body_mesh)
             self.body_mesh.add_to_xml(root)
-        self.names=['cube_red_5cm','cube_blue_5cm','cube_red_7cm','cube_blue_7cm']
+        self.names=['cube_red_5cm','cube_blue_5cm','cube_red_7cm','cube_blue_7cm'] if background == 'table-cubes-demo' else []
         for name in self.names:
             body=root.find(f".//body[@name='{name}']")
             for joint in list(body.findall('freejoint')):body.remove(joint)
             body.set('mocap','true')
-        root.find(".//geom[@name='table_top']").set('rgba','.82 .82 .80 1')
+        table_top = root.find(".//geom[@name='table_top']")
+        if table_top is not None:
+            table_top.set('rgba', '.82 .82 .80 1')
         # Approximate appearance only. Geometry metrics do not depend on these colours.
         floor=root.find(".//geom[@name='floor']")
         floor.attrib.pop('material',None);floor.set('rgba','.24 .42 .29 1')
@@ -45,7 +56,7 @@ class CameraMatchedRenderer:
         self.cube_ids=[int(self.model.body(name).mocapid[0]) for name in self.names]
         self.cube_geoms=[np.flatnonzero(self.model.geom_bodyid==self.model.body(name).id) for name in self.names]
         self.colours=[self.model.geom_rgba[ids].copy() for ids in self.cube_geoms]
-        self.table_geom=self.model.geom('table_top').id
+        self.table_geom=mujoco.mj_name2id(self.model,mujoco.mjtObj.mjOBJ_GEOM,'table_top')
         self.renderer=mujoco.Renderer(self.model,height=size[1],width=size[0])
         self.option=mujoco.MjvOption();self.option.flags[mujoco.mjtVisFlag.mjVIS_TRANSPARENT]=0
         # Glasses are an observer visualization; exclude them from sensor images.
@@ -79,7 +90,7 @@ class CameraMatchedRenderer:
             geom = self.model.geom(f"{name}_apriltag_{j}").id
             self.model.geom_size[geom, :2] = widths[j] / 2
 
-    def render(self,world_camera,cubes,*,hold=True,segmentation=True):
+    def render(self,world_camera,cubes=None,*,hold=True,segmentation=True):
         import mujoco
         self.data.mocap_pos[self.camera_id]=world_camera[:3,3]
         gl_rotation=world_camera[:3,:3]@np.diag([1.,-1.,-1.])

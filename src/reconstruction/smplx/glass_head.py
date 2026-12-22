@@ -7,6 +7,9 @@ from reconstruction.camera.head_motion import continuous_head_marker_bridge
 from reconstruction.smplx.models import SMPLX_TO_MUJOCO
 
 
+EYE_MIDPOINT_HEIGHT_M = .0372
+
+
 @dataclass(frozen=True)
 class GlassHeadConstraint:
     rotations: np.ndarray
@@ -20,17 +23,22 @@ class GlassHeadConstraint:
 
 def prepare_glass_head(glass_result, reference_body, timestamps, registration):
     from common.paths import SMPLX_ASSETS_DIR
-    with np.load(Path(glass_result)/'poses.npz') as z:
-        if not np.array_equal(z['timestamp_ns'],timestamps):raise ValueError('Glasses/body timestamp mismatch')
-        glasses=z.get('motive_glasses_original', z['mocap_glasses']).copy()
-        measured=z.get('mocap_measured_pose_valid', z['mocap_raw_marker_valid'].all(axis=1))
-        measured=measured & np.isfinite(glasses).all(axis=(1,2))
-    # Independent raw head-marker motion fills unsupported intervals between
-    # exact fully tracked anchor poses. Exported held poses are never used.
-    import json
+    if isinstance(glass_result, (str, Path)):
+        import json
+        directory = Path(glass_result)
+        session = Path(json.loads((directory / 'report.json').read_text())['session'])
+        with np.load(directory / 'poses.npz') as archive:
+            arrays = {key: archive[key] for key in ('timestamp_ns', 'mocap_glasses',
+                'motive_glasses_original', 'mocap_measured_pose_valid', 'mocap_raw_marker_valid') if key in archive}
+    else:
+        session, arrays = glass_result
+    if not np.array_equal(arrays['timestamp_ns'], timestamps):
+        raise ValueError('Glasses/body timestamp mismatch')
+    glasses = arrays.get('motive_glasses_original', arrays['mocap_glasses']).copy()
+    measured = arrays.get('mocap_measured_pose_valid', arrays['mocap_raw_marker_valid'].all(axis=1))
+    measured = measured & np.isfinite(glasses).all(axis=(1, 2))
     from preprocessing.optitrack.csv import load_csv_export
-    source_report=json.loads((Path(glass_result)/'report.json').read_text())
-    motion=load_csv_export(Path(source_report['session'])/'mocap_aligned.csv')
+    motion=load_csv_export(session/'mocap_aligned.csv')
     names,points=motion.point_groups['Marker']
     columns=[next(i for i,n in enumerate(names) if n.rsplit(':',1)[-1]==label) for label in ('HeadTop','HeadFront','HeadSide')]
     glasses,gap_report=continuous_head_marker_bridge(glasses,measured,points[:,columns],timestamps)

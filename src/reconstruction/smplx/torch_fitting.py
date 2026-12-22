@@ -16,6 +16,7 @@ import torch
 from torch import nn
 
 from reconstruction.smplx.anatomy import LOWER_BODY_JOINTS
+from reconstruction.smplx.glass_head import EYE_MIDPOINT_HEIGHT_M
 from reconstruction.smplx.torch_data import error_statistics, rigid_initialization
 
 
@@ -374,7 +375,7 @@ def _optimize(model, values, observed, valid, times, settings, *, fit_shape, ite
                 front=eye_surface_cad[:,:,2].amax(dim=1)
                 loss=loss+200*weighted(torch.relu(front+.003).square())/.002**2
                 midpoint=eyes_cad[:,:,:2].mean(dim=1)
-                loss=loss+weighted((midpoint-midpoint.new_tensor([0.,.0372])).square().sum(dim=-1))/.008**2
+                loss=loss+weighted((midpoint-midpoint.new_tensor([0.,EYE_MIDPOINT_HEIGHT_M])).square().sum(dim=-1))/.008**2
         if tilt_targets is not None:
             loss = loss + settings.imu_tilt_weight * head_tilt_loss(
                 model.head_rotation(values["root"], rotations), tilt_targets, settings.imu_tilt_sigma_deg)

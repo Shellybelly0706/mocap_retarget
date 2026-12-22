@@ -1,6 +1,7 @@
 """Select recordings for the reconstruction and visualization entrypoints."""
 
 import argparse
+import csv
 from datetime import datetime
 import json
 from pathlib import Path
@@ -21,6 +22,18 @@ def recording_paths(recording_id, data=DATA_DIR):
     if not recording.is_dir():
         raise ValueError(f'No Neon recording at {recording}')
     return recording.resolve(), motive.resolve(), root / 'reconstruction'
+
+
+def paired_c3d(motive):
+    """Find the matching export by the original Motive take name, even for renamed CSVs."""
+    with motive.open(encoding='utf-8-sig', newline='') as stream:
+        fields = next(csv.reader(stream), [])
+    name = dict(zip(fields[::2], fields[1::2])).get('Take Name')
+    if name and Path(name).name == name:
+        candidate = motive.parent.parent / 'c3d' / f'{name}.c3d'
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def select_result(recording, folder, requested=None, camera_pose=None):
@@ -59,18 +72,32 @@ def main():
     for cmd in (reconstruct, visualize):
         cmd.add_argument('recording', nargs='?', help='recording ID such as 1210/3')
         cmd.add_argument('--list', action='store_true', help='list available recording IDs')
+    reconstruct.add_argument('--pipeline', choices=('recording', 'table-cubes-demo'), default='recording',
+                             help='general camera/body/hands, or the explicit four-cube demo')
+    reconstruct.add_argument('--background', choices=('none', 'table'),
+                             help='optional measured static table for general recording playback')
+    reconstruct.add_argument('--scene-asset', type=Path, help='assembled static environment under assets/scenes')
     reconstruct.add_argument('--target-layout', type=Path, help='declared initial cube layout')
     reconstruct.add_argument('--output', type=Path, help='fresh output folder')
-    reconstruct.add_argument('--kalman-fusion', action='store_true', help='save the Kalman camera and glasses trajectory')
+    reconstruct.add_argument('--kalman-fusion', action=argparse.BooleanOptionalAction, default=None,
+                             help='save the Kalman camera and glasses trajectory (enabled for registered 1210 takes)')
     reconstruct.add_argument('--no-render', action='store_true', help='skip comparison movie export')
     reconstruct.add_argument('--timezone', default='Europe/Berlin')
     body = reconstruct.add_mutually_exclusive_group()
+    body.add_argument('--camera-only', action='store_true', help='skip body and head fitting')
     body.add_argument('--body-mesh', type=Path, help='reuse an aligned fitted body mesh')
     body.add_argument('--c3d', type=Path, help='fit the body from this C3D')
-    reconstruct.add_argument('--hand-layout', type=Path, help='fit the hands using this layout after the C3D body fit')
+    hands = reconstruct.add_mutually_exclusive_group()
+    hands.add_argument('--no-hands', action='store_true', help='skip the registered hand fit')
+    hands.add_argument('--hand-layout', type=Path, help='fit the hands using this layout after the C3D body fit')
     reconstruct.add_argument('--device', default='auto', help='SMPL-X device, such as auto, cpu or cuda')
     visualize.add_argument('--result', type=Path, help='pick an explicit run or scene folder for the recording')
     visualize.add_argument('--camera-pose', choices=('mocap', 'kalman', 'imu', 'visual'))
+    visualize.add_argument('--scene-asset', type=Path, help='select a scene descriptor when refreshing an existing result')
+    review = visualize.add_mutually_exclusive_group()
+    review.add_argument('--record-player', type=Path, metavar='MP4', help='record the full player window on the saved timeline')
+    review.add_argument('--check-fit', action='store_true', help='verify the saved fit profile and print measured marker errors without opening the player')
+    review.add_argument('--refresh-scene', action='store_true', help='rebuild scene metadata and comparison movie from saved poses, then exit')
     visualize.add_argument('--frame', type=int, default=0)
     args = parser.parse_args()
 
@@ -87,35 +114,76 @@ def main():
     try:
         recording, motive, folder = recording_paths(args.recording)
         if args.command == 'visualize':
+            if args.scene_asset and not args.refresh_scene:
+                raise ValueError('--scene-asset during playback requires --refresh-scene')
             scene = select_result(recording, folder, args.result, args.camera_pose)
         else:
             if not motive.is_file():
                 raise ValueError(f'The selected take has no paired Motive CSV at {motive}')
             layout = args.target_layout
-            if layout is None and args.recording == '1210/3':
-                layout = ASSETS_DIR/'background/test_scene/neon3_targets.json'
-            if layout is None:
-                raise ValueError('Supply --target-layout for this take')
+            setting = json.loads((ASSETS_DIR / 'recordings.json').read_text()).get(args.recording, {})
+            if args.kalman_fusion is None:
+                args.kalman_fusion = setting.get('kalman_fusion', False)
+            if args.pipeline == 'recording' and args.scene_asset is None and args.background is None:
+                args.background = setting.get('background')
+                if 'scene_asset' in setting:
+                    args.scene_asset = ASSETS_DIR / setting['scene_asset']
+            args.background = args.background or 'none'
+            if args.pipeline == 'table-cubes-demo' and args.scene_asset is not None:
+                raise ValueError('--scene-asset belongs to the general recording pipeline')
+            if args.pipeline == 'recording' and layout is not None:
+                raise ValueError('--target-layout requires --pipeline table-cubes-demo')
+            if args.pipeline == 'table-cubes-demo' and layout is None and args.recording == '1210/3':
+                layout = ASSETS_DIR/'scenes/test_scene/neon3_targets.json'
+            if args.pipeline == 'table-cubes-demo' and layout is None:
+                raise ValueError('Supply --target-layout for this demo take')
+            if args.c3d is None and args.body_mesh is None and not args.camera_only:
+                args.c3d = paired_c3d(motive)
+                if args.c3d is None:
+                    print('No matching C3D found for this Motive take. Exporting camera-only replay. '
+                          'Supply --c3d to fit the body and head.', flush=True)
+            if args.c3d and args.hand_layout is None and not args.no_hands and 'hand_layout' in setting:
+                args.hand_layout = ASSETS_DIR / setting['hand_layout']
             if args.hand_layout and not args.c3d:
-                raise ValueError('--hand-layout requires --c3d')
-            for path in (layout, args.c3d, args.hand_layout, args.body_mesh):
+                raise ValueError('--hand-layout requires a paired C3D or --c3d')
+            for path in (layout, args.c3d, args.hand_layout, args.body_mesh, args.scene_asset):
                 if path is not None and not path.is_file():
                     raise ValueError(f'Input file does not exist: {path}')
     except ValueError as exc:
         parser.error(str(exc))
 
     if args.command == 'visualize':
+        if args.check_fit:
+            from postprocessing.analysis.fit_review import check_fit
+            review_result = check_fit(scene)
+            print(json.dumps(review_result, indent=2))
+            if not all(review_result['checks'].values()):
+                raise SystemExit(1)
+            return
+        if args.refresh_scene:
+            from postprocessing.recording import refresh_scene
+            refresh_scene(scene, args.scene_asset)
+            return
+        if args.record_player:
+            from postprocessing.player.record_window import record_player
+            from postprocessing.player.scene import player_class_for
+            record_player(scene, args.record_player, player_class_for(scene), args.frame, args.camera_pose)
+            return
         from postprocessing.player.scene import play
         print(f'Opening {scene}', flush=True)
         play(scene, args.frame, args.camera_pose)
     else:
-        from pipeline.scene import run_raw_scene
+        if args.pipeline == 'table-cubes-demo':
+            from pipeline.demos.table_cubes import run_raw_scene as run
+        else:
+            from pipeline.recording import run_raw_recording as run
         stamp = datetime.now(ZoneInfo(args.timezone)).strftime('%Y-%m-%d_%H-%M-%S_%Z')
         output = args.output or folder / f'neon_{recording.name}_{stamp}'
         print(f'Reconstructing {args.recording} in {output}', flush=True)
-        summary = run_raw_scene(motive, recording, output, layout, timezone=args.timezone,
+        context = {'background': args.background, 'scene_asset': args.scene_asset} if args.pipeline == 'recording' else {}
+        summary = run(motive, recording, output, layout, timezone=args.timezone,
             kalman_fusion=args.kalman_fusion, render=not args.no_render, body_mesh=args.body_mesh,
-            c3d=args.c3d, hand_layout=args.hand_layout, device=args.device)
+            c3d=args.c3d, hand_layout=args.hand_layout, device=args.device, **context)
         print(json.dumps(summary, indent=2), flush=True)
 
 

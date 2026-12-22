@@ -1,0 +1,15 @@
+{
+  "name": "A4 paper",
+  "size_m": [
+    0.297,
+    0.21
+  ],
+  "thickness_m": 0.0001,
+  "rgba": [
+    0.34,
+    0.36,
+    0.39,
+    1
+  ],
+  "dimensions": "A4 nominal unfolded width and height in landscape orientation. Thickness is approximate. Dark gray is the user-selected display colour for visibility."
+}

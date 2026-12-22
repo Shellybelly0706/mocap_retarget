@@ -1,0 +1,10 @@
+# Recording scenes
+
+| Scene | Recording | Contents |
+| --- | --- | --- |
+| `test_scene` | 1210/3 | Measured table and four-cube demo |
+| `cup_carrot` | 1210/2 | Six cups and three estimated carrot transfers to the near row and back |
+| `paper_folding` | 1210/4 | A4 sheet with two estimated folds |
+| `bag_packing` | 1210/5 | Measured table for bag-packing playback |
+
+Reusable prop geometry lives in `assets/objects`. Recording defaults are registered in `assets/recordings.json`.

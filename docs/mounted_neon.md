@@ -1,4 +1,4 @@
-# Mounted Neon workflow
+# Mounted Neon table-and-cube demo workflow
 
 The paired December 10 data uses the layout below. Motive CSV files `2.csv` through `5.csv` correspond to Neon directories `2` through `5`. The renaming manifest in the CSV directory records the original exported filenames. The C3D for Neon 3 is the matching Motive `_001` take. `frame_alignment.csv` contains the authoritative C3D/Motive source rows and Neon source frames.
 
@@ -10,10 +10,10 @@ data/1210/
   reconstruction/
 ```
 
-The root entrypoints select a take by ID.
+The default root pipeline is general camera/body/hand reconstruction. Select this demo explicitly; its cube layout and occupancy do not apply to other tasks.
 
 ```bash
-./reconstruct.sh 1210/3 --kalman-fusion
+./reconstruct.sh 1210/3 --pipeline table-cubes-demo --kalman-fusion
 ./visualize.sh 1210/3 --camera-pose kalman
 ```
 
@@ -31,7 +31,7 @@ The verified geometry defines the mounted camera reference. The active CAD marke
 
 The target file defines the table’s 15 cm FE/CB starting positions. Cube tag IDs establish the initial assignment. Later motion is derived from image evidence. Cube side lengths are 5, 5, 7 and 7 cm. The printed patterns are 5 cm, with a 3 cm detector boundary.
 
-For a new body and hand fit in the integrated pipeline, use `--c3d` with the matching take and `--hand-layout` with the reviewed marker map. The fitter uses a measured 10 mm skin-to-marker offset. Body and hands have estimated joint and skin poses, with direct measured markers and short-gap proposals represented separately. The arm and hand models follow the same aligned frames. For independent fitting, including warm starts or glasses-based head supervision, use `tests/fit_aligned_smplx.py --help` and `tests/reconstruct_aligned_hands.py --help`.
+For registered 1210 takes the CLI finds the matching C3D and selects the reviewed hand marker map. `--c3d` and `--hand-layout` override those inputs. The general and demo paths share the verified 1210/3 fitting sequence, including glasses-guided shape and attachment calibration. The fitter uses a measured 10 mm skin-to-marker offset. Body and hands have estimated joint and skin poses, with direct measured markers and short-gap proposals represented separately. The arm and hand models follow the same aligned frames. For independent fitting, including warm starts or glasses-based head supervision, use `tests/fit_aligned_smplx.py --help` and `tests/reconstruct_aligned_hands.py --help`.
 
 ## Post-processing
 

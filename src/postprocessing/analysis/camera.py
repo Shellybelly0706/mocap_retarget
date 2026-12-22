@@ -121,7 +121,7 @@ def audit_mounted_camera(result,output):
     decoded_path=result/'original_detections.json'
     if not decoded_path.exists():decoded_path=result/'detections.json'
     detections=json.loads(decoded_path.read_text())
-    table=np.array(json.loads((ASSETS_DIR/'background/test_scene/table_reference.json').read_text())['T_global_from_table'])
+    table=np.array(json.loads((ASSETS_DIR/'scenes/test_scene/table_reference.json').read_text())['T_global_from_table'])
     table_tag=np.eye(4);table_tag[:3,:3]=np.diag([1.,-1.,-1.]);table_tag[:3,3]=[-.025,.025,.00003]
     world_tag=table@table_tag;h=.015
     xyz=np.array([[-h,h,0],[h,h,0],[h,-h,0],[-h,-h,0]])@world_tag[:3,:3].T+world_tag[:3,3]

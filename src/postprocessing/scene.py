@@ -68,10 +68,13 @@ def export_scene(measurements, arrays, reports, output, target_layout, *, body_m
         if fit_report.is_file():
             body = json.loads(fit_report.read_text())
             report['body_fit_summary'] = {key: body.get(key) for key in (
-                'marker_error', 'per_marker_error', 'finger_mapping', 'finger_optimization_active', 'hand_reconstruction')}
+                'marker_error', 'per_marker_error', 'finger_mapping', 'finger_optimization_active', 'hand_reconstruction', 'glass_head_supervision')}
     output.mkdir(parents=True, exist_ok=False)
     incomplete = output / 'INCOMPLETE'
     incomplete.write_text('Scene export in progress\n')
+    if any(measurements.recording.glob('gaze ps*.raw')):
+        from preprocessing.neon.gaze import export_gaze
+        report['gaze'] = export_gaze(output, measurements.recording, arrays['timestamp_ns'], measurements.calibration.resolution)
     np.savez_compressed(output / 'poses.npz', **arrays)
     write_json(output / 'original_detections.json', measurements.decoded_tags)
     write_json(output / 'detections.json', measurements.image_tags)

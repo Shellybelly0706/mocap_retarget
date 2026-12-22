@@ -120,7 +120,7 @@ class SharedProcessingTests(unittest.TestCase):
 
 
 RUN = os.environ.get('MOCAP_RECONSTRUCTION_RUN')
-REFERENCE = ROOT / 'data/1210/reconstruction/neon_3_pipeline_v24_kalman/scene'
+REFERENCE = ROOT / 'data/1210/reconstruction/neon_3_standoff_verified/scene'
 
 
 @unittest.skipUnless(RUN and (REFERENCE / 'poses.npz').is_file(), 'requires a fresh local Neon 3 raw run')
