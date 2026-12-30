@@ -1,0 +1,140 @@
+{
+  "repository": "https://github.com/google-deepmind/mujoco_menagerie",
+  "commit": "71f066ad0be9cd271f7ed58c030243ef157af9f4",
+  "subdirectory": "leap_hand",
+  "license": "MIT",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "da7f76c22a5207b7017129cdd94b44ec0c502fbd3448879ad07ee0b1e6ed6a39",
+      "git_blob": "eff1aebde64b0f44d6a63fce85eec9d894c93f98",
+      "bytes": 259
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "5a91c3d709c2ee3a71f166b46e3208cebd83c0c7a870746c729b31a01f156984",
+      "git_blob": "8017908f3c54f4560cf5ce9995d2ccc27bebfa7b",
+      "bytes": 1062
+    },
+    {
+      "path": "README.md",
+      "sha256": "ca21a2f308c24a66aff628441359dc405af069add20c604ce4341f9281b5d99a",
+      "git_blob": "4d88455d6e618dcaf4bdd59f20da837b5a0ee6db",
+      "bytes": 3788
+    },
+    {
+      "path": "assets/base.obj",
+      "sha256": "3d7194a6a33626ffcdfce78a0ca854e67b6b49f2e09a3bd62656f94515fdfbec",
+      "git_blob": "09b7fb891846897c8ce9acf42c0218cee1212baa",
+      "bytes": 1065471
+    },
+    {
+      "path": "assets/distal.obj",
+      "sha256": "6bfa2afb2a06557ce0c54b03baec13522bfe561aabb576bd4701d4704f93ec0f",
+      "git_blob": "574658fcfb36722fa155396cb362c9b3b08dc482",
+      "bytes": 359831
+    },
+    {
+      "path": "assets/leap_mount.obj",
+      "sha256": "30c4cc7e63c922b34b19027d2112d3ce1dd16d92484c99ceaa4b2c5f96e8c3de",
+      "git_blob": "daf5c77c75426cf68c6aba976a43e69695f57400",
+      "bytes": 59723
+    },
+    {
+      "path": "assets/medial.obj",
+      "sha256": "472e054348c5a0e987829e721d5ba8486ddd47d867e416bb45d8d2a2ff917acf",
+      "git_blob": "6427894ea17c9705750aaa7a0634dd95fe4507fd",
+      "bytes": 1013886
+    },
+    {
+      "path": "assets/palm_left.obj",
+      "sha256": "5369c7bb802fb7effb58ff24d64da77b8630330c800cf490d96b631e93fed1e9",
+      "git_blob": "0f9875ef905d830fd39df1a48e39c1ef14d5403d",
+      "bytes": 4514064
+    },
+    {
+      "path": "assets/palm_right.obj",
+      "sha256": "839b2e58e69ce57e0feaa2f565f8124101a2ed81d99fb2c5d00372b245634ab8",
+      "git_blob": "76c12d4b6f4f7579440cba59b96dbd54607d6618",
+      "bytes": 2978191
+    },
+    {
+      "path": "assets/pip_left.obj",
+      "sha256": "8a9206845849784efef43486e2dafaad142f32a53c0d0fdde0381d178ec6acb4",
+      "git_blob": "bd52bffaa1d56b7704a8ac45dbfb980b286f6145",
+      "bytes": 1115403
+    },
+    {
+      "path": "assets/proximal.obj",
+      "sha256": "3fff19dc1f0100bb5f34eaf8a40fcf3db40f96fd7179bb7336e538b21ff8e067",
+      "git_blob": "80d38cefcc278f6725b353ddfc32d0e52545fd6f",
+      "bytes": 673869
+    },
+    {
+      "path": "assets/thumb_base.obj",
+      "sha256": "d28876cc3b674323aa7d8a628a4240cda2757c61263b05e86a66280035a2689d",
+      "git_blob": "848d28d67d0df396f0649f2bdc3d025043c0ad84",
+      "bytes": 294575
+    },
+    {
+      "path": "assets/thumb_distal.obj",
+      "sha256": "4695d72a70285e8a0132ed4de49876cf99c813182e3a24b172b53631224890de",
+      "git_blob": "f6ffd1fa46f48b3cfe536bf3e4988f709f993a0c",
+      "bytes": 734609
+    },
+    {
+      "path": "assets/thumb_mp_left.obj",
+      "sha256": "8a9206845849784efef43486e2dafaad142f32a53c0d0fdde0381d178ec6acb4",
+      "git_blob": "bd52bffaa1d56b7704a8ac45dbfb980b286f6145",
+      "bytes": 1115403
+    },
+    {
+      "path": "assets/thumb_proximal.obj",
+      "sha256": "5b402876601f2b0b36631e6a54ad20588f88e74f52320b6c902a8bc694578689",
+      "git_blob": "274710cffa39f108def635429c0cb77cc11b803b",
+      "bytes": 968312
+    },
+    {
+      "path": "assets/thumb_tip.obj",
+      "sha256": "7987f2599efaa73a6d7ccf0dd26d9f9e06949c7c66c268c9f8989aac345822e0",
+      "git_blob": "671bc91b52d04c722baed82d66ad3847d49848e4",
+      "bytes": 2919
+    },
+    {
+      "path": "assets/tip.obj",
+      "sha256": "eb2f5157e29ace1e45c4bf2bd0cacb03cc276458b1c4a21c217e73d0bc4e95c7",
+      "git_blob": "7765ae2547cc7f64eb366c24abe9c7b600e78d88",
+      "bytes": 4060
+    },
+    {
+      "path": "left_hand.xml",
+      "sha256": "aed631597451a7fe4e81f26887ddb07634dc9500c896f19308e1a531cdf31488",
+      "git_blob": "575673a53294fd3c7e303c57f548694dbb4b6c1a",
+      "bytes": 22195
+    },
+    {
+      "path": "right_hand.png",
+      "sha256": "62a4a5b6b7919ecf45f21562a695c120673e0169ae5d55e872585905c1b7ba29",
+      "git_blob": "5f3ab9767774c4e9c3eb37414682603d1531827d",
+      "bytes": 646863
+    },
+    {
+      "path": "right_hand.xml",
+      "sha256": "9d8f25c38bdb60617f378c07b7e71f97306471353c81bf281eb9943f3f2340d8",
+      "git_blob": "e848e01f44a5f5cac6cbb728ec7874e5d0c13e01",
+      "bytes": 22118
+    },
+    {
+      "path": "scene_left.xml",
+      "sha256": "2108f237852073a5a76cf8ede77c282d7ad16885da98b0f9d9b58988c1f136b2",
+      "git_blob": "7e339c0ab358e7475114192d00e044bb13ff26d0",
+      "bytes": 829
+    },
+    {
+      "path": "scene_right.xml",
+      "sha256": "1081fba90e532543a2f69910d65c4ddb0e0b0eedec8673cf28764bfa1b17592a",
+      "git_blob": "e0f75c11754725d910da9b4e0d3d67f21b78496c",
+      "bytes": 831
+    }
+  ]
+}

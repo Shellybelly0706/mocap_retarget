@@ -96,6 +96,7 @@ Take `1210/3` has the recorded FE/CB starting layout. Other demo takes require a
 | `assets/avatar` | Humanoid models and marker layouts |
 | `assets/objects` | Reusable props, including Zekun's estimated carrot and cup models |
 | `assets/tools/apriltags` | Shared tag textures, MuJoCo materials, physical dimensions and provenance |
+| [`assets/scenes/robokitchen_leaphand`](assets/scenes/robokitchen_leaphand/) | Open kitchen with two Kinova arms and left and right LEAP Hands |
 | `assets/scenes/trial_scenes` | `cube_placing`, `cup_carrot`, `paper_folding` and `bag_packing` |
 
 The cup and carrot assets retain Zekun’s source commit and estimated dimensions. All four recording scenes use the measured 85 cm table registration.

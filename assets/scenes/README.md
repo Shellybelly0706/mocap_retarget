@@ -1,5 +1,8 @@
 # Scenes
 
+[RoboKitchen with LEAP Hands](robokitchen_leaphand/) is a standalone open-stage simulation.
+Use `python tests/visualize_robokitchen.py --scene robokitchen_leaphand` in `mocap_torch`.
+
 The four recording scenes live under [trial_scenes/](trial_scenes/).
 
 | Scene | Recording | Contents |
