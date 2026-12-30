@@ -16,8 +16,8 @@ def known_layout_replay(z, observations, calibration, table, layout_path):
     """Use the declared FE/CB start only; never constrain later object motion.
 
     Independent table-outline/cube-tag geometry establishes IDs and tests candidate
-    target occupancy. It is not substituted into the mounted camera rotation.
-    Original mocap-based cube observations remain unchanged in the result.
+    target occupancy. It is not substituted into the calibrated camera rotation.
+    The initial layout only seeds object tracking.
     """
     layout=json.loads(Path(layout_path).read_text())
     names=list(layout['positions_table_m'])
@@ -25,7 +25,8 @@ def known_layout_replay(z, observations, calibration, table, layout_path):
     n=len(z['timestamp_ns']);edges=np.array([.05,.05,.07,.07])
     tag_from_table=np.eye(4);tag_from_table[:3,:3]=np.diag([1.,-1.,-1.]);tag_from_table[:3,3]=[-.025,.025,.00003]
     view=RectifiedView(calibration)
-    rgb_camera=np.full_like(z['mocap_camera'],np.nan)
+    camera = z['calibrated_camera']
+    rgb_camera=np.full_like(camera,np.nan)
     corners=table_corners(table)
     for i,quad in enumerate(z['table_quad'][:min(150,n)]):
         # A clipped/partial silhouette does not establish a full table anchor.
@@ -38,7 +39,7 @@ def known_layout_replay(z, observations, calibration, table, layout_path):
                     pose=np.eye(4);pose[:3,:3]=cv2.Rodrigues(rv)[0].T;pose[:3,3]=-pose[:3,:3]@tv.ravel()
                     height=table[:3,2]@(pose[:3,3]-table[:3,3])
                     if not .15<height<2.5:continue
-                    delta=pose[:3,:3]@z['mocap_camera'][i,:3,:3].T
+                    delta=pose[:3,:3]@camera[i,:3,:3].T
                     angle=np.arccos(np.clip((np.trace(delta)-1)/2,-1,1))
                     if angle<np.deg2rad(60):candidates.append((angle,pose))
             if candidates:rgb_camera[i]=min(candidates,key=lambda x:x[0])[1]

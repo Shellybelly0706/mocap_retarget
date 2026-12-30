@@ -1,4 +1,4 @@
-# Table test scene
+# Cube placing
 
 Original procedural MuJoCo box geometry with official AprilTag image textures.
 `scene.xml` provides a lit floor and `table.xml` is a reusable worldbody include.
@@ -27,25 +27,25 @@ Run the table checks and open a reconstructed take from the repository root in
 
 ```bash
 python -m unittest discover -s tests/unit -p 'test_initial_registration.py'
-./reconstruct.sh 1210/3 --kalman-fusion
-./visualize.sh 1210/3 --camera-pose kalman
+./reconstruct.sh 1210/3 --pipeline table-cubes-demo
+./visualize.sh 1210/3
 ```
 
 The table checks compile the MJCF and verify tabletop and cube dimensions, free
 joints, gravity, and support. The reconstruction viewer provides an observer
 camera alongside the synchronized simulated and recorded views.
 
-To reuse the table, include `../../tools/apriltags/apriltags.xml` at the MJCF root for its sticker
+To reuse the table, include `../../../tools/apriltags/apriltags.xml` at the MJCF root for its sticker
 material, then include `table.xml` inside another MJCF world's `worldbody`
 or a placement body; its named `test_table` body can be translated/rotated as a
 whole. Include it once per model to avoid duplicate names.
 
-To reuse a cube, first include `../../tools/apriltags/apriltags.xml` at the MJCF root to load its
+To reuse a cube, first include `../../../tools/apriltags/apriltags.xml` at the MJCF root to load its
 textures/materials, then include its XML directly inside `worldbody` (a free joint
 requires a top-level body). For example, from this asset directory:
 
 ```xml
-<include file="../../objects/cubes/cube_red_5cm.xml"/>
+<include file="../../../objects/cubes/cube_red_5cm.xml"/>
 ```
 
 The `pos` on the cube body sets its initial centre in metres; edit that position
@@ -68,17 +68,17 @@ centred and sit 0.01 mm above the face to avoid flicker.
 Textures preserve the official 10 × 10 modules with **no added white margin**,
 matching the user's physical printed tags. The Standard52h13 detector boundary
 spans the central **6 modules**. Use 30 mm for every tag. Cube reconstruction reads explicit physical print
-sizes from `../../tools/apriltags/source.json`, separately from cube dimensions. Independent
+sizes from `../../../tools/apriltags/source.json`, separately from cube dimensions. Independent
 perspective-normalized RGB ratios support nominal 50 mm patterns on both cube
 sizes; the large cube's white top is 70 mm wide, leaving 10 mm on each side.
 The model renders a separate white backing for those large tops.
 
 Source: [AprilRobotics tag images](https://github.com/AprilRobotics/apriltag-imgs)
 and [family definition](https://github.com/AprilRobotics/apriltag/blob/master/tagStandard52h13.c).
-`../../tools/apriltags/source.json` records the source commit, hashes, cube-to-ID mapping and
+`../../../tools/apriltags/source.json` records the source commit, hashes, cube-to-ID mapping and
 physical sizes. Images were enlarged with nearest-neighbour
 sampling; the codes were not redrawn. The upstream BSD licence is retained in
-`../../tools/apriltags/LICENSE`. No AprilTag detector package is needed to view the scene.
+`../../../tools/apriltags/LICENSE`. No AprilTag detector package is needed to view the scene.
 
 ## Fixed table reference (ID 4)
 
@@ -96,7 +96,7 @@ with the observed detector convention: +X follows table +X, while +Y and +Z
 point along table −Y and −Z. Detector corner 1 extends to the physical
 front-right corner. This is separate from the table frame, whose +Z is upward. The tag is a visual-only sticker with
 no collision or mass contribution. Its source, hashes and dimensions are recorded
-alongside the cube tags in `../../tools/apriltags/source.json`.
+alongside the cube tags in `../../../tools/apriltags/source.json`.
 
 ## Table calibration frame
 
@@ -148,5 +148,5 @@ MJCF placement and reference JSON together; validation rejects disagreement.
 When `data/1204/reconstruction/neon_imu_tag4` exists, the normal visualization
 entrypoint loads the calibrated independent Neon CAD and reconstructed cube poses.
 Use `--table-only` for the gravity-enabled synthetic scene. See
-[Neon/IMU and cube reconstruction](../../../docs/neon_imu.md) for processing,
+[Neon/IMU and cube reconstruction](../../../../docs/neon_imu.md) for processing,
 controls, frame previews, camera-pose sources and calibration diagnostics.

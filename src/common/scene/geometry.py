@@ -1,11 +1,10 @@
 """Physical cube size and tag print size are separate, explicit measurements."""
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
 import numpy as np
-from common.paths import SCENE_ASSETS_DIR, APRILTAG_ASSETS_DIR
+from common.paths import CUBE_PLACING_DIR, APRILTAG_ASSETS_DIR, saved_scene_path
 
-TABLE_REFERENCE = SCENE_ASSETS_DIR / "test_scene/table_reference.json"
+TABLE_REFERENCE = CUBE_PLACING_DIR / "table_reference.json"
 
 
 def cube_tag_references():
@@ -27,7 +26,7 @@ def cube_tag_references():
 
 def add_table_targets(root, path):
     """Place user-defined target centres relative to the existing table site."""
-    targets=json.loads(Path(path).read_text())
+    targets=json.loads(saved_scene_path(path).read_text())
     table=root.find(".//body[@name='test_table']")
     origin=np.fromstring(table.find("site[@name='table_frame']").get('pos'),sep=' ')
     width=targets['rendering']['cross_width_m']

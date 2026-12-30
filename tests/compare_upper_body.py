@@ -48,18 +48,18 @@ def main():
         metric['shared_marker_labels']=common
     same={}
     for key in poses[0]:
-        if key.startswith(('world_','imu_','mocap_cube','mocap_glasses','mocap_camera','mocap_raw')) or key in ('timestamp_ns','source_video_frames','raw_markers'):
+        if key.startswith(('calibrated_','mocap_cube','mocap_raw')) or key in ('timestamp_ns','source_video_frames','raw_markers'):
             same[key]=bool(np.array_equal(poses[0][key],poses[1][key],equal_nan=True))
     assert all(same.values()),{k:v for k,v in same.items() if not v}
     from postprocessing.analysis.head_fit import validate_head_surface
     body=Path(reports[1]['body_mesh'])
-    validation=validate_head_surface(body,body.parent/'smplx_fit.npz',reports[1]['session'],glasses=poses[1]['mocap_glasses'])
+    validation=validate_head_surface(body,body.parent/'smplx_fit.npz',reports[1]['session'],glasses=poses[1]['calibrated_glasses'])
     summary={'before':metrics[0],'after':metrics[1],'unchanged_source_and_scene_arrays':same,
         'geometry':validation,'scope':'Same-frame fit/geometry/plausibility comparison, not independent body or camera accuracy'}
     (args.output/'comparison.json').write_text(json.dumps(summary,indent=2)+'\n')
     import cv2,mujoco
     from postprocessing.player.scene import Scene
-    scenes=[Scene(d,'mocap') for d in (args.before,args.after)]
+    scenes=[Scene(d) for d in (args.before,args.after)]
     renderers=[mujoco.Renderer(s.model,height=480,width=640) for s in scenes]
     try:
         for frame in (0,55,57,59,100,250,450,773):

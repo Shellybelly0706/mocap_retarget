@@ -3,8 +3,8 @@
   "kind": "table_target_objects",
   "name": "cup_carrot",
   "description": "Six cups on the shared crosses. Three carrots follow video-annotated transfers using the right-hand marker. Carrot poses are estimated.",
-  "base_scene": "../test_scene/scene.xml",
-  "targets": "../test_scene/neon3_targets.json",
+  "base_scene": "../cube_placing/scene.xml",
+  "targets": "../cube_placing/neon3_targets.json",
   "remove_bodies": [
     "cube_red_5cm",
     "cube_blue_5cm",
@@ -16,7 +16,7 @@
   "objects": [
     {
       "name": "cup_A",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "A",
       "rgba": [
         0.06,
@@ -27,7 +27,7 @@
     },
     {
       "name": "cup_B",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "B",
       "rgba": [
         0.03,
@@ -38,7 +38,7 @@
     },
     {
       "name": "cup_C",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "C",
       "rgba": [
         0.02,
@@ -49,7 +49,7 @@
     },
     {
       "name": "cup_D",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "D",
       "rgba": [
         0.9,
@@ -60,7 +60,7 @@
     },
     {
       "name": "cup_E",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "E",
       "rgba": [
         0.25,
@@ -71,7 +71,7 @@
     },
     {
       "name": "cup_F",
-      "mesh": "../../objects/cup/cup_1210_estimated.obj",
+      "mesh": "../../../objects/cup/cup_1210_estimated.obj",
       "target": "F",
       "rgba": [
         0.7,
@@ -97,7 +97,7 @@
       "parts": [
         {
           "name": "root",
-          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_root_1210.obj",
           "rgba": [
             0.843,
             0.145,
@@ -107,7 +107,7 @@
         },
         {
           "name": "leaves",
-          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_leaves_1210.obj",
           "rgba": [
             0.294,
             0.435,
@@ -150,7 +150,7 @@
       "parts": [
         {
           "name": "root",
-          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_root_1210.obj",
           "rgba": [
             0.843,
             0.145,
@@ -160,7 +160,7 @@
         },
         {
           "name": "leaves",
-          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_leaves_1210.obj",
           "rgba": [
             0.294,
             0.435,
@@ -203,7 +203,7 @@
       "parts": [
         {
           "name": "root",
-          "mesh": "../../objects/carrot/carrot_root_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_root_1210.obj",
           "rgba": [
             0.843,
             0.145,
@@ -213,7 +213,7 @@
         },
         {
           "name": "leaves",
-          "mesh": "../../objects/carrot/carrot_leaves_1210.obj",
+          "mesh": "../../../objects/carrot/carrot_leaves_1210.obj",
           "rgba": [
             0.294,
             0.435,

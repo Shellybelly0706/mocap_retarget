@@ -4,10 +4,10 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'src'))
-BODY=ROOT/'data/1210/reconstruction/neon_3_hands_v18/body'
+BODY=Path(os.environ['MOCAP_HAND_FIT']) if 'MOCAP_HAND_FIT' in os.environ else None
 
 
-@unittest.skipUnless((BODY/'smplx_fit.npz').exists() and not (BODY/'INCOMPLETE').exists(),
+@unittest.skipUnless(BODY and (BODY/'smplx_fit.npz').exists() and not (BODY/'INCOMPLETE').exists(),
                      'requires completed local confirmed-hands reconstruction')
 class HandMarkerFitTests(unittest.TestCase):
     def test_wrong_capture_is_rejected_before_output_or_fitting(self):
@@ -64,7 +64,7 @@ class HandMarkerFitTests(unittest.TestCase):
     def test_translucent_hand_skeleton_toggle_controls_both_views(self):
         from postprocessing.player.scene import Player
         from postprocessing.rendering.skeleton import draw_hand_skeleton
-        p=Player(BODY.parent/'scene',351,'mocap')
+        p=Player(BODY.parent/'scene',351,'vision_calibration')
         try:
             for frame,focus,wrist in ((351,p.focus_left_hand,20),(728,p.focus_right_hand,21)):
                 p.seek(frame);focus();p.root.update();p.mujoco_window.draw()

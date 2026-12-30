@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
 
-from common.paths import ASSETS_DIR, DATA_DIR
+from common.paths import ASSETS_DIR, DATA_DIR, CUBE_PLACING_DIR
 
 
 def recording_paths(recording_id, data=DATA_DIR):
@@ -39,6 +39,9 @@ def paired_c3d(motive):
 def select_result(recording, folder, requested=None, camera_pose=None):
     from zipfile import ZipFile
 
+    if camera_pose not in (None, 'vision_calibration'):
+        raise ValueError('Replay supports only vision_calibration')
+
     def matching(scene):
         if ((scene/'INCOMPLETE').exists() or (scene.parent/'INCOMPLETE').exists()
                 or not (scene/'poses.npz').is_file() or not (scene/'report.json').is_file()):
@@ -46,21 +49,24 @@ def select_result(recording, folder, requested=None, camera_pose=None):
         report = json.loads((scene/'report.json').read_text())
         if Path(report['recording']).resolve() != recording:
             return False
-        if camera_pose == 'kalman':
-            with ZipFile(scene/'poses.npz') as arrays:
-                return {'kalman_camera.npy', 'kalman_glasses.npy'}.issubset(arrays.namelist())
-        return camera_pose is None or camera_pose in report.get('available_camera_modes', ['imu', 'visual'])
+        if 'vision_calibration' not in report:
+            return False
+        with ZipFile(scene/'poses.npz') as arrays:
+            required = {'calibrated_camera.npy', 'calibrated_glasses.npy', 'wear_head_valid.npy',
+                        'wear_head_geometry_warning.npy'}
+            if report.get('pipeline_kind') != 'recording':
+                required.update(('mocap_cube_tracking.npy', 'mocap_cube_tracking_state.npy'))
+            return required.issubset(arrays.namelist())
 
     if requested is not None:
         scene = requested / 'scene' if (requested/'scene').is_dir() else requested
         if not matching(scene):
-            raise ValueError(f'{requested} has no completed scene for this recording and camera mode')
+            raise ValueError(f'{requested} has no completed vision_calibration scene for this recording')
         return scene.resolve()
     candidates = [p.parent for pattern in ('*/scene/report.json', '*/report.json') for p in folder.glob(pattern)]
     matches = [scene for scene in candidates if matching(scene)]
     if not matches:
-        suffix = f' with camera mode {camera_pose}' if camera_pose else ''
-        raise ValueError(f'No completed result{suffix} for {recording}')
+        raise ValueError(f'No completed vision_calibration result for {recording}. Reconstruct this recording first.')
     return max(matches, key=lambda p: ((p/'report.json').stat().st_mtime_ns, p.name)).resolve()
 
 
@@ -80,10 +86,15 @@ def main():
     reconstruct.add_argument('--target-layout', type=Path, help='declared initial cube layout')
     reconstruct.add_argument('--output', type=Path, help='fresh output folder')
     reconstruct.add_argument('--kalman-fusion', action=argparse.BooleanOptionalAction, default=None,
-                             help='save the Kalman camera and glasses trajectory (enabled for registered 1210 takes)')
+                             help='save offline Kalman diagnostics (enabled for registered 1210 takes)')
+    reconstruct.add_argument('--resume-fit', action='store_true',
+                             help='reuse completed, verified fit stages in an interrupted --output directory')
     reconstruct.add_argument('--no-render', action='store_true', help='skip comparison movie export')
     reconstruct.add_argument('--timezone', default='Europe/Berlin')
     body = reconstruct.add_mutually_exclusive_group()
+    body.add_argument('--vision-calibration', action='store_true',
+                      help='only preprocess this take into an independent head/glasses calibration')
+    reconstruct.add_argument('--vision-observations', type=Path, help='override the reviewed glove pixels for this take')
     body.add_argument('--camera-only', action='store_true', help='skip body and head fitting')
     body.add_argument('--body-mesh', type=Path, help='reuse an aligned fitted body mesh')
     body.add_argument('--c3d', type=Path, help='fit the body from this C3D')
@@ -92,7 +103,8 @@ def main():
     hands.add_argument('--hand-layout', type=Path, help='fit the hands using this layout after the C3D body fit')
     reconstruct.add_argument('--device', default='auto', help='SMPL-X device, such as auto, cpu or cuda')
     visualize.add_argument('--result', type=Path, help='pick an explicit run or scene folder for the recording')
-    visualize.add_argument('--camera-pose', choices=('mocap', 'kalman', 'imu', 'visual'))
+    visualize.add_argument('--camera-pose', choices=('vision_calibration',))
+    visualize.add_argument('--vision-profile', type=Path, help='explicit vision calibration directory')
     visualize.add_argument('--scene-asset', type=Path, help='select a scene descriptor when refreshing an existing result')
     review = visualize.add_mutually_exclusive_group()
     review.add_argument('--record-player', type=Path, metavar='MP4', help='record the full player window on the saved timeline')
@@ -114,12 +126,23 @@ def main():
     try:
         recording, motive, folder = recording_paths(args.recording)
         if args.command == 'visualize':
+            if args.vision_profile and (args.refresh_scene or args.check_fit):
+                raise ValueError('A standalone profile applies to playback only. Fit checks use the saved scene.')
             if args.scene_asset and not args.refresh_scene:
                 raise ValueError('--scene-asset during playback requires --refresh-scene')
             scene = select_result(recording, folder, args.result, args.camera_pose)
         else:
             if not motive.is_file():
                 raise ValueError(f'The selected take has no paired Motive CSV at {motive}')
+            if args.resume_fit and (not args.output or args.vision_calibration or args.camera_only or args.body_mesh):
+                raise ValueError('--resume-fit requires --output and a fresh C3D refinement')
+            if args.vision_calibration:
+                from pipeline.vision_profile import profile_root, run_vision_calibration
+                stamp = datetime.now(ZoneInfo(args.timezone)).strftime('%Y%m%d-%H%M%S-%f')
+                output = args.output or profile_root(recording) / stamp
+                summary = run_vision_calibration(motive, recording, output, args.vision_observations, args.timezone)
+                print(json.dumps(summary, indent=2))
+                return
             layout = args.target_layout
             setting = json.loads((ASSETS_DIR / 'recordings.json').read_text()).get(args.recording, {})
             if args.kalman_fusion is None:
@@ -134,7 +157,7 @@ def main():
             if args.pipeline == 'recording' and layout is not None:
                 raise ValueError('--target-layout requires --pipeline table-cubes-demo')
             if args.pipeline == 'table-cubes-demo' and layout is None and args.recording == '1210/3':
-                layout = ASSETS_DIR/'scenes/test_scene/neon3_targets.json'
+                layout = CUBE_PLACING_DIR / 'neon3_targets.json'
             if args.pipeline == 'table-cubes-demo' and layout is None:
                 raise ValueError('Supply --target-layout for this demo take')
             if args.c3d is None and args.body_mesh is None and not args.camera_only:
@@ -142,11 +165,15 @@ def main():
                 if args.c3d is None:
                     print('No matching C3D found for this Motive take. Exporting camera-only replay. '
                           'Supply --c3d to fit the body and head.', flush=True)
+            if args.resume_fit and not args.c3d:
+                raise ValueError('Resuming requires the same paired C3D')
             if args.c3d and args.hand_layout is None and not args.no_hands and 'hand_layout' in setting:
                 args.hand_layout = ASSETS_DIR / setting['hand_layout']
             if args.hand_layout and not args.c3d:
                 raise ValueError('--hand-layout requires a paired C3D or --c3d')
-            for path in (layout, args.c3d, args.hand_layout, args.body_mesh, args.scene_asset):
+            if args.vision_observations:
+                args.vision_observations = args.vision_observations.resolve()
+            for path in (layout, args.vision_observations, args.c3d, args.hand_layout, args.body_mesh, args.scene_asset):
                 if path is not None and not path.is_file():
                     raise ValueError(f'Input file does not exist: {path}')
     except ValueError as exc:
@@ -167,11 +194,11 @@ def main():
         if args.record_player:
             from postprocessing.player.record_window import record_player
             from postprocessing.player.scene import player_class_for
-            record_player(scene, args.record_player, player_class_for(scene), args.frame, args.camera_pose)
+            record_player(scene, args.record_player, player_class_for(scene), args.frame, args.camera_pose, args.vision_profile)
             return
         from postprocessing.player.scene import play
         print(f'Opening {scene}', flush=True)
-        play(scene, args.frame, args.camera_pose)
+        play(scene, args.frame, args.camera_pose, args.vision_profile)
     else:
         if args.pipeline == 'table-cubes-demo':
             from pipeline.demos.table_cubes import run_raw_scene as run
@@ -183,7 +210,8 @@ def main():
         context = {'background': args.background, 'scene_asset': args.scene_asset} if args.pipeline == 'recording' else {}
         summary = run(motive, recording, output, layout, timezone=args.timezone,
             kalman_fusion=args.kalman_fusion, render=not args.no_render, body_mesh=args.body_mesh,
-            c3d=args.c3d, hand_layout=args.hand_layout, device=args.device, **context)
+            c3d=args.c3d, hand_layout=args.hand_layout, device=args.device, resume_fit=args.resume_fit,
+            vision_observations=args.vision_observations, **context)
         print(json.dumps(summary, indent=2), flush=True)
 
 

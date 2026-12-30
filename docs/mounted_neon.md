@@ -14,10 +14,10 @@ The default root pipeline is general camera/body/hand reconstruction. Select thi
 
 ```bash
 ./reconstruct.sh 1210/3 --pipeline table-cubes-demo --kalman-fusion
-./visualize.sh 1210/3 --camera-pose kalman
+./visualize.sh 1210/3 --camera-pose vision_calibration
 ```
 
-Copy the native Neon recording, paired CSV and C3D, and the calibrated scene assets when transferring a take. Install `environment.yml`. Linux also uses `data/dependencies/apriltag/libapriltag.so` with `tagStandard52h13`. Body fitting needs the licensed `assets/avatar/smplx/SMPLX_NEUTRAL.npz` and VPoser at `data/priors/vposer/V02_05/`, including its config and checkpoint. The reviewed hand layout is `assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json`.
+Include the reviewed glove correspondences, native Neon recording, paired CSV and C3D, and calibrated scene assets when transferring a take. Install `environment.yml`. Linux also uses `data/dependencies/apriltag/libapriltag.so` with `tagStandard52h13`. Body fitting needs the licensed `assets/avatar/smplx/SMPLX_NEUTRAL.npz` and VPoser at `data/priors/vposer/V02_05/`, including its config and checkpoint. The reviewed hand layout is `assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json`.
 
 ## Preprocessing
 
@@ -27,7 +27,7 @@ To write or reuse alignment independently, use `tests/align_recording.py` and `t
 
 ## Reconstruction
 
-The verified geometry defines the mounted camera reference. The active CAD markers are IDs 1, 2 and 4. Measured head-marker motion bridges unsupported intervals offline. The optional error-state Kalman filter predicts from the native Neon gyro and updates against the existing mounted pose, with a larger measurement covariance during head-marker bridges. Position comes from the mounted solution.
+The default vision_calibration camera follows the measured head via one transform fitted to reviewed glove correspondences. The mount and IMU are used only for optional comparisons. The active CAD markers are IDs 1, 2 and 4. Measured head-marker motion bridges unsupported intervals offline. The optional error-state Kalman filter predicts from the native Neon gyro and updates against the existing mounted pose, with a larger measurement covariance during head-marker bridges. Position comes from the mounted solution.
 
 The target file defines the table’s 15 cm FE/CB starting positions. Cube tag IDs establish the initial assignment. Later motion is derived from image evidence. Cube side lengths are 5, 5, 7 and 7 cm. The printed patterns are 5 cm, with a 3 cm detector boundary.
 
@@ -37,4 +37,4 @@ For registered 1210 takes the CLI finds the matching C3D and selects the reviewe
 
 `scene/poses.npz` contains source timestamps, marker masks, camera estimates, and cube poses. `scene/original_detections.json` contains the direct tag detections, and `scene/detections.json` contains the image-augmented observations. `scene/report.json` records camera and object diagnostics plus the three stages. Unless `--no-render` was selected, `scene/mocap/comparison.mp4` shows the synchronized real, simulated, and overlaid views.
 
-Use **Kalman fusion** or **mocap mount** in the player to compare camera and glasses poses. The observer displays fitted skeletons and the glasses mesh. The simulated sensor image uses the matched lens model. [Camera view and projection audit](camera_view_audit.md)
+Replay and exported video use **vision_calibration** exclusively. IMU and Kalman estimates are offline diagnostics. The observer displays fitted skeletons and the glasses mesh. The simulated sensor image uses the matched lens model. [Camera view and projection audit](camera_view_audit.md)

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "kind": "table_target_objects",
-  "base_scene": "../test_scene/scene.xml",
-  "targets": "../test_scene/neon3_targets.json",
+  "base_scene": "../cube_placing/scene.xml",
+  "targets": "../cube_placing/neon3_targets.json",
   "remove_bodies": [
     "cube_red_5cm",
     "cube_blue_5cm",
@@ -15,7 +15,7 @@
   "folding_sheets": [
     {
       "name": "a4",
-      "asset": "../../objects/paper/a4.json",
+      "asset": "../../../objects/paper/a4.json",
       "recording": "1210/4",
       "keyframe_fields": [
         "native_video_frame",

@@ -1,11 +1,9 @@
-"""Observation-level tag checks shared by reconstruction and replay."""
+"""Observation-level tag checks for image-evidence cube tracking."""
 import numpy as np
 
 
-def observation_mask(z, detections, image_size, *, visual):
-    key='visual_cube_valid' if visual else 'cube_valid'
-    raw_key='visual_cube_raw' if visual else 'world_cube_raw'
-    observed=np.asarray(z[key],bool).copy() if key in z else np.isfinite(z[raw_key]).all(axis=(-1,-2))
+def observation_mask(valid, detections, image_size):
+    observed = np.asarray(valid, dtype=bool).copy()
     width,height=image_size
     for i,found in enumerate(detections):
         quality=np.zeros(4,bool)
@@ -19,11 +17,4 @@ def observation_mask(z, detections, image_size, *, visual):
                           np.all(corners[:,0]>=4) and np.all(corners[:,0]<=width-5) and
                           np.all(corners[:,1]>=4) and np.all(corners[:,1]<=height-5))
         observed[i]&=quality
-    correction='visual_cube_support_correction_m' if visual else 'cube_support_correction_m'
-    if correction in z:
-        # For image-validated fusion, a support discrepancy is camera/depth
-        # uncertainty, not evidence that a visible cube disappeared. Keep the
-        # correction in diagnostics instead of freezing a stale world pose.
-        if not (visual and 'cube_rgb_sources' in z):
-            observed &= np.isfinite(z[correction]) & (z[correction]<=.03)
     return observed

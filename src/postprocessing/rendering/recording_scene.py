@@ -4,9 +4,9 @@ import xml.etree.ElementTree as ET
 
 def recording_scene_xml(background='none'):
     if background == 'table':
-        from common.paths import SCENE_ASSETS_DIR
+        from common.paths import CUBE_PLACING_DIR
         from postprocessing.rendering.xml import _expanded_xml
-        root = _expanded_xml(SCENE_ASSETS_DIR / 'test_scene/scene.xml')
+        root = _expanded_xml(CUBE_PLACING_DIR / 'scene.xml')
         for parent in root.iter():
             for child in list(parent):
                 if child.tag == 'body' and child.get('name', '').startswith('cube_'):
@@ -25,7 +25,7 @@ def recording_scene_xml(background='none'):
       </worldbody></mujoco>''')
 
 
-def observer_camera(model, data, arrays, body_mesh=None, background='none'):
+def observer_camera(model, data, camera_poses, body_mesh=None, background='none'):
     import mujoco
     import numpy as np
     camera = mujoco.MjvCamera()
@@ -46,7 +46,7 @@ def observer_camera(model, data, arrays, body_mesh=None, background='none'):
         if len(finite):
             points.extend([finite.min(axis=0) - [.1, .1, .1], finite.max(axis=0) + [.1, .1, .25]])
     elif background == 'none':
-        positions = arrays['mocap_camera'][:, :3, 3]
+        positions = camera_poses[:, :3, 3]
         finite = positions[np.isfinite(positions).all(axis=1)]
         if len(finite):
             points.extend([finite.min(axis=0), finite.max(axis=0)])

@@ -32,13 +32,19 @@ class RecordingPipelineTests(unittest.TestCase):
                           source_video_frames=np.arange(3)+10,
                           mocap_camera=np.tile(np.eye(4),(3,1,1)),
                           mocap_pose_source_code=np.array([3,4,0],np.uint8),
-                          imu_mocap_angle_deg=np.zeros(3))
+                          imu_mocap_angle_deg=np.array([1., 2., 3.]), imu_reference_used=np.array([False, True, False]))
             arrays['mocap_camera'][2] = np.nan
+            arrays.update(calibrated_camera=arrays['mocap_camera'].copy(),
+                          calibrated_glasses=arrays['mocap_camera'].copy(),
+                          wear_head_valid=np.array([True, True, False]),
+                          wear_head_geometry_warning=np.zeros(3, bool))
             original = {key:value.copy() for key,value in arrays.items()}
             measurements = SimpleNamespace(recording=recording, session=session, video=video, frames=np.arange(3))
             with patch('postprocessing.recording.ASSETS_DIR', assets):
                 report = export_recording(measurements, arrays, {}, root/'scene', render=False)
+            self.assertEqual(report['imu_vs_mocap_angle_deg']['count'], 2)
             self.assertEqual(report['pipeline_kind'], 'recording')
+            self.assertEqual(report['available_camera_modes'], ['vision_calibration'])
             self.assertIsNone(report['target_layout'])
             self.assertIsNone(report['object_reconstruction'])
             self.assertEqual(report['camera_coverage']['valid_frames'], 2)
@@ -65,9 +71,9 @@ class RecordingPipelineTests(unittest.TestCase):
         from common.paths import ASSETS_DIR
         from common.scene.assembly import assemble_target_scene
         from common.scene.geometry import load_table_reference
-        targets_path = ASSETS_DIR/'scenes/test_scene/neon3_targets.json'
+        targets_path = ASSETS_DIR/'scenes/trial_scenes/cube_placing/neon3_targets.json'
         points = json.loads(targets_path.read_text())['positions_table_m']
-        spec = dict(kind='table_target_objects', base_scene=str(ASSETS_DIR/'scenes/test_scene/scene.xml'),
+        spec = dict(kind='table_target_objects', base_scene=str(ASSETS_DIR/'scenes/trial_scenes/cube_placing/scene.xml'),
                     targets=str(targets_path), remove_bodies=['cube_red_5cm','cube_blue_5cm','cube_red_7cm','cube_blue_7cm'],
                     objects=[dict(name='cup_'+label,mesh=str(ASSETS_DIR/'objects/cup/cup_1210_estimated.obj'),
                                   target=label,rgba=[.4,.4,.4,1]) for label in points])

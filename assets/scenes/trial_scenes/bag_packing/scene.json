@@ -3,7 +3,7 @@
   "kind": "table_target_objects",
   "name": "bag_packing",
   "description": "Bag packing on the measured table. The bag and its contents are visible in the original Neon video.",
-  "base_scene": "../test_scene/scene.xml",
+  "base_scene": "../cube_placing/scene.xml",
   "remove_bodies": [
     "cube_red_5cm",
     "cube_blue_5cm",

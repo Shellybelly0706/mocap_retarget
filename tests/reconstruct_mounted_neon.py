@@ -9,7 +9,7 @@ import sys
 
 def main():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-    from pipeline.scene import run_aligned_scene
+    from pipeline.demos.table_cubes import run_aligned_scene
 
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('recording', 'session', 'output', 'target-layout'):
@@ -20,8 +20,8 @@ def main():
     args = parser.parse_args()
     report = run_aligned_scene(args.recording, args.session, args.output, args.target_layout,
         body_mesh=args.body_mesh, kalman_fusion=args.kalman_fusion, render=not args.no_render)
-    print(json.dumps({'frames': report['frames'], 'mount': report['mounted_glasses'],
-        'raw_marker_diagnostic': report['measured_marker_diagnostic'], 'table_error': report['heldout_table_corner_error_px']}, indent=2))
+    print(json.dumps({'frames': report['frames'], 'camera': report['default_camera_pose'],
+                      'table_error': report['heldout_table_corner_error_px']}, indent=2))
 
 
 if __name__ == '__main__':

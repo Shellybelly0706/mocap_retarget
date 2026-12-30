@@ -2,7 +2,7 @@
   "1210/2": {
     "background": "table",
     "hand_layout": "avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json",
-    "scene_asset": "scenes/cup_carrot/scene.json",
+    "scene_asset": "scenes/trial_scenes/cup_carrot/scene.json",
     "kalman_fusion": true
   },
   "1210/3": {
@@ -14,12 +14,12 @@
     "background": "table",
     "hand_layout": "avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json",
     "kalman_fusion": true,
-    "scene_asset": "scenes/paper_folding/scene.json"
+    "scene_asset": "scenes/trial_scenes/paper_folding/scene.json"
   },
   "1210/5": {
     "background": "table",
     "hand_layout": "avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json",
     "kalman_fusion": true,
-    "scene_asset": "scenes/bag_packing/scene.json"
+    "scene_asset": "scenes/trial_scenes/bag_packing/scene.json"
   }
 }

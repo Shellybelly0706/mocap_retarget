@@ -16,7 +16,7 @@ from postprocessing.rendering.target_transfers import transfer_tracks
 
 class TransferTests(unittest.TestCase):
     def test_recorded_transfers_follow_marker_in_measured_table_frame(self):
-        path = ASSETS_DIR / 'scenes/cup_carrot/scene.json'
+        path = ASSETS_DIR / 'scenes/trial_scenes/cup_carrot/scene.json'
         self.assertIn(ASSETS_DIR / 'objects/carrot/carrot_leaves_1210.obj', scene_sources(path))
         model = mujoco.MjModel.from_xml_string(ET.tostring(assemble_target_scene(path), encoding='unicode'))
         data = mujoco.MjData(model)

@@ -116,12 +116,14 @@ def fit_aligned_body(session, c3d, output, *, device='auto', settings=None, glas
         'source_c3d':str(c3d.resolve()), 'settings':asdict(settings),
         'C3D_to_Motive_global':registration.tolist(), 'C3D_CSV_registration_p95_m':float(np.quantile(residual,.95)),
         'clock_policy':'Exact globally aligned Motive source rows; no interpolation or fitted lag',
-        'glasses_attachment':'None; glasses global pose comes independently from its left mount',
+        'glasses_attachment':'No glasses constraint in the initial body fit',
         'marker_standoff':layout['marker_standoff'],
         'fit_completed':False}
     if warm_start:report['warm_start']=str(Path(warm_start).resolve())
     if finger_layout is not None:report['finger_mapping']=layout['finger_mapping']
-    if glass_constraint is not None:report['glass_head_supervision']=glass_constraint.report
+    if glass_constraint is not None:
+        report['glass_head_supervision'] = glass_constraint.report
+        report['glasses_attachment'] = 'Head fitted to per-take calibrated glasses. Body never drives glasses.'
     atomic_json_write(output/'fitting_report.json', report)
     result, diagnostics = fit_marker_sequence(model, obs, settings)
     result.update(timestamp_ns=np.array([int(r['timestamp_ns']) for r in mapping]),

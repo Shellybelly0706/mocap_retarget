@@ -95,3 +95,22 @@ def filter_mounted_attitude(camera, mount_tracked, gyro_steps, timestamps_ns, no
     poses[~valid] = np.nan
     poses[valid, :3, :3] = rotation[valid]
     return poses, rotation, bias_deg_s, gain
+
+
+def filter_from_reference(camera, trusted, gyro_steps, timestamps_ns, noise=AttitudeNoise()):
+    """Anchor once at the first screened measurement. Filter the prefix in reverse time."""
+    anchors = np.flatnonzero(trusted)
+    if not len(anchors):
+        raise ValueError('No reliable mount pose to initialize Kalman fusion')
+    start = int(anchors[0])
+    if not start:
+        return filter_mounted_attitude(camera, trusted, gyro_steps, timestamps_ns, noise)
+    forward = filter_mounted_attitude(camera[start:], trusted[start:], gyro_steps[start:],
+                                      timestamps_ns[start:], noise)
+    # Row i stores the relative rotation from i-1 to i. Reverse the order and invert.
+    steps = np.full_like(gyro_steps[:start+1], np.nan)
+    steps[1:] = gyro_steps[start:0:-1].transpose(0, 2, 1)
+    reverse = filter_mounted_attitude(camera[start::-1], trusted[start::-1], steps,
+                                     timestamps_ns[start] - timestamps_ns[start::-1], noise)
+    reverse[2][:] *= -1  # gyro bias is a rate in the reverse-time pass
+    return tuple(np.concatenate((early[:0:-1], late)) for early, late in zip(reverse, forward))
