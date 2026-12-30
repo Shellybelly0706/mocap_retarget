@@ -52,11 +52,13 @@ Raw recordings, generated results, and local dependencies under `data/` are igno
 
 *Reference photo from [OptiTrack](https://www.optitrack.com/accessories/motion-capture-suit).*
 
-**Pupil Labs Neon glasses.** Fit the glasses securely and keep them in place throughout the take. No marker mount is required.
+**Pupil Labs Neon glasses.** Install the Neon module in the frame and check the scene camera preview. Keep the glasses in place throughout the take. No external OptiTrack marker mount is required.
 
-<img src="https://framerusercontent.com/images/8eccWDxyDyiyxzHxs588djEaZIk.png?scale-down-to=1024&amp;width=3000&amp;height=1400" alt="Pupil Labs Neon glasses, Just act natural frame" width="460">
+| Assembled Neon glasses | Neon module |
+| :---: | :---: |
+| <img src="https://framerusercontent.com/images/aJqgFVcxOo5qMzyMB0UXLmCME.png?scale-down-to=1024" alt="Neon glasses with the scene camera installed at the bridge" width="370"> | <img src="https://framerusercontent.com/images/wADcYepGH1158hyKTCJjssoWE.png?scale-down-to=512" alt="Neon module with the central scene camera and two eye cameras" width="165"> |
 
-*Product image from [Pupil Labs](https://pupil-labs.com/products/neon).*
+*Images from Pupil Labs’ [Neon specifications](https://pupil-labs.com/products/neon/specs) and [hardware guide](https://pupil-labs.com/products/neon/hardware).*
 
 **Table and cubes.** Align the table with the floor-tape marks for the saved calibration. Place the cubes in the measured starting layout for the take. Check that the fixed table tag (ID 4) and all four cube tags (IDs 0–3) are visible in the Neon preview at the start. See the [test scene dimensions and tag placements](assets/background/test_scene/README.md) and the [1210/3 starting layout](assets/scenes/test_scene/neon3_targets.json).
 
