@@ -1,16 +1,14 @@
-"""Draw the saved marker attachments and modeled fingertip centers for review."""
+"""Read fitted fingertip offsets for numerical fit checks."""
 
 import json
 from pathlib import Path
 
-import mujoco
 import numpy as np
 
 from reconstruction.smplx.models import SMPLX_TO_MUJOCO
 
 
 TIP_LABELS = {side + finger for side in ('L', 'R') for finger in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')}
-STANDOFF_COLOR = (.08, .9, .65, 1.)
 
 
 def load_fingertip_standoff(body_path, mesh):
@@ -43,18 +41,3 @@ def load_fingertip_standoff(body_path, mesh):
         modeled = fit['staged_hand_model_marker_positions'][:, columns]
     world_modeled = modeled @ SMPLX_TO_MUJOCO.T @ registration[:3, :3].T + registration[:3, 3]
     return mesh.vertices[:, vertices], world_modeled
-
-
-def add_fingertip_standoff(scene, skin_points, marker_centers):
-    """Draw the saved surface-to-center offsets in the observer only."""
-    for skin, center in zip(skin_points, marker_centers, strict=True):
-        if scene.ngeom + 2 > scene.maxgeom:
-            break
-        if not np.isfinite([skin, center]).all() or np.linalg.norm(center - skin) < 1e-6:
-            continue
-        line = scene.geoms[scene.ngeom]
-        mujoco.mjv_initGeom(line, mujoco.mjtGeom.mjGEOM_CAPSULE, np.zeros(3), np.zeros(3), np.eye(3).ravel(), STANDOFF_COLOR)
-        mujoco.mjv_connector(line, mujoco.mjtGeom.mjGEOM_CAPSULE, .001, skin, center)
-        dot = scene.geoms[scene.ngeom + 1]
-        mujoco.mjv_initGeom(dot, mujoco.mjtGeom.mjGEOM_SPHERE, np.full(3, .0028), center, np.eye(3).ravel(), STANDOFF_COLOR)
-        scene.ngeom += 2

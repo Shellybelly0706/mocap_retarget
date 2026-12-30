@@ -17,7 +17,7 @@ def main():
         ('right',728,list(range(1,8)),['RWristIn','RWristOut','RHandOut'],[970,875,1320,1200])]
  for side,frame,ids,extra,box in cases:
   labels=['CustomMarker'+str(i) for i in ids]+extra;cols=[names.index('Skeleton_Wen:'+n) for n in labels]
-  xyz=z['raw_markers'][frame,cols];uv=project(xyz,z['mocap_camera'][frame],c.matrix,c.distortion)
+  xyz=z['raw_markers'][frame,cols];uv=project(xyz,z['calibrated_camera'][frame],c.matrix,c.distortion)
   native=int(z['source_video_frames'][frame]);cap.set(cv2.CAP_PROP_POS_FRAMES,native);ok,im=cap.read();assert ok
   overlay=im.copy()
   for i,(label,pt) in enumerate(zip(labels,uv)):
@@ -43,7 +43,7 @@ def main():
   cv2.putText(canvas,'Crosses should land on the visible balls; offsets expose registration error.',(18,head+hh+55),cv2.FONT_HERSHEY_SIMPLEX,.51,(225,225,225),1,cv2.LINE_AA)
   filename=f'{side}_frame_{frame:04d}_rgb_raw_projection.png';cv2.imwrite(str(a.output/filename),canvas)
   summary[side]={'aligned_frame':frame,'source_video_frame':native,'timestamp_ns':int(z['timestamp_ns'][frame]),'marker_labels':labels,
-   'raw_marker_positions_world_m':xyz.tolist(),'projected_native_pixels':uv.tolist(),'camera_pose_source':'mocap_camera, unchanged',
+   'raw_marker_positions_world_m':xyz.tolist(),'projected_native_pixels':uv.tolist(),'camera_pose_source':'calibrated_camera, unchanged',
    'image_registration_applied':False,'SMPLX_used':False,'motion_lag_applied_s':0.,'source_raw_missing_mask':np.isfinite(xyz).all(axis=1).tolist(),
    'crop_native_xyxy':box,'pixel_model':'Native K and recording calibration.bin OpenCV rational8 distortion','output':str((a.output/filename).resolve())}
   print(a.output/filename)

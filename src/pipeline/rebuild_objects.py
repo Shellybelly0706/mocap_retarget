@@ -25,9 +25,12 @@ def run_fusion(result, output):
         raise FileExistsError(output)
     with np.load(result/'poses.npz') as source:
         arrays = dict(source)
-    if 'mocap_camera' not in arrays or 'cube_initial_pose' not in arrays:
-        raise ValueError('Rebuilding objects requires a mounted camera and a declared cube layout')
+    if 'calibrated_camera' not in arrays or 'cube_initial_pose' not in arrays:
+        raise ValueError('Rebuilding objects requires vision_calibration and a declared cube layout')
     report = json.loads((result/'report.json').read_text())
+    if 'vision_calibration' not in report:
+        raise ValueError('Rebuild requires a vision_calibration scene')
+    report.update(available_camera_modes=['vision_calibration'], default_camera_pose='vision_calibration')
     decoded_path = result/'original_detections.json'
     if not decoded_path.is_file():
         decoded_path = result/'detections.json'
@@ -37,7 +40,7 @@ def run_fusion(result, output):
     refs = cube_tag_references()
     edges = np.array([ref['cube_edge_m'] for ref in refs])
     table = np.array(load_table_reference()['T_global_from_table'])
-    camera = arrays['mocap_camera']
+    camera = arrays['calibrated_camera']
     poses, raw, valid, _, correction, cube_report = reconstruct_cubes(fused, camera, np.full_like(camera, np.nan),
         factory.matrix, factory.distortion, table, edges, boundary_reference=refs, max_hamming=0)
     arrays.update(mocap_cube=seed_world_holds(poses, valid, arrays['cube_initial_pose']), mocap_cube_raw=raw,
@@ -52,7 +55,7 @@ def run_fusion(result, output):
     arrays.update(tracked)
     report['mocap_cube_report'] = cube_report
     report['rgb_fusion'] = dict(source_result=str(result), source_poses_sha256=file_sha256(result/'poses.npz'),
-        source_detections_sha256=file_sha256(decoded_path), camera_pose='mocap',
+        source_detections_sha256=file_sha256(decoded_path), camera_pose='vision_calibration',
         counts={str(k): np.sum(sources == k, axis=0).tolist() for k in range(3)},
         camera_changed=False, timestamps_changed=False, method='Fresh bidirectional RGB patch tracking and shared world-space cube reconstruction')
     output.mkdir(parents=True, exist_ok=False)

@@ -14,7 +14,6 @@ from scipy.spatial.transform import Rotation
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from reconstruction.objects.processing import tracking_layer
-from postprocessing.player.object_layers import mocap_cube_layer
 from common.camera.calibration import SceneCameraCalibration
 from common.camera.mount import mount_reference
 from preprocessing.markers.mount import reconstruct_marker_poses
@@ -22,13 +21,19 @@ from reconstruction.camera.mounted import finalize_mounted_motion
 
 
 class SharedProcessingTests(unittest.TestCase):
+    def test_table_status_reports_coverage_without_a_pixel_cutoff(self):
+        from postprocessing.scene import _table_status
+        self.assertEqual(_table_status(dict(count=0, median=None)), 'NO_OBSERVATIONS')
+        for median in (1., 5., 6.41, 50.):
+            self.assertEqual(_table_status(dict(count=294, median=median)), 'MEASURED')
+
     def inputs(self):
         n=35
         poses=np.tile(np.eye(4),(n,4,1,1))
         poses[:,:,:3,3]=[[[-.6,.2,.025],[-.4,.2,.025],[-.6,.4,.035],[-.4,.4,.035]]]
         cameras=np.tile(np.eye(4),(n,1,1))
         arrays=dict(timestamp_ns=np.arange(n,dtype=np.int64)*33333333,
-            mocap_camera=cameras,mocap_cube_raw=poses.copy(),mocap_cube_valid=np.ones((n,4),bool),
+            calibrated_camera=cameras,mocap_cube_raw=poses.copy(),mocap_cube_valid=np.ones((n,4),bool),
             mocap_cube_rgb_sources=np.ones((n,4),np.uint8),cube_initial_pose=poses[0].copy())
         square=np.array([[-5,-5],[5,-5],[5,5],[-5,5]])
         detections=[[dict(id=j,hamming=0,margin=60.,corners=(square+[150+(j%2)*100,150+(j//2)*100]).tolist()) for j in range(4)] for _ in range(n)]
@@ -41,7 +46,7 @@ class SharedProcessingTests(unittest.TestCase):
         for key in before:np.testing.assert_array_equal(arrays[key],before[key],err_msg=key)
         np.testing.assert_array_equal(additions['mocap_cube_tracking'],arrays['mocap_cube_raw'])
         self.assertFalse(report['contact_mask_used'])
-        self.assertEqual(report['camera_array_sha256'],hashlib.sha256(arrays['mocap_camera'].tobytes()).hexdigest())
+        self.assertEqual(report['camera_array_sha256'],hashlib.sha256(arrays['calibrated_camera'].tobytes()).hexdigest())
 
     def test_shared_stage_rejects_camera_writes(self):
         arrays,detections,calibration=self.inputs()
@@ -50,14 +55,13 @@ class SharedProcessingTests(unittest.TestCase):
         with patch('reconstruction.objects.processing.reconstruct_tracks',side_effect=illegal_write):
             with self.assertRaises(ValueError):
                 tracking_layer(arrays,detections,calibration,np.eye(4),[.05,.05,.07,.07])
-        self.assertEqual(arrays['mocap_camera'][0,0,3],0)
+        self.assertEqual(arrays['calibrated_camera'][0,0,3],0)
 
-    def test_render_selection_prefers_processed_tracks_over_stale_contact_cache(self):
-        raw=np.full((2,4,4,4),1.);contact=raw*2;tracked=raw*3
-        arrays=dict(mocap_cube=raw,mocap_cube_contact_raw=contact,mocap_cube_tracking=tracked)
-        selected,label=mocap_cube_layer(arrays,tracking=True,contact=True)
-        self.assertIs(selected,tracked);self.assertIn('image-evidence',label)
-        self.assertIs(mocap_cube_layer(arrays,tracking=False,contact=False)[0],raw)
+    def test_mount_only_input_cannot_drive_cube_tracking(self):
+        arrays, detections, calibration = self.inputs()
+        arrays['mocap_camera'] = arrays.pop('calibrated_camera')
+        with self.assertRaisesRegex(ValueError, 'vision_calibration'):
+            tracking_layer(arrays, detections, calibration, np.eye(4), [.05,.05,.07,.07])
 
     def test_raw_gap_policy_preserves_valid_poses_and_excludes_deformed_triplets(self):
         _,reference,camera=mount_reference()
@@ -94,11 +98,11 @@ class SharedProcessingTests(unittest.TestCase):
         n=2;poses=np.tile(np.eye(4),(n,4,1,1));camera=np.tile(np.eye(4),(n,1,1))
         with tempfile.TemporaryDirectory() as folder:
             source=Path(folder)/'source';source.mkdir();out=Path(folder)/'out'
-            np.savez(source/'poses.npz',mocap_camera=camera,mocap_cube=poses,
+            np.savez(source/'poses.npz',calibrated_camera=camera,mocap_cube=poses,
                 mocap_cube_tracking=poses*99,mocap_cube_contact_raw=poses*88,
                 cube_tracking_motion_px=np.ones((n,4))*77,
                 source_video_frames=np.arange(n),cube_initial_pose=poses[0])
-            (source/'report.json').write_text(json.dumps(dict(recording='unused',video='unused',contact_replay={'stale':True})))
+            (source/'report.json').write_text(json.dumps(dict(recording='unused',video='unused',vision_calibration={},contact_replay={'stale':True})))
             (source/'detections.json').write_text('[[],[]]')
             calibration=SceneCameraCalibration('test',np.eye(3),np.zeros(8))
             def fresh_stage(z,*args):
@@ -120,20 +124,37 @@ class SharedProcessingTests(unittest.TestCase):
 
 
 RUN = os.environ.get('MOCAP_RECONSTRUCTION_RUN')
-REFERENCE = ROOT / 'data/1210/reconstruction/neon_3_standoff_verified/scene'
+REFERENCE = Path(os.environ['MOCAP_REFERENCE_SCENE']) if 'MOCAP_REFERENCE_SCENE' in os.environ else None
 
 
-@unittest.skipUnless(RUN and (REFERENCE / 'poses.npz').is_file(), 'requires a fresh local Neon 3 raw run')
+@unittest.skipUnless(RUN and REFERENCE and (REFERENCE / 'poses.npz').is_file(), 'requires a fresh local Neon 3 raw run')
 class RawRecordingPipelineTests(unittest.TestCase):
     def test_stage_outputs_match_the_reference_trajectories(self):
         folder = Path(RUN)
         with np.load(folder/'scene/poses.npz') as fresh, np.load(REFERENCE/'poses.npz') as reference:
-            for key in ('mocap_camera', 'mocap_glasses', 'kalman_camera', 'kalman_glasses', 'mocap_cube_tracking',
+            for key in ('calibrated_camera', 'calibrated_glasses', 'mocap_camera', 'mocap_glasses',
                         'timestamp_ns', 'source_video_frames', 'mocap_raw_markers', 'mocap_raw_marker_valid', 'imu_native'):
                 np.testing.assert_array_equal(fresh[key], reference[key], err_msg=key)
+            # Kalman has a different reference policy now. Recompute from raw data
+            # and compare it to the exported estimates, including the backward prefix.
+            from preprocessing.recording import prepare_recording
+            from reconstruction.camera.trajectories import sensor_diagnostics
+            inputs = prepare_recording(ROOT/'data/1210/Neon/3', folder/'aligned', kalman_fusion=True)
+            rebuilt, _ = sensor_diagnostics(inputs)
+            for key in ('kalman_camera', 'kalman_glasses', 'world_camera', 'imu_reference_used',
+                        'mount_reference_valid', 'kalman_head_estimate'):
+                np.testing.assert_array_equal(fresh[key], rebuilt[key], err_msg=key)
+            self.assertFalse(fresh['imu_reference_used'][:30].any())
+            self.assertEqual(int(fresh['imu_reference_used'].sum()), 30)
+            np.testing.assert_array_equal(fresh['wear_registration_inlier'],
+                                          np.isin(fresh['source_video_frames'], [512, 883]))
+            camera_hash = hashlib.sha256(fresh['calibrated_camera'].tobytes()).hexdigest()
+            self.assertEqual(fresh['source_video_frames'][fresh['imu_reference_used']][0], 286)
         report = json.loads((folder/'scene/report.json').read_text())
         self.assertEqual(list(report['processing_pipeline']['stages']), ['preprocessing', 'reconstruction', 'postprocessing'])
-        self.assertEqual(report['default_camera_pose'], 'kalman')
+        self.assertEqual(report['default_camera_pose'], 'vision_calibration')
+        self.assertEqual(report['available_camera_modes'], ['vision_calibration'])
+        self.assertEqual(report['object_tracking']['camera_array_sha256'], camera_hash)
         self.assertFalse(report['object_tracking']['contact_mask_used'])
         self.assertGreaterEqual(sum(event['event'] == 'image motion confirmed' for event in report['object_tracking']['events']), 4)
         self.assertFalse((folder/'INCOMPLETE').exists())

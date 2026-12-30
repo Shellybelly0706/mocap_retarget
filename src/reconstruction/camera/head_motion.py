@@ -8,7 +8,9 @@ from common.rigid import rigid_pose
 def continuous_head_marker_bridge(glasses,measured,head_points,timestamps):
     """Offline smooth anchored SE(3) correction of measured head-marker motion."""
     glasses=np.asarray(glasses);head_points=np.asarray(head_points)
-    initial=np.flatnonzero(measured&(np.arange(len(measured))<30)&np.isfinite(head_points).all(axis=(1,2)))
+    common=np.flatnonzero(measured & np.isfinite(head_points).all(axis=(1,2)))
+    initial=common[common<30]
+    if len(initial)<3:initial=common[:30]
     if len(initial)<3:raise ValueError('Need initial common head/glasses markers')
     local=np.einsum('nji,nmj->nmi',glasses[initial,:3,:3],head_points[initial]-glasses[initial,None,:3,3])
     reference=np.median(local,axis=0)
@@ -36,7 +38,7 @@ def continuous_head_marker_bridge(glasses,measured,head_points,timestamps):
             output[i]=correction@prior[i]
         gaps.append({'rows':[int(start),int(end-1)],'both_anchors':before is not None and after is not None})
     return output,{'method':'Raw head-marker rigid motion with smoothstep SE(3) anchor corrections; original fully supported glasses remain exact',
-        'gaps':gaps,'head_to_glasses_reference':'Fixed initial common-marker lever arms; no SMPL-X feedback or gaze',
+        'gaps':gaps,'reference_rows':initial.tolist(),'head_to_glasses_reference':'Fixed initial common-marker lever arms; no SMPL-X feedback or gaze',
         'offline':True,'motion_lag_applied_s':0.,'scope':'Estimated missing motion, anchored to observed endpoints; not recovered marker measurements'}
 
 

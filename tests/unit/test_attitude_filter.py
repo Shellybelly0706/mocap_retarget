@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from reconstruction.camera.attitude_filter import AttitudeNoise, filter_mounted_attitude
+from reconstruction.camera.attitude_filter import AttitudeNoise, filter_mounted_attitude, filter_from_reference
 
 
 class MountedAttitudeTests(unittest.TestCase):
@@ -32,6 +32,25 @@ class MountedAttitudeTests(unittest.TestCase):
         self.assertLess(float(np.rad2deg(Rotation.from_matrix(attitude[779]).magnitude())), .3)
         self.assertLess(gain[670], gain[640])
         np.testing.assert_array_equal(gain[750:780], 0.)
+
+    def test_backward_prefix_uses_inverse_increments_and_respects_gyro_gaps(self):
+        n = 12
+        t = np.arange(n, dtype=np.int64)*33333333
+        poses = np.tile(np.eye(4), (n, 1, 1))
+        true = Rotation.from_euler('xyz', np.c_[np.arange(n)**2, np.arange(n)*4., np.arange(n)], degrees=True).as_matrix()
+        poses[:, :3, :3] = true
+        poses[:7, :3, :3] = np.nan
+        gyro = np.full_like(true, np.nan)
+        gyro[1:] = true[:-1].transpose(0, 2, 1) @ true[1:]
+        mask = np.arange(n) >= 7
+        recovered = filter_from_reference(poses, mask, gyro, t)
+        np.testing.assert_allclose(recovered[1], true, atol=1e-12)
+        self.assertEqual(recovered[3][7], 1.)
+        np.testing.assert_array_equal(recovered[3][:7], 0.)
+        gyro[3] = np.nan
+        partial = filter_from_reference(poses, mask, gyro, t)
+        self.assertTrue(np.isnan(partial[1][:3]).all())
+        np.testing.assert_allclose(partial[1][3:], true[3:], atol=1e-12)
 
     def test_gyro_continues_fast_motion_and_lowers_the_effect_of_one_pose_spike(self):
         timestamps = np.arange(60, dtype=np.int64) * 33_333_333

@@ -1,4 +1,4 @@
-"""Object motion must be evidenced by images, without moving the mocap camera."""
+"""Object motion must be evidenced by images, without moving the calibrated camera."""
 import sys
 import unittest
 from pathlib import Path

@@ -24,24 +24,33 @@ class RecordingCliTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recording_paths('../3', data)
 
-            def scene(run, source, *, kalman=False, incomplete=False):
+            def scene(run, source, *, calibrated=False, incomplete=False):
                 item = folder / run / 'scene'
                 item.mkdir(parents=True)
-                (item/'report.json').write_text(json.dumps({'recording': str(source), 'available_camera_modes': ['mocap']}))
+                report = dict(recording=str(source), pipeline_kind='recording')
+                if calibrated:
+                    report['vision_calibration'] = dict(method='vision_calibration')
+                (item/'report.json').write_text(json.dumps(report))
                 with ZipFile(item/'poses.npz', 'w') as archive:
-                    if kalman:
-                        archive.writestr('kalman_camera.npy', '')
-                        archive.writestr('kalman_glasses.npy', '')
+                    archive.writestr('kalman_camera.npy', '')
+                    archive.writestr('kalman_glasses.npy', '')
+                    if calibrated:
+                        for name in ('calibrated_camera','calibrated_glasses','wear_head_valid','wear_head_geometry_warning'):
+                            archive.writestr(name + '.npy', '')
                 if incomplete:
                     (item.parent/'INCOMPLETE').touch()
                 return item
 
-            expected = scene('01-current', recording, kalman=True)
-            scene('02-other-take', recording.with_name('4'), kalman=True)
-            unfinished = scene('03-incomplete', recording, kalman=True, incomplete=True)
+            expected = scene('01-current', recording, calibrated=True)
+            scene('02-other-take', recording.with_name('4'), calibrated=True)
+            unfinished = scene('03-incomplete', recording, calibrated=True, incomplete=True)
             recent = scene('04-newest-mocap', recording)
-            self.assertEqual(select_result(recording, folder), recent)
-            self.assertEqual(select_result(recording, folder, camera_pose='kalman'), expected)
+            self.assertEqual(select_result(recording, folder), expected)
+            with self.assertRaises(ValueError):
+                select_result(recording, folder, requested=recent)
+            for mode in ('imu', 'kalman', 'mocap', 'calibrated'):
+                with self.assertRaisesRegex(ValueError, 'vision_calibration'):
+                    select_result(recording, folder, camera_pose=mode)
             self.assertEqual(select_result(recording, folder, requested=expected.parent), expected)
             with self.assertRaises(ValueError):
                 select_result(recording, folder, requested=unfinished)

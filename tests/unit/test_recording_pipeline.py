@@ -10,12 +10,28 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+from common.paths import SCENE_ASSETS_DIR, saved_scene_path
 from postprocessing.recording import export_recording
 from postprocessing.rendering.recording_scene import recording_scene_xml
 from preprocessing.optitrack.c3d import load_c3d
 
 
 class RecordingPipelineTests(unittest.TestCase):
+    def test_replay_resolves_only_missing_bundled_scene_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = Path(folder) / 'assets'
+            for prefix in ('background/test_scene', 'scenes/test_scene', 'scenes/trial_scenes/cube_placing'):
+                old = assets / prefix / 'neon3_targets.json'
+                self.assertEqual(saved_scene_path(old), SCENE_ASSETS_DIR / 'test_scene/neon3_targets.json')
+            for name in ('bag_packing', 'cup_carrot', 'paper_folding'):
+                old = assets / 'scenes' / name / 'scene.json'
+                self.assertEqual(saved_scene_path(old), SCENE_ASSETS_DIR / name / 'scene.json')
+            old.parent.mkdir(parents=True)
+            old.touch()
+            self.assertEqual(saved_scene_path(old), old)
+            custom = Path(folder) / 'custom/test_scene/neon3_targets.json'
+            self.assertEqual(saved_scene_path(custom), custom)
+
     def test_generic_export_has_no_cube_or_table_measurement_requirements(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -32,13 +48,19 @@ class RecordingPipelineTests(unittest.TestCase):
                           source_video_frames=np.arange(3)+10,
                           mocap_camera=np.tile(np.eye(4),(3,1,1)),
                           mocap_pose_source_code=np.array([3,4,0],np.uint8),
-                          imu_mocap_angle_deg=np.zeros(3))
+                          imu_mocap_angle_deg=np.array([1., 2., 3.]), imu_reference_used=np.array([False, True, False]))
             arrays['mocap_camera'][2] = np.nan
+            arrays.update(calibrated_camera=arrays['mocap_camera'].copy(),
+                          calibrated_glasses=arrays['mocap_camera'].copy(),
+                          wear_head_valid=np.array([True, True, False]),
+                          wear_head_geometry_warning=np.zeros(3, bool))
             original = {key:value.copy() for key,value in arrays.items()}
             measurements = SimpleNamespace(recording=recording, session=session, video=video, frames=np.arange(3))
             with patch('postprocessing.recording.ASSETS_DIR', assets):
                 report = export_recording(measurements, arrays, {}, root/'scene', render=False)
+            self.assertEqual(report['imu_vs_mocap_angle_deg']['count'], 2)
             self.assertEqual(report['pipeline_kind'], 'recording')
+            self.assertEqual(report['available_camera_modes'], ['vision_calibration'])
             self.assertIsNone(report['target_layout'])
             self.assertIsNone(report['object_reconstruction'])
             self.assertEqual(report['camera_coverage']['valid_frames'], 2)

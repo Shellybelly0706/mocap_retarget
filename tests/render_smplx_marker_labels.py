@@ -23,7 +23,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--result',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--frame',type=int,default=10);p.add_argument('--top-down',action='store_true',help='Look normally onto the dorsal hand surface, with fingers pointing up');a=p.parse_args()
     import cv2,mujoco
     from postprocessing.player.scene import Scene
-    s=Scene(a.result,'mocap');s.set_frame(a.frame)
+    s=Scene(a.result);s.set_frame(a.frame)
     names=list(s.z['raw_marker_names']);points=s.z['raw_markers'][a.frame]
     candidates=[i for i,n in enumerate(names) if n.startswith('Skeleton_Wen:') and ('CustomMarker' in n or n.rsplit(':',1)[-1] in ('HandIn','HandOut','RHandOut','LWristOut','RWristIn','RWristOut'))]
     wrists=s.renderer.body_mesh.joints[a.frame,[21,20]]

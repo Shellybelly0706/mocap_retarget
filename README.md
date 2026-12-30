@@ -1,6 +1,6 @@
 # OptiTrack + Neon: Egocentric data collection system
 
-Collect synchronized first-person video, IMU data, and upper-body motion during tabletop tasks. Pupil Labs Neon records what the wearer sees, and OptiTrack Motive tracks the wearer and the marker mount on the glasses.
+Collect synchronized first-person video and upper-body motion during tabletop tasks. Pupil Labs Neon records the wearer’s view. OptiTrack Motive tracks the head, body and hands.
 
 Each paired take can be reconstructed as a MuJoCo scene with the tracked glasses, camera, and objects. Optional SMPL-X fitting adds body and hand motion. The player shows the recorded and simulated views side by side so you can check how well the scene reproduces the capture.
 
@@ -52,29 +52,32 @@ Raw recordings, generated results, and local dependencies under `data/` are igno
 
 *Reference photo from [OptiTrack](https://www.optitrack.com/accessories/motion-capture-suit).*
 
-**Pupil Labs Neon glasses.** Secure the hand-measured mount and check that all three marker balls are installed (CAD IDs 1, 2, and 4). See the [Neon marker assembly](assets/neon/README_neon_with_markers.md).
+**Pupil Labs Neon glasses.** Fit the glasses securely and keep them in place throughout the take. No marker mount is required.
 
-![Render of the Neon glasses with the three-marker mount and two close-up views](assets/neon/neon_with_markers_preview.png)
+<img src="https://framerusercontent.com/images/8eccWDxyDyiyxzHxs588djEaZIk.png?scale-down-to=1024&amp;width=3000&amp;height=1400" alt="Pupil Labs Neon glasses, Just act natural frame" width="460">
 
-**Table and cubes.** Align the table with the floor-tape marks for the saved calibration. Place the cubes in the measured starting layout for the take. Check that the fixed table tag (ID 4) and all four cube tags (IDs 0–3) are visible in the Neon preview at the start. See the [test scene dimensions and tag placements](assets/background/test_scene/README.md) and the [1210/3 starting layout](assets/background/test_scene/neon3_targets.json).
+*Product image from [Pupil Labs](https://pupil-labs.com/products/neon).*
+
+**Table and cubes.** Align the table with the floor-tape marks for the saved calibration. Place the cubes in the measured starting layout for the take. Check that the fixed table tag (ID 4) and all four cube tags (IDs 0–3) are visible in the Neon preview at the start. See the [test scene dimensions and tag placements](assets/background/test_scene/README.md) and the [1210/3 starting layout](assets/scenes/test_scene/neon3_targets.json).
 
 ### 2.2 Software preparation (TBD @Zekun)
 
-1. Load the calibrated OptiTrack setup in Motive and verify the world frame used by the saved table pose. Check the glasses and head marker labels while the wearer moves through the expected range.
+1. Load the calibrated OptiTrack setup in Motive and verify the world frame used by the saved table pose. Check the head markers (`HeadTop`, `HeadFront`, `HeadSide`) and glove marker labels while the wearer moves through the expected range.
 2. Check that the Motive and Neon recording clocks agree and note the timezone of the Motive computer. The processing command reads Motive capture times as `Europe/Berlin` by default. See [timestamp alignment](docs/alignment.md).
-3. Complete the Neon figure-eight heading calibration before the measured task. Check that the native Neon recording will include scene video, timestamps, calibration, and IMU data.
+3. Check that Neon saves the scene video, timestamps, and factory calibration. The IMU is optional for offline comparisons.
 
 ## 3. Recording procedure (TBD @Zekun)
 
 1. Start the Neon and Motive recordings before the task. Begin with the cubes resting at their declared positions and the table and tags in the scene camera's view.
 2. Record the task on both systems. Stop both after the task and log the Neon take number and its matching Motive take name.
-3. Copy the full native Neon recording directory. Export the matching Motive take as CSV with its original timing metadata, marker labels, and missing samples. Include the measured marker and rigid-body marker columns. For a fresh SMPL-X fit, export the matching C3D too.
+3. Copy the full native Neon recording directory. Export the matching Motive take as CSV with its original timing metadata, marker labels, and missing samples. Include the raw head and glove marker columns. For a fresh SMPL-X fit, export the matching C3D too.
 
 Use the same take number for the Neon folder and the Motive CSV filename. For `1210/3`, the raw inputs are arranged as follows. Keep the original Motive filename in your take log when naming the CSV copy.
 
 ```text
 data/1210/
 ├── Neon/3/          # Full native Neon recording
+├── vision_observations/3.json  # Reviewed glove marker pixels for this take
 └── mocap/
     ├── csv/3.csv    # Matching Motive CSV
     └── c3d/         # Matching C3D if fitting SMPL-X
@@ -84,22 +87,22 @@ data/1210/
 
 **Run reconstruction**
 
-List the paired takes and reconstruct the example. Kalman fusion runs automatically and saves the fused camera and glasses trajectories.
+Each take needs [reviewed glove points](docs/mounted_neon.md#preprocessing). The default `vision_calibration` estimates one fixed head-to-glasses transform per take and keeps the factory camera parameters unchanged. Run the four-cube example with the demo pipeline.
 
 ```bash
 ./reconstruct.sh --list
-./reconstruct.sh 1210/3
+./reconstruct.sh 1210/3 --pipeline table-cubes-demo
 ```
 
-The example uses its checked-in starting layout. For another take, provide its verified layout with `--target-layout path/to/layout.json`. To fit the body and hands from the raw C3D for `1210/3`, use this command in place of the basic run.
+For other tasks, run `./reconstruct.sh <capture>/<take>` without the demo flag. For another four-cube take, supply `--target-layout path/to/layout.json`. Registered takes use the matching C3D and hand layout when available. To specify them explicitly, run
 
 ```bash
-./reconstruct.sh 1210/3 \
+./reconstruct.sh 1210/3 --pipeline table-cubes-demo \
   --c3d "data/1210/mocap/c3d/Table_Take 2026-12-04 01.48.35 PM_001.c3d" \
   --hand-layout assets/avatar/smplx/marker_layout/Wen_1210_hand_review/marker_layout.json
 ```
 
-Use `--body-mesh` to reuse a fitted SMPL-X cache on the same aligned frames. Use `--device` to select the fitting device. Set `--timezone` if Motive used a different local timezone.
+Use `--body-mesh` to reuse a fitted SMPL-X cache on the same aligned frames and vision calibration. Use `--device` to select the fitting device. Set `--timezone` if Motive used a different local timezone.
 
 ```mermaid
 ---
@@ -112,28 +115,27 @@ config:
 ---
 flowchart TB
     accTitle: OptiTrack and Neon reconstruction pipeline
-    accDescr: Paired Neon and Motive recordings are aligned and validated. Mounted camera pose and image evidence feed cube tracking. Kalman fusion refines camera orientation for playback, and optional SMPL-X fitting adds body and hand motion.
+    accDescr: Reviewed glove points calibrate the glasses to the head once per take. Head markers drive the camera used for cube tracking, SMPL-X fitting and playback.
 
-    neon["Neon video and IMU<br/>Lens calibration"]
+    neon["Neon video<br/>Lens calibration"]
     motive["Motive marker CSV"]
 
     subgraph prep["1. Preprocessing"]
         align["Timestamp alignment"]
-        imu["Native IMU samples"]
-        mount["Validate glasses markers"]
+        glove["Reviewed glove pixels<br/>and tracked 3D points"]
+        vision["Per-take vision calibration"]
         image["AprilTags, RGB tracks<br/>and table corners"]
-        align --> imu
-        align --> mount
+        align --> glove
+        glove --> vision
         align --> image
     end
 
     subgraph recon["2. Reconstruction"]
-        camera["Glasses and camera pose<br/>Head-marker gap estimates"]
-        kalman["Kalman orientation fusion"]
+        camera["Head markers drive<br/>glasses and camera pose"]
         cubes["Cube tracking<br/>from declared start poses"]
         smplx["SMPL-X body and hands<br/>Fit or cache (optional)"]
         camera --> cubes
-        camera --> kalman
+        camera -.-> smplx
     end
 
     subgraph post["3. Postprocessing"]
@@ -147,11 +149,9 @@ flowchart TB
     neon --> align
     motive --> align
     align -.-> smplx
-    imu --> kalman
-    mount --> camera
+    vision --> camera
     image -->|Tag corners| cubes
     image -->|Table corners| scene
-    kalman --> scene
     camera --> scene
     cubes --> scene
     smplx -.-> scene
@@ -160,16 +160,14 @@ flowchart TB
 ### 4.1 Preprocessing
 
 - **Timestamp alignment** pairs each native Neon video frame with the nearest Motive sample in the shared time interval. [src/preprocessing/alignment/recording.py](src/preprocessing/alignment/recording.py)
-- **Glasses-marker validation** checks the observed three-marker triangle against the measured mount geometry and flags missing or rejected frames. [src/preprocessing/markers/mount.py](src/preprocessing/markers/mount.py)
-- **Neon IMU sampling** reads native orientations and puts gyro increments on the aligned timeline for Kalman fusion. [src/preprocessing/neon/imu.py](src/preprocessing/neon/imu.py)
+- **Vision calibration** fits a fixed head-to-glasses transform from the reviewed glove pixels and matching 3D markers, then checks it on separate frames. [Calibration code](src/preprocessing/vision_calibration.py)
 - **AprilTag detection and RGB tracking** decode tags and use image patches to supplement tag observations across frames. [src/preprocessing/neon/apriltag.py](src/preprocessing/neon/apriltag.py), [src/preprocessing/neon/rgb_tag_tracking.py](src/preprocessing/neon/rgb_tag_tracking.py)
 - **Table-outline detection** extracts tabletop corners from the recorded images for later projection checks. [src/preprocessing/neon/table_outline.py](src/preprocessing/neon/table_outline.py)
 
 ### 4.2 Reconstruction
 
-- **Mounted glasses and camera pose** uses the geometry-checked OptiTrack mount as the reference and estimates gaps from head-marker motion. [src/reconstruction/camera/mounted.py](src/reconstruction/camera/mounted.py), [src/reconstruction/camera/head_motion.py](src/reconstruction/camera/head_motion.py)
-- **Kalman fusion** uses Neon gyro data to refine the orientation of the mounted trajectory for playback. [src/reconstruction/camera/attitude_filter.py](src/reconstruction/camera/attitude_filter.py)
-- **Cube tracking** estimates poses from AprilTag and RGB evidence and tracks motion from the declared starting layout using the OptiTrack camera trajectory. [src/reconstruction/objects/cube_pose.py](src/reconstruction/objects/cube_pose.py), [src/reconstruction/objects/tracking.py](src/reconstruction/objects/tracking.py)
+- **Glasses and camera pose** follow the three head markers using the saved transform. The same trajectory guides the SMPL-X head fit, cube tracking and playback. [Camera trajectories](src/reconstruction/camera/trajectories.py)
+- **Cube tracking** estimates poses from AprilTag and RGB evidence and tracks motion from the declared starting layout using the calibrated camera trajectory. [src/reconstruction/objects/cube_pose.py](src/reconstruction/objects/cube_pose.py), [src/reconstruction/objects/tracking.py](src/reconstruction/objects/tracking.py)
 - **SMPL-X body and hand fitting** uses aligned C3D markers and the reviewed hand layout with a 10 mm marker standoff, including fingertips. [src/reconstruction/smplx/aligned.py](src/reconstruction/smplx/aligned.py), [src/reconstruction/smplx/aligned_hands.py](src/reconstruction/smplx/aligned_hands.py)
 
 ### 4.3 Postprocessing
@@ -185,6 +183,7 @@ Each run writes a timestamped folder under `data/<capture>/reconstruction/`. Use
 ```text
 data/1210/reconstruction/neon_3_<timestamp>/
 ├── processing.json                 # Run summary
+├── vision_calibration.json         # Per-take transform and checks
 ├── aligned/
 │   ├── alignment.json               # Time interval and source metadata
 │   ├── frame_alignment.csv          # Neon frames paired with Motive rows
@@ -201,9 +200,9 @@ data/1210/reconstruction/neon_3_<timestamp>/
 
 A fresh SMPL-X fit also adds `body/` to the run folder. A fit with `--hand-layout` adds `hands/` for the final body and hand cache.
 
-The recording selector is in [src/pipeline/cli.py](src/pipeline/cli.py), and the three-stage runner is in [src/pipeline/scene.py](src/pipeline/scene.py). Shared camera calibration and projection code live in [src/common/camera/calibration.py](src/common/camera/calibration.py) and [src/common/camera/projection.py](src/common/camera/projection.py).
+The recording selector is in [src/pipeline/cli.py](src/pipeline/cli.py), and the three-stage runner is in [src/pipeline/demos/table_cubes.py](src/pipeline/demos/table_cubes.py). Shared camera calibration and projection code live in [src/common/camera/calibration.py](src/common/camera/calibration.py) and [src/common/camera/projection.py](src/common/camera/projection.py).
 
-See the [mounted Neon workflow](docs/mounted_neon.md) for individual stage commands and output files.
+See the [Neon demo workflow](docs/mounted_neon.md) for individual stage commands and output files.
 
 ## 5. Visualization
 
@@ -211,27 +210,26 @@ See the [mounted Neon workflow](docs/mounted_neon.md) for individual stage comma
 ./visualize.sh 1210/3
 ```
 
-The player opens the newest completed run for the take and starts in Kalman fusion mode when the fused trajectory is available. Use `--result` to select a run explicitly and `--frame` to start at a specific zero-based replay frame. Use `--camera-pose mocap` to start with the geometry-checked mounted trajectory.
+The player opens the newest completed run with `vision_calibration`. Reconstruct older runs before playback. Use `--result` to select a run and `--frame` to start at a zero-based replay frame.
 
 ![Reconstruction player showing the MuJoCo observer, recorded Neon video, and simulated camera on one playback timeline](docs/reconstruction-player.png)
 
-*Take `1210/3` in Kalman fusion mode.*
+*Earlier player layout for `1210/3`. Camera selection and fingertip guides have since been removed.*
 
 - **MuJoCo observer** shows the reconstructed scene, including fitted body and hand overlays when present.
 - **Neon front camera** shows the recorded RGB video.
 - **Simulated Neon camera** uses the recording's lens model. Enable **Real/sim overlay** to compare the two camera views on the same frame.
-- **Fingertip standoff** draws the fitted skin-to-marker guides when the run includes fitted hands.
 
-The exported comparison is at `scene/mocap/comparison.mp4` and diagnostics are in `scene/report.json`. See the [camera view and projection audit](docs/camera_view_audit.md).
+The exported comparison is at `scene/mocap/comparison.mp4` and diagnostics are in `scene/report.json`. See the [historical camera view and projection audit](docs/camera_view_audit.md).
 
 ## 6. Extension guidelines
 
 > ### If you want to extend this project, create your own branch from `main` or fork the repository before making changes.
 
-- **Add a recording.** Use the [recording directory layout](#3-recording-procedure-tbd-zekun), keep the original exports, and supply a measured starting layout with `--target-layout`. Use the [1210/3 layout](assets/background/test_scene/neon3_targets.json) as an example.
+- **Add a recording.** Use the [recording directory layout](#3-recording-procedure-tbd-zekun), keep the original exports, and review glove points for calibration. Only the cube demo needs a measured starting layout. Use the [1210/3 layout](assets/scenes/test_scene/neon3_targets.json) as an example.
 - **Change the test scene.** Update the scene geometry, tag IDs and dimensions, and starting poses together. Changes to the number or IDs of objects also require checking the cube tracker and player, which currently expect four cubes. [Test scene assets](assets/background/test_scene/README.md)
 - **Add a sensor or image observation in preprocessing.** Align new observations to the existing Neon frame timeline. Preserve source timestamps, marker labels, raw measurements, and missing-data masks. [Preprocessing entry point](src/preprocessing/scene.py)
-- **Add a pose estimate in reconstruction.** Use the same aligned frames and save the estimate with its source and validity flags. Use the geometry-checked OptiTrack trajectory and the recording's factory intrinsics as the fixed references for cube tracking. [Reconstruction entry point](src/reconstruction/scene.py)
+- **Add a pose estimate in reconstruction.** Use the same aligned frames and save the estimate with its source and validity flags. Use the vision-calibrated camera trajectory and the recording's factory intrinsics as the fixed references for cube tracking. [Reconstruction entry point](src/reconstruction/scene.py)
 - **Add diagnostics or views in postprocessing.** Read saved estimates on the shared source-frame timeline. Compare the same frames in the same pixel space, and report observation coverage separately from reprojection error. [Scene export](src/postprocessing/scene.py), [Player](src/postprocessing/player/scene.py)
 
 Run the relevant checks in [tests/unit](tests/unit), then reconstruct `1210/3` from raw inputs into a fresh output directory and review that run with the player. See the [pipeline conventions](tricks.md) for the calibration and replay rules.

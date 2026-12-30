@@ -17,8 +17,14 @@ def mount_reference(directory=None):
     points = np.asarray([m['ball_center_neon_local_m'] for m in active], float)
     if np.linalg.svd(points-points.mean(axis=0), compute_uv=False)[1] < .005:
         raise ValueError('Mount reference is degenerate or poorly conditioned')
+    return [int(m['marker']) for m in active], points, camera_reference(directory)
+
+
+def camera_reference(directory=None):
+    """Nominal T_glasses_from_camera, independent of any tracking hardware."""
+    directory = Path(directory or ASSETS_DIR / 'neon')
     camera = json.loads((directory / 'geometry.json').read_text())['camera_reference']
     cad_camera = np.eye(4)
     cad_camera[:3, :3] = camera['rotation_cad_from_opencv']
     cad_camera[:3, 3] = camera['position_cad_m']
-    return [int(m['marker']) for m in active], points, cad_camera
+    return cad_camera

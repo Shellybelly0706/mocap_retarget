@@ -14,7 +14,7 @@ def main():
     from postprocessing.player.scene import Scene
     from postprocessing.rendering.skeleton import draw_hand_skeleton
     a.output.mkdir(parents=True,exist_ok=False)
-    scenes=[Scene(path,'mocap') for path in (a.before,a.after)]
+    scenes=[Scene(path) for path in (a.before,a.after)]
     renderers=[mujoco.Renderer(scene.model,height=480,width=640) for scene in scenes]
     video=cv2.VideoCapture(scenes[0].report['video']);provenance=[]
     try:

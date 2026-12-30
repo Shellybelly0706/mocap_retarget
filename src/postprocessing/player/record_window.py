@@ -56,12 +56,12 @@ def private_display():
                 process.wait()
 
 
-def record_player(result, destination, player_class, start=0, camera_pose=None):
+def record_player(result, destination, player_class, start=0, camera_pose=None, vision_profile=None):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     time_base = Fraction(1, 1_000_000)
     with private_display() as display:
-        player = player_class(result, start, camera_pose)
+        player = player_class(result, start, camera_pose, vision_profile)
         try:
             player.root.after_cancel(player._tick_after)
             player._tick_after = None

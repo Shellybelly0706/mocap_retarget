@@ -8,27 +8,25 @@ import cv2
 import mujoco
 import numpy as np
 
+from common.paths import saved_scene_path
 from common.camera.calibration import load_recording_camera_calibration
 from common.camera.projection import RectifiedView
-from postprocessing.player.scene import Player, Scene, CAMERA_LABELS
+from postprocessing.player.scene import Player, Scene
 from postprocessing.player.player_settings import PlayerSettings
+from postprocessing.player.vision import attach_profile, vision_status
 from postprocessing.rendering.gaze import GazeOverlay
 from postprocessing.rendering.camera import CameraMatchedRenderer
 from postprocessing.rendering.recording_scene import observer_camera
-from postprocessing.rendering.fingertip_overlay import add_fingertip_standoff, load_fingertip_standoff
 
 
 class RecordingScene:
-    def __init__(self, result, camera_pose=None):
+    def __init__(self, result, camera_pose=None, vision_profile=None):
         self.result = Path(result)
         self.report = json.loads((self.result / 'report.json').read_text())
+        if self.report.get('scene_asset'):
+            self.report['scene_asset'] = str(saved_scene_path(self.report['scene_asset']))
         self.z = np.load(self.result / 'poses.npz')
-        self.camera_modes = self.report['available_camera_modes']
-        if camera_pose is None:
-            camera_pose = 'kalman' if 'kalman' in self.camera_modes else self.report.get('default_camera_pose', 'mocap')
-        if camera_pose not in self.camera_modes:
-            self.z.close()
-            raise ValueError(f'Camera mode {camera_pose} is not available in this recording')
+        attach_profile(self, camera_pose, vision_profile)
         self.background = self.report.get('background', 'none')
         factory = load_recording_camera_calibration(Path(self.report['recording']))
         self.view = RectifiedView(factory)
@@ -53,22 +51,16 @@ class RecordingScene:
         for body_id in self.transfer_tracks:
             geoms = np.flatnonzero(self.model.geom_bodyid == body_id)
             self.transfer_visuals[body_id] = (geoms, self.model.geom_rgba[geoms, 3].copy())
-        self.camera = observer_camera(self.model, self.data, self.z, mesh, self.background)
+        self.camera = observer_camera(self.model, self.data, self.vision['camera'], mesh, self.background)
         self.options = mujoco.MjvOption()
         self.options.geomgroup[3] = 1
         self.options.skingroup[4] = 1
-        self.frame, self.mode = 0, CAMERA_LABELS[camera_pose]
-        self.smooth = self.contact_physics = self.known_layout = self.visual_cube_tracking = False
+        self.frame = 0
         self.show_raw, self.show_skeleton, self.show_hand_skeleton = True, False, True
-        self.fingertip_standoff = load_fingertip_standoff(self.report.get('body_mesh'), mesh)
-        self.show_fingertip_standoff = False
         self.label = 'Recording | ' + self.mode
 
-    def pose_keys(self):
-        prefix = {'imu': 'world', 'mocap mount': 'mocap', 'Kalman fusion': 'kalman'}[self.mode]
-        return prefix + '_camera', None
-
     glasses_pose = Scene.glasses_pose
+    camera_poses = Scene.camera_poses
 
     def set_frame(self, index):
         self.frame = index
@@ -85,7 +77,7 @@ class RecordingScene:
             mujoco.mj_forward(self.model, self.data)
         self.renderer.set_body_frame(index)
         self.renderer.set_marker_glasses(self.glasses_pose(index))
-        pose = self.z[self.pose_keys()[0]][index]
+        pose = self.camera_poses()[index]
         self.sim = np.zeros((480, 640, 3), np.uint8)
         if np.isfinite(pose).all():
             rgb, _ = self.renderer.render(pose, segmentation=False)
@@ -103,9 +95,6 @@ class RecordingScene:
         if self.show_skeleton and self.renderer.body_mesh is not None:
             from postprocessing.rendering.skeleton import add_upper_body_skeleton
             add_upper_body_skeleton(scene, self.renderer.body_mesh.joints[self.frame])
-        if self.show_fingertip_standoff and self.fingertip_standoff is not None:
-            skin, centers = self.fingertip_standoff
-            add_fingertip_standoff(scene, skin[self.frame], centers[self.frame])
         if self.show_raw:
             for point in self.z['raw_markers'][self.frame]:
                 if np.isfinite(point).all() and scene.ngeom < scene.maxgeom:
@@ -131,7 +120,6 @@ class RecordingPlayer(Player):
         self.body = tk.BooleanVar(value=self.scene.renderer.body_mesh is not None)
         self.skeleton = tk.BooleanVar(value=False)
         self.hand_skeleton = tk.BooleanVar(value=True)
-        self.fingertip_standoff = tk.BooleanVar(value=False)
         for label, variable in [('Raw markers', self.raw), ('Glasses mesh', self.glasses)]:
             ttk.Checkbutton(controls, text=label, variable=variable, command=self.refresh).pack(side='left')
         if self.scene.renderer.body_mesh is not None:
@@ -139,25 +127,16 @@ class RecordingPlayer(Player):
                 ttk.Checkbutton(controls, text=label, variable=variable, command=self.refresh).pack(side='left')
             ttk.Button(controls, text='Focus left hand', command=self.focus_left_hand).pack(side='left', padx=3)
             ttk.Button(controls, text='Focus right hand', command=self.focus_right_hand).pack(side='left', padx=3)
-        if self.scene.fingertip_standoff is not None:
-            ttk.Checkbutton(controls, text='Fingertip standoff', variable=self.fingertip_standoff, command=self.refresh).pack(side='left')
         controls = ttk.Frame(parent)
         controls.pack(fill='x')
         self.add_gaze_control(controls)
         self.overlay = tk.BooleanVar(value=False)
         ttk.Checkbutton(controls, text='Real/sim overlay', variable=self.overlay, command=self.refresh).pack(side='left')
-        ttk.Label(controls, text='Camera').pack(side='left', padx=6)
-        self.mode = tk.StringVar(value=self.scene.mode)
-        modes = [CAMERA_LABELS[mode] for mode in self.scene.camera_modes]
-        box = ttk.Combobox(controls, textvariable=self.mode, values=modes, state='readonly')
-        box.pack(side='left')
-        box.bind('<<ComboboxSelected>>', lambda _: self.refresh())
 
     def refresh(self):
         scene = self.scene
-        scene.show_raw, scene.mode = self.raw.get(), self.mode.get()
+        scene.show_raw = self.raw.get()
         scene.show_skeleton, scene.show_hand_skeleton = self.skeleton.get(), self.hand_skeleton.get()
-        scene.show_fingertip_standoff = self.fingertip_standoff.get()
         scene.options.geomgroup[3], scene.options.skingroup[4] = int(self.glasses.get()), int(self.body.get())
         scene.gaze.enabled = self.gaze_visible.get()
         scene.set_frame(self.index)
@@ -165,11 +144,9 @@ class RecordingPlayer(Player):
         scene.gaze.paint(image, self.index)
         self.video_window.set_frame(image)
         self.sim_window.set_frame(cv2.addWeighted(image, .5, scene.sim, .5, 0) if self.overlay.get() else scene.sim)
-        source = int(scene.z['mocap_pose_source_code'][self.index])
-        pose_source = {0: 'Missing', 1: 'Estimated from one marker and head motion', 2: 'Estimated from two markers and head motion',
-                       3: 'Tracked mount', 4: 'Estimated from head motion'}[source]
+        pose_source = vision_status(scene, self.index)
         body = scene.report.get('body_fit_summary', {})
-        rows = [f"Playback: {'Playing' if self.playing else 'Paused'} | {self.times[self.index]:.1f} / {self.times[-1]:.1f} s | Frame {self.index + 1} of {len(self.times)}",
+        rows = [f"Playback: {'Playing' if self.playing else 'Paused'} | {self.times[self.index]:.1f} / {self.times[-1]:.1f} s | Frame {self.index + 1} of {len(self.times)} (source {scene.z['source_video_frames'][self.index]})",
                 f'Camera: {scene.mode} | {pose_source}',
                 'Body and hands: ' + ('Fitted estimates on the recorded timeline' if scene.renderer.body_mesh is not None else 'No body fit saved'),
                 'Scene: ' + ('Measured static table' if scene.background == 'table' else 'Recording world frame'),

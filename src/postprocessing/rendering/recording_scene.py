@@ -25,7 +25,7 @@ def recording_scene_xml(background='none'):
       </worldbody></mujoco>''')
 
 
-def observer_camera(model, data, arrays, body_mesh=None, background='none'):
+def observer_camera(model, data, camera_poses, body_mesh=None, background='none'):
     import mujoco
     import numpy as np
     camera = mujoco.MjvCamera()
@@ -46,7 +46,7 @@ def observer_camera(model, data, arrays, body_mesh=None, background='none'):
         if len(finite):
             points.extend([finite.min(axis=0) - [.1, .1, .1], finite.max(axis=0) + [.1, .1, .25]])
     elif background == 'none':
-        positions = arrays['mocap_camera'][:, :3, 3]
+        positions = camera_poses[:, :3, 3]
         finite = positions[np.isfinite(positions).all(axis=1)]
         if len(finite):
             points.extend([finite.min(axis=0), finite.max(axis=0)])

@@ -23,7 +23,7 @@ class RecordingMeasurements:
     measured_report: dict
     motive_mount: dict
     motive_report: dict
-    imu_rotations: np.ndarray
+    imu_rotations: np.ndarray | None
     gyro_steps: np.ndarray | None
     calibration: SceneCameraCalibration
 
@@ -34,7 +34,7 @@ def _mount_points(motion, group):
     return points[:, selected], [names[i] for i in selected]
 
 
-def prepare_recording(recording, session, *, kalman_fusion=True):
+def prepare_recording(recording, session, *, kalman_fusion=False, comparisons=True):
     recording, session = Path(recording).resolve(), Path(session).resolve()
     if (session / 'INCOMPLETE').exists():
         raise ValueError('Incomplete global-time preprocessing')
@@ -54,15 +54,24 @@ def prepare_recording(recording, session, *, kalman_fusion=True):
         raise ValueError('Authoritative timestamp mapping differs from native source')
 
     motion = load_csv_export(session / 'mocap_aligned.csv')
-    measured_points, measured_names = _mount_points(motion, 'Marker')
-    measured, measured_report = reconstruct_marker_poses(measured_points, measured_names)
-    motive_points, motive_names = _mount_points(motion, 'Rigid Body Marker')
-    motive, motive_report = reconstruct_marker_poses(motive_points, motive_names, point_group='Rigid Body Marker')
-    if measured_report['marker_mapping'] != motive_report['marker_mapping']:
-        raise ValueError('Measured and Motive-reconstructed marker identity mappings disagree')
     raw_names, raw_points = motion.point_groups['Marker']
-    imu = sample_native_imu(recording, timestamps)
-    gyro = sample_camera_gyro_steps(recording, timestamps) if kalman_fusion else None
+    measured, measured_report, motive, motive_report = {}, {}, {}, {}
+    imu = gyro = None
+    if comparisons:
+        # Legacy streams are diagnostic only. Never synthesize a missing sensor.
+        try:
+            measured_points, measured_names = _mount_points(motion, 'Marker')
+            measured, measured_report = reconstruct_marker_poses(measured_points, measured_names)
+            motive_points, motive_names = _mount_points(motion, 'Rigid Body Marker')
+            motive, motive_report = reconstruct_marker_poses(motive_points, motive_names, point_group='Rigid Body Marker')
+            if measured_report['marker_mapping'] != motive_report['marker_mapping']:
+                raise ValueError('Measured and reconstructed mount identities disagree')
+            imu = sample_native_imu(recording, timestamps).rotations
+            if kalman_fusion:
+                gyro = sample_camera_gyro_steps(recording, timestamps)
+        except (FileNotFoundError, ValueError, SyntaxError) as error:
+            motive_report = dict(unavailable=str(error))
+            imu = gyro = None
     calibration = load_recording_camera_calibration(recording)
     return RecordingMeasurements(recording, session, video, frames, timestamps, raw_names, raw_points,
-        measured, measured_report, motive, motive_report, imu.rotations, gyro, calibration)
+        measured, measured_report, motive, motive_report, imu, gyro, calibration)

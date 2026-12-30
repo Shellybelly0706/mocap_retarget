@@ -15,6 +15,8 @@ def tracking_layer(arrays, detections, calibration, table, edges, settings=None)
     timestamps = arrays['timestamp_ns']
     if len(detections) != len(timestamps):
         raise ValueError('Detector observations and source timeline differ')
+    if 'calibrated_camera' not in arrays:
+        raise ValueError('Cube tracking requires vision_calibration')
     if 'cube_initial_pose' not in arrays:
         raise ValueError('Image cube tracking needs an explicit initial layout')
     view = RectifiedView(calibration)
@@ -23,10 +25,8 @@ def tracking_layer(arrays, detections, calibration, table, edges, settings=None)
         for item in found:
             if item['id'] in range(4):
                 quads[i,item['id']] = view.pixels(item['corners'])
-    observations = dict(visual_cube_valid=arrays['mocap_cube_valid'],
-        visual_cube_raw=arrays['mocap_cube_raw'],cube_rgb_sources=arrays['mocap_cube_rgb_sources'])
-    valid = observation_mask(observations,detections,calibration.resolution,visual=True)
-    camera = arrays['mocap_camera']
+    valid = observation_mask(arrays['mocap_cube_valid'], detections, calibration.resolution)
+    camera = arrays['calibrated_camera']
     camera_hash = hashlib.sha256(camera.tobytes()).hexdigest()
     readonly_camera = camera.view()
     readonly_camera.flags.writeable = False
@@ -38,10 +38,10 @@ def tracking_layer(arrays, detections, calibration, table, edges, settings=None)
     additions = dict(mocap_cube_tracking=poses,mocap_cube_tracking_state=states)
     additions.update({'cube_tracking_'+key:value for key,value in evidence.items()})
     report = dict(
-        method='Fixed mocap camera + leave-one-out cube-image motion + rigid object pose filtering; no hand/contact mask',
+        camera_key='calibrated_camera', method='Fixed input camera + leave-one-out cube-image motion + rigid object pose filtering; no hand/contact mask',
         settings=asdict(cfg),states=STATE_NAMES,events=events,
         source_tracker_sha256=hashlib.sha256(Path(__file__).with_name('tracking.py').read_bytes()).hexdigest(),
-        camera_ground_truth='Mocap camera preserved exactly; no camera smoothing, correction, time shift, intrinsic/extrinsic optimization or visual replacement',
+        camera_ground_truth='Input camera preserved exactly; no camera smoothing, correction, time shift, intrinsic/extrinsic optimization or visual replacement',
         camera_array_sha256=camera_hash,hand_data_used=False,contact_mask_used=False,
         image_reference='At least two agreeing other cube tags; homography is image motion evidence only, never a camera pose or world-coordinate correction',
         initial_pose_policy='Supplied initial world poses are priors until sustained image motion is observed; missing references remain explicitly held/uncertain',

@@ -14,7 +14,7 @@ def main():
     from postprocessing.player.scene import Scene
     from postprocessing.rendering.camera import CameraMatchedRenderer
     from common.paths import SMPLX_ASSETS_DIR
-    s=Scene(a.result,'mocap');s.set_frame(a.frame);native=int(s.z['source_video_frames'][a.frame]);stamp=int(s.z['timestamp_ns'][a.frame])
+    s=Scene(a.result);s.set_frame(a.frame);native=int(s.z['source_video_frames'][a.frame]);stamp=int(s.z['timestamp_ns'][a.frame])
     capture=cv2.VideoCapture(s.report['video']);capture.set(cv2.CAP_PROP_POS_FRAMES,native);ok,real=capture.read();capture.release()
     if not ok:raise RuntimeError('Cannot decode exact source frame')
     # Render the unchanged global arms/hands only. Excluding the approximate
@@ -30,14 +30,14 @@ def main():
         try:
             renderer.set_body_frame(0);renderer.option.skingroup[4]=1;renderer.model.skin_rgba[:,3]=1
             renderer.set_cube_print_widths(s.report['cube_printed_widths_m'])
-            rgb,_=renderer.render(s.z['mocap_camera'][a.frame],s.display_poses()[1][a.frame],hold=False,segmentation=False)
+            rgb,_=renderer.render(s.z['calibrated_camera'][a.frame],s.display_poses()[1][a.frame],hold=False,segmentation=False)
             from postprocessing.rendering.skeleton import draw_hand_skeleton
             pixels=draw_hand_skeleton(cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),s.renderer.body_mesh,a.frame,renderer.renderer.scene,legend=False)
             sim=s.view.raw_image(pixels,source_matrix=renderer.pixel_matrix)
         finally:renderer.close()
     s.renderer.close();a.output.mkdir(parents=True,exist_ok=True)
     full=np.full((555,1280,3),24,np.uint8);full[45:525,:640]=cv2.resize(real,(640,480));full[45:525,640:]=sim
-    for x,title in [(12,f'REAL NEON | native frame {native}'),(652,'SMPL-X arms | same marker-derived camera')]:
+    for x,title in [(12,f'REAL NEON | native frame {native}'),(652,'SMPL-X arms | same vision-calibrated camera')]:
         cv2.putText(full,title,(x,29),cv2.FONT_HERSHEY_SIMPLEX,.58,(245,245,245),1,cv2.LINE_AA)
     cv2.putText(full,'Same timestamp and 640x480 distorted pixel canvas; existing camera alignment is uncertain.',(12,546),cv2.FONT_HERSHEY_SIMPLEX,.52,(210,210,210),1,cv2.LINE_AA)
     cv2.imwrite(str(a.output/f'{a.hand}_frame_{a.frame:04d}_camera_comparison.jpg'),full)

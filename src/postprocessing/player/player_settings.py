@@ -8,7 +8,7 @@ from tkinter import ttk, font as tkfont
 import cv2
 import numpy as np
 
-from common.video import read_video_frame
+from common.video import native_video_state, read_video_frame
 
 
 class TrackingStatus(ttk.Frame):
@@ -72,7 +72,7 @@ class PlayerSettings:
         self.seeking = False
         self.anchor_time = self.times[self.index]
         self.anchor_wall = time.monotonic()
-        self.video_state = {}
+        self.video_state = native_video_state(video_path)
         self.capture = cv2.VideoCapture(str(video_path))
         self.root = self.mujoco_window = self.video_window = None
         self.extra_windows = []

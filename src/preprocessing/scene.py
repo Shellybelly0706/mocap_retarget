@@ -42,7 +42,7 @@ def _observe_video(video, frames, calibration):
     return decoded, outlines
 
 
-def prepare_scene(recording, session, *, kalman_fusion=True):
+def prepare_scene(recording, session, *, kalman_fusion=False):
     common = prepare_recording(recording, session, kalman_fusion=kalman_fusion)
     decoded, outlines = _observe_video(common.video, common.frames, common.calibration)
     tags, sources, scores = fuse_tag_observations(common.video, common.frames, decoded)
