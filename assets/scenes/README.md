@@ -1,7 +1,7 @@
 # Scenes
 
 [RoboKitchen with LEAP Hands](robokitchen_leaphand/) is a standalone open-stage simulation.
-Use `python tests/visualize_robokitchen.py --scene robokitchen_leaphand` in `mocap_torch`.
+Drag [scene.xml](robokitchen_leaphand/scene.xml) into MuJoCo Simulate, or run `python tests/visualize_robokitchen.py` in `mocap_torch`.
 
 The four recording scenes live under [trial_scenes/](trial_scenes/).
 
